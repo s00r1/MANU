@@ -355,3 +355,7 @@ Le mode **identification protégée** (par défaut) reconnaît localement chaque
 Les diagnostics affichent désormais les temps entre l'envoi d'une demande et le premier audio reçu et le nombre de changements de voix. Les écritures de mémoire s'effectuent hors de la boucle audio ; les erreurs réseau bénéficient de deux nouvelles tentatives maximum, les sessions ne restent pas bloquées indéfiniment sans premier audio et les petits fragments audio invalides sont ignorés. La fréquence OLED est réglable entre 8 et 25 images/s afin d'adapter la charge au H3. Aucune mesure de performance physique n'est encore disponible.
 
 La détection distingue une voix clairement nouvelle d'une voix proche ou ambiguë : les voix ambiguës n'ouvrent pas l'inscription automatiquement. Après un refus ou un échec d'inscription, MANU attend avant de proposer de nouveau l'inscription. K1/K3 effacent les demandes non envoyées. Le portail a une navigation mobile persistante et des réglages avancés dépliables.
+
+## Pré-release versionnée
+
+La pré-release v0.6.0 est publiée par GitHub Actions uniquement après la réussite des tests. Elle contient une archive ZIP et un fichier SHA256SUMS.txt pour vérifier l'intégrité. Voir [notes de version](docs/RELEASE-v0.6.0.md) et [Releases](https://github.com/s00r1/MANU/releases).

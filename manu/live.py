@@ -21,7 +21,7 @@ class Live:
                 except asyncio.CancelledError:raise
                 except Exception:
                     self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible');await asyncio.sleep(10);continue
-                self.state['profile']=profile;self.state['conversation_active']=True;self.calls=Calls();network_attempts=0;self.unknown_until=0.
+                self.state['profile']=profile;local.local_profile=profile;self.state['conversation_active']=True;self.calls=Calls();network_attempts=0;self.unknown_until=0.
                 while True:
                     key=self.pool.choose()
                     if not key:
@@ -37,7 +37,7 @@ class Live:
                             if handoff['kind']=='unknown' and c.get('auto_enroll',True) and time.monotonic()>=self.unknown_until:
                                 profile=await enroll(local,handoff['sample'])
                                 if profile=='invité':self.unknown_until=time.monotonic()+120
-                            self.state['profile']=profile;self.state['pending_prompt']=handoff['text']
+                            self.state['profile']=profile;local.local_profile=profile;self.state['pending_prompt']=handoff['text']
                             self.calls=Calls();metrics.switches+=1;network_attempts=0
                             continue
                         await asyncio.sleep(.15)

@@ -173,6 +173,8 @@ class Local:
                     self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'])
                     if self.local_profile=='invité' and c.get('auto_enroll',True) and not self.state.get('alarm_active'):
                         await terminate(mic);mic=None;self.local_profile=await enroll(self,result);r.Reset()
+                if not wake and time.monotonic()<self.local_until and c.get('speaker_guard',True):
+                    self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'],c.get('speaker_margin',.10))
                 if wake or time.monotonic()<self.local_until:
                     response=self.alarms.voice(text,self.local_profile)
                     if response:
