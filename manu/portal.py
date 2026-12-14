@@ -32,7 +32,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 b=json.dumps({'profile':n,'conversations':rows},ensure_ascii=False,indent=2).encode()
                 self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Disposition','attachment; filename=manu-conversations.json');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
             if self.path.split('?')[0]!='/':
-                self.send_response(302);self.send_header('Location',f'http://{host}:{port}/' if port!=80 else f'http://{host}/');self.end_headers();return
+                self.send_response(302);self.send_header('Location',f'http://{host}:{self.server.server_port}/' if self.server.server_port!=80 else f'http://{host}/');self.end_headers();return
             if not self.authorized():return self.reply('<h1>MANU • Configuration</h1><p>Wi-Fi ouvert : utilise le portail uniquement dans un lieu de confiance. Saisis le code affiché sur son écran pour accéder aux réglages.</p><form method="post" action="/login"><input name="password" type="password" required><button>Ouvrir</button></form>')
             c=store.config
             requested=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('profile',[''])[0]
