@@ -7,7 +7,7 @@
 NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 [![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
-![Version](https://img.shields.io/badge/version-0.6.0-20B2AA)
+![Version](https://img.shields.io/badge/version-0.7.0-20B2AA)
 ![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -16,7 +16,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 </div>
 
 > [!IMPORTANT]
-> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.6.0 est une version de développement : tests logiciels automatisés, validation matérielle encore à faire.
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.7.0 est une version de développement : tests logiciels automatisés, validation matérielle encore à faire.
 
 ## Ce que sait faire MANU
 
@@ -359,3 +359,9 @@ La détection distingue une voix clairement nouvelle d'une voix proche ou ambigu
 ## Pré-release versionnée
 
 La pré-release v0.6.0 est publiée par GitHub Actions uniquement après la réussite des tests. Elle contient une archive ZIP et un fichier SHA256SUMS.txt pour vérifier l'intégrité. Voir [notes de version](docs/RELEASE-v0.6.0.md) et [Releases](https://github.com/s00r1/MANU/releases).
+
+## Nouveautés 0.7.0 : discussion collective
+
+MANU conserve un fil commun temporaire des paroles et réponses de la discussion actuelle, même quand les connexions Gemini changent. Il adapte sa voix et son caractère au locuteur identifié, tout en poursuivant le sujet. Dès qu'un autre participant rejoint le fil (y compris une voix ambiguë), les nouvelles sessions collectives ne chargent plus les anciennes conversations ou préférences privées et l'outil de recherche de souvenirs est désactivé. Les paroles personnelles restent sauvegardées dans leur profil ; les réponses collectives ne sont pas recopiées dans la mémoire privée. Le fil commun reste en RAM (4 à 40 tours réglables, texte borné), effacé à la fin de la discussion. Il peut inclure ce que MANU a déjà dit à voix haute avant l'arrivée d'un autre participant. Les noms et les paroles du fil sont transmis à Gemini, pas les empreintes vocales.
+
+Une nouvelle voix suffisamment distincte peut s'inscrire sans interrompre durablement le sujet : prénom, accord explicite, puis au besoin une phrase supplémentaire pour confirmer deux échantillons cohérents. MANU reprend la demande initiale. En cas de doute, l'invité participe sans recevoir les souvenirs privés. Les profils enregistrés apparaissent dans K1 avec leur dernière détection et les paramètres individuels. Le mode groupe et l'inscription rapide sont configurables. Les voix qui parlent en même temps et les phrases trop brèves restent difficiles à distinguer ; aucune identification biométrique n'est garantie.

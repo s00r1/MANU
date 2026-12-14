@@ -7,7 +7,8 @@ from .face import FACE_TOOL, expression
 from .memory import MEMORY_TOOL
 from .reliability import Calls, classify, retry_delay
 from .turns import route, Metrics, text_turn
-from .enrollment import enroll
+from .enrollment import enroll, enroll_group
+from .room import Room
 log=logging.getLogger('manu')
 class Live:
     def __init__(self,store,state):self.store=store; self.state=state; self.pool=None
@@ -17,11 +18,13 @@ class Live:
         try:
             while True:
                 try:
-                    self.state['conversation_active']=False;self.state.pop('speaker_handoff',None);profile=await local.wait()
+                    self.state['conversation_active']=False;self.state.pop('speaker_handoff',None);self.state.pop('room',None);profile=await local.wait()
                 except asyncio.CancelledError:raise
                 except Exception:
                     self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible');await asyncio.sleep(10);continue
                 self.state['profile']=profile;local.local_profile=profile;self.state['conversation_active']=True;self.calls=Calls();network_attempts=0;self.unknown_until=0.
+                room=Room(c.get('group_context',True) and c.get('speaker_guard',True),c.get('group_turn_limit',24));self.state['room']=room
+                room.join(profile);await asyncio.to_thread(self.store.mark_seen,profile)
                 while True:
                     key=self.pool.choose()
                     if not key:
@@ -35,8 +38,9 @@ class Live:
                             if not handoff:break
                             profile=handoff['profile']
                             if handoff['kind']=='unknown' and c.get('auto_enroll',True) and time.monotonic()>=self.unknown_until:
-                                profile=await enroll(local,handoff['sample'])
+                                profile=await (enroll_group(local,handoff['sample']) if room.enabled and c.get('quick_group_enroll',True) else enroll(local,handoff['sample']))
                                 if profile=='invité':self.unknown_until=time.monotonic()+120
+                            if room.join(profile):await asyncio.to_thread(self.store.mark_seen,profile)
                             self.state['profile']=profile;local.local_profile=profile;self.state['pending_prompt']=handoff['text']
                             self.calls=Calls();metrics.switches+=1;network_attempts=0
                             continue
@@ -53,13 +57,17 @@ class Live:
                             self.state['face']='error';self.state['message']='Connexion à rétablir';log.warning('Échec session (%s)',type(e).__name__);local.local_until=time.monotonic()+60;await local.say('Connexion indisponible. Je peux toujours gérer les réveils localement.');break
                         self.state['face']='think';self.state['message']='Reconnexion';await asyncio.sleep(.25)
         finally:
-            self.state['conversation_active']=False;await local.music.stop()
+            self.state['conversation_active']=False;self.state.pop('room',None);await local.music.stop()
     async def session(self,key,profile,local):
         import websockets
         c=self.store.config; self.state['face']='think';guard=c.get('speaker_guard',True);metrics=self.state.setdefault('metrics',Metrics())
         url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?'+urllib.parse.urlencode({'key':key})
-        setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':self.store.prompt(profile)}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
-        setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEMORY_TOOL,MEDIA_TOOL]}]
+        room=self.state.get('room');group=bool(room and room.group)
+        prompt=await asyncio.to_thread(self.store.prompt,profile,not group)
+        if room and room.enabled:prompt+=room.prompt()
+        if group:prompt+='\nDiscussion collective : aucune recherche dans les souvenirs privés. Seules les paroles de ce fil commun sont disponibles ; ne prétends pas connaître le passé individuel.'
+        setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':prompt}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
+        setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEDIA_TOOL]+([] if group else [MEMORY_TOOL])}]
         if c['search']:setup['tools'].append({'googleSearch':{}})
         async with websockets.connect(url,open_timeout=12,close_timeout=1,max_size=4*1024*1024) as ws:
             await ws.send(json.dumps({'setup':setup})); ack=json.loads(await asyncio.wait_for(ws.recv(),20))
@@ -72,11 +80,14 @@ class Live:
                 self.state.pop('pending_prompt',None)
             recognizer=local.speech.recognizer();mic=await open_mic(c)
             player=None; user=[pending] if pending else []; bot=[]; last_activity=time.monotonic(); speaking=False; after_turn=None; audio_played=False; queued_music=None; waiting_since=time.monotonic() if pending else 0.; tool_busy=False
-            async def persist():
+            async def persist(completed=False):
                 u=' '.join(user);b=''.join(bot);user.clear();bot.clear()
                 if not u and not b:return
+                if room:room.add(profile,u,b,completed)
                 def write():
-                    self.store.add(profile,'utilisateur',u);self.store.remember(profile,u);self.store.add(profile,'Manu',b)
+                    self.store.add(profile,'utilisateur',u);self.store.remember(profile,u)
+                    # Do not copy collective replies about other participants into private histories.
+                    if not group:self.store.add(profile,'Manu',b)
                 await asyncio.to_thread(write)
             async def stop_player():
                 nonlocal player
@@ -131,7 +142,9 @@ class Live:
                                 nonlocal after_turn,queued_music
                                 if name=='manu_alarm':return local.alarms.act(profile,args)
                                 if name=='manu_expression':return expression(self.state,args.get('expression'))
-                                if name=='manu_memory':return await asyncio.to_thread(self.store.memory.act,profile,args)
+                                if name=='manu_memory':
+                                    if group:return {'ok':False,'message':'Mémoire privée indisponible pendant une discussion collective.'}
+                                    return await asyncio.to_thread(self.store.memory.act,profile,args)
                                 if name=='manu_media':
                                     if args.get('action')=='play':
                                         queued_music=str(args.get('query',''))[:150]
@@ -170,7 +183,7 @@ class Live:
                         if s.get('turnComplete') and self.pool:self.pool.healthy(key)
                         # Some Live turns deliver transcription without PCM. Use local voice only if no audio was received.
                         fallback=''.join(bot).strip() if s.get('turnComplete') and not audio_played and not after_turn else ''
-                        await persist()
+                        await persist(completed=bool(s.get('turnComplete') and not s.get('interrupted')))
                         if player and player.stdin and not player.stdin.is_closing():player.stdin.close()
                         if player:
                             try:await asyncio.wait_for(player.wait(),15)

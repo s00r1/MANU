@@ -97,3 +97,45 @@ async def enroll(local,initial=None,target=None):
         if target:
             with store.lock:
                 if c.get('enroll_profile')==target:c['enroll_profile']='';store.save()
+
+
+async def enroll_group(local,initial):
+    """Fast registration during a shared subject, with explicit consent and two matching samples.
+    The original request is kept by the caller and resumed after onboarding.
+    """
+    store=local.store;c=store.config;state=local.state
+    first=voice_vector(initial)
+    if first is None:return 'invité'
+    known=identify(c['profiles'],first,c['speaker_threshold'],c.get('speaker_margin',.10))
+    if known!='invité':return known
+    state['onboarding']=True
+    try:
+        answer=await ask(local,'Je ne connais pas encore ta voix. Quel est ton prénom ?')
+        name=extract_name(answer.get('text',''))
+        if not name:return 'invité'
+        if matching_name(c['profiles'],name):
+            await local.say('Ce prénom est déjà utilisé. Pour ne pas confondre deux personnes, tu peux rester en invité et choisir un autre profil dans K1.')
+            return 'invité'
+        answer=await ask(local,'Enchanté '+name+'. Acceptes-tu que je garde localement ton prénom, ta voix et tes échanges personnels pour te reconnaître ? Les paroles de la discussion sont envoyées à Gemini sous forme de texte. Dis oui ou non.')
+        if not consent(answer.get('text','')):
+            await local.say('D’accord, on continue ensemble sans inscription.')
+            return 'invité'
+        second=voice_vector(answer)
+        if second is None or cosine(first,second)<.62:
+            answer=await ask(local,'Une dernière chose : raconte-moi en une phrase assez longue ce que tu penses du sujet dont on parle.')
+            second=voice_vector(answer)
+        if second is None or cosine(first,second)<.62:
+            await local.say('Je ne suis pas sûr de reconnaître ta voix. Continuons en invité, tu pourras terminer ton inscription depuis K1.')
+            return 'invité'
+        if identify(c['profiles'],second,c['speaker_threshold'],c.get('speaker_margin',.10))!='invité':
+            await local.say('Cette voix ressemble à un profil existant ; je ne crée pas de doublon.')
+            return 'invité'
+        with store.lock:
+            if matching_name(c['profiles'],name):return 'invité'
+            c['profiles'][name]={'style':'','tone':'','preferences':'','personality':{},
+                'voiceprints':[first,second],'voice_consent':True,'enrolled_at':time.time(),
+                'enrollment_method':'group','last_seen':time.time()}
+            store.save()
+        await local.say('Bienvenue '+name+' ! On reprend la discussion.')
+        return name
+    finally:state['onboarding']=False
