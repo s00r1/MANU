@@ -33,7 +33,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Disposition','attachment; filename=manu-conversations.json');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
             if self.path.split('?')[0]!='/':
                 self.send_response(302);self.send_header('Location',f'http://{host}:{port}/' if port!=80 else f'http://{host}/');self.end_headers();return
-            if not self.authorized():return self.reply('<h1>MANU • Configuration</h1><p>Wi-Fi ouvert : utilise le portail uniquement dans un lieu de confiance. Le code d’administration est affiché sur son écran.</p><form method="post" action="/login"><input name="password" type="password" required><button>Ouvrir</button></form>')
+            if not self.authorized():return self.reply('<h1>MANU • Configuration</h1><p>Wi-Fi ouvert : utilise le portail uniquement dans un lieu de confiance. Saisis le code affiché sur son écran pour accéder aux réglages.</p><form method="post" action="/login"><input name="password" type="password" required><button>Ouvrir</button></form>')
             c=store.config
             requested=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('profile',[''])[0]
             selected=requested if requested in c['profiles'] else c['active_profile'];p=c['profiles'][selected]
@@ -67,7 +67,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
             b+='<section id="gemini"><h2>Gemini Live • clés API</h2>'+field('model','Identifiant du modèle')+'<p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Créer une clé Gemini dans AI Studio</a> (Internet requis ; à ouvrir avant K1).</p>'+f'<p>{len(c["keys"])} clé(s) enregistrée(s). Elles ne sont jamais affichées.</p>'+key_rows+area('keys','Nouvelles clés : une par ligne (32 maximum)')+'<label>Mode de gestion des clés</label><select name="keys_mode"><option value="append">Ajouter aux clés existantes</option><option value="replace">Remplacer la liste par les nouvelles clés</option></select><label><input type="checkbox" name="remove_keys"> Supprimer toutes les clés</label><small>Reconnexion automatique après quota sur une autre clé autorisée. Les quotas restent partagés au niveau du projet Google.</small>'+f'<label><input type="checkbox" name="search" {"checked" if c["search"] else ""}> Recherche Google (vérifier le tarif du projet)</label></section>'
             b+='<section id="voice"><h2>Personnalité</h2>'+field('name','Nom')+choice('voice','Voix Gemini',VOICES,c['voice'])+field('tone','Tonalité')+field('speed','Débit souhaité')+area('style','Langage et comportement',c['style'])+personality_fields('global_',c.get('personality',{}))+field('wake_phrase','Phrase de réveil (ex. Wesh Manu)')+field('sleep_phrase','Phrase de mise en veille')+f'<label><input type="checkbox" name="auto_enroll" {"checked" if c.get("auto_enroll",True) else ""}> Proposer une inscription aux voix inconnues (accord oral obligatoire)</label>'+field('idle_seconds','Veille automatique (secondes)','number')+'</section>'
             links=' '.join('<a style="color:#a7eaff" href="/?profile='+urllib.parse.quote(n,safe='')+'#people">'+E(n)+' ('+('voix apprise' if c['profiles'][n].get('voiceprints') else 'invité' if n=='invité' else 'à apprendre')+')</a>' for n in c['profiles'])
-            b+='<section id="people"><h2>Personnes et mémoire</h2><p>Profils : '+links+'</p><input type="hidden" name="selected_profile" value="'+E(selected)+'"><h3>'+E(selected)+'</h3><label>Nouveau profil (facultatif ; crée le profil et lance son apprentissage au prochain K2)</label><input name="new_profile" maxlength="60">'+area('profile_style','Langage du profil',p.get('style',''))+area('profile_tone','Ton personnalisé',p.get('tone',''))+choice('profile_voice','Voix spécifique',['']+VOICES,p.get('voice',''))+field('profile_speed','Débit spécifique',value=p.get('speed',''))+area('preferences','Préférences mémorisées',p.get('preferences',''))+personality_fields('person_',p.get('personality',{}),True)
+            b+='<section id="people"><h2>Personnes et mémoire</h2><p>Profils : '+links+'</p><input type="hidden" name="selected_profile" value="'+E(selected)+'"><h3>'+E(selected)+'</h3><label>Nouveau profil (facultatif ; les réglages ci-dessous seront appliqués au nouveau profil, puis apprentissage au prochain K2)</label><input name="new_profile" maxlength="60">'+area('profile_style','Langage du profil',p.get('style',''))+area('profile_tone','Ton personnalisé',p.get('tone',''))+choice('profile_voice','Voix spécifique',['']+VOICES,p.get('voice',''))+field('profile_speed','Débit spécifique',value=p.get('speed',''))+area('preferences','Préférences mémorisées',p.get('preferences',''))+personality_fields('person_',p.get('personality',{}),True)
             if selected!='invité':
                 b+=f'<p>Échantillons vocaux : {len(p.get("voiceprints",[]))}/3</p><label><input type="checkbox" name="voice_consent" {"checked" if p.get("voice_consent") else ""}> Cette personne accepte la reconnaissance vocale et la mémoire individuelle.</label><label><input type="checkbox" name="enroll"> Enregistrer la voix au prochain K2 (MANU pose trois questions et demande l’accord oral)</label><label><input type="checkbox" name="forget_voice"> Supprimer les empreintes vocales</label><label><input type="checkbox" name="delete_profile"> Supprimer ce profil, ses préférences et ses conversations</label>'
             b+='<label><input type="checkbox" name="clear_history"> Effacer l’historique affiché</label><label><input type="checkbox" name="clear_facts"> Effacer les souvenirs structurés</label><details><summary>Souvenirs structurés</summary><pre>'+E('\n'.join(str(i)+' : '+t for i,t in store.memory.list(selected)))+'</pre></details><details><summary>Conversations enregistrées (1 000 derniers messages)</summary><pre>'+E(history)+'</pre></details><a style="color:#a7eaff" href="/export?profile='+urllib.parse.quote(selected,safe='')+'">Exporter tout l’historique</a><p></p><small>La reconnaissance à la phrase de réveil est probabiliste. Un invité n’accède à aucun autre profil. Une nouvelle personne doit réveiller MANU après une mise en veille.</small>'+f'<label><input type="checkbox" name="guest_memory" {"checked" if c.get("guest_memory") else ""}> Conserver aussi les conversations des invités (avec leur accord)</label></section>'
@@ -140,7 +140,12 @@ def create_portal(store,state,host='192.168.77.1',port=80):
             if self.path!='/save' or not self.authorized() or not hmac.compare_digest(data.get('csrf',''),token):return self.reply('Accès refusé',403)
             c=store.config;notices=[]
             with store.lock:
-                old=data.get('selected_profile',c['active_profile']);old=old if old in c['profiles'] else 'invité';p=c['profiles'][old]
+                old=data.get('selected_profile',c['active_profile']);old=old if old in c['profiles'] else 'invité'
+                new=data.get('new_profile','').strip()[:60]
+                creating=bool(new and new.casefold() not in {n.casefold() for n in c['profiles']})
+                if creating:
+                    old=new;c['profiles'][old]={'style':'','tone':'','preferences':'','personality':{},'voice_consent':False}
+                p=c['profiles'][old]
                 for key in ('name','voice','tone','speed','style','model','wifi_ssid','interface','oled_driver','wake_phrase','sleep_phrase'):
                     if key in data:c[key]=data[key].strip()[:4000]
                 for k,cmd in [('mic','arecord'),('speaker','aplay')]:
@@ -200,14 +205,13 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 for k,form in [('style','profile_style'),('tone','profile_tone'),('preferences','preferences')]:p[k]=data.get(form,'')[:4000]
                 if 'clear_history' in data:store.clear(old)
                 if 'clear_facts' in data:store.clear_facts(old);p['preferences']=''
-                if old!='invité' and 'delete_profile' in data:
+                if not creating and old!='invité' and 'delete_profile' in data:
                     store.clear(old);store.clear_facts(old);c['profiles'].pop(old,None)
                     with store.connect() as db:db.execute('DELETE FROM alarms WHERE owner=?',(old,))
                     if c.get('enroll_profile')==old:c['enroll_profile']=''
                     if c['active_profile']==old:c['active_profile']='invité'
-                new=data.get('new_profile','').strip()[:60]
-                if new and new.casefold() not in {n.casefold() for n in c['profiles']}:
-                    c['profiles'][new]={'style':'','tone':'','preferences':'','personality':{},'voice_consent':False};c['active_profile']=new;c['enroll_profile']=new
+                if creating:
+                    c['active_profile']=old;c['enroll_profile']=old;p['voice_consent']=False
                 elif old in c['profiles']:c['active_profile']=old
                 store.save()
                 try:

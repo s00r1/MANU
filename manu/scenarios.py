@@ -75,10 +75,12 @@ class Runner:
                 raw=gain(bytes(pcm),c.get('alarm_volume',75));env=self.state.get('voice_envelope');self.state['face']='talk'
                 if env:env.clear();env.push(raw)
                 player=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+                self.state['speech_player']=player
                 try:await asyncio.wait_for(player.communicate(raw),65)
                 finally:
                     if player.returncode is None:player.kill();await player.wait()
                     if env:env.clear()
+                    if self.state.get('speech_player') is player:self.state.pop('speech_player',None)
                 return player.returncode==0
             except asyncio.CancelledError:raise
             except Exception as e:

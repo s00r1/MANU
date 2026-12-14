@@ -186,7 +186,7 @@ flowchart TD
 | **K2** | Ferme le portail, rejoint le Wi-Fi configuré et lance une conversation sans mot de réveil |
 | **K3** | Interrompt immédiatement la lecture et ferme la conversation, puis revient en veille |
 
-Au premier démarrage sans clé, MANU ouvre automatiquement le mode K1. L'écran OLED affiche le nom du réseau, son mot de passe temporaire et son adresse.
+Au premier démarrage sans clé, MANU ouvre automatiquement le mode K1. L'écran OLED affiche le nom du réseau, son code d’administration temporaire et son adresse.
 
 1. Sur ton téléphone, rejoins **MANU-SETUP** sans mot de passe Wi-Fi (par défaut).
 2. Ouvre le portail captif proposé. S'il ne s'affiche pas, reste connecté malgré l'absence d'Internet, puis ouvre [http://192.168.77.1](http://192.168.77.1).
@@ -229,7 +229,7 @@ Réveil par défaut : **« Wesh Manu »**. Mise en veille : **« Ta gueule wesh 
 
 | Commande | Fonction |
 | --- | --- |
-| Salut Manu, raconte-moi une blague | Discussion IA |
+| Wesh Manu, raconte-moi une blague | Discussion IA |
 | Souviens-toi que je préfère le jazz | Mémoire individuelle |
 | Réveille-moi demain à 7 heures | Réveil local |
 | Dans 1h15, donne-moi la météo puis les infos puis RTL2 | Scénario |
@@ -241,7 +241,7 @@ Réveil par défaut : **« Wesh Manu »**. Mise en veille : **« Ta gueule wesh 
 <details>
 <summary>Reconnaissance des interlocuteurs et mémoire</summary>
 
-Dans Personnes, crée un profil, obtiens le consentement de la personne, coche l'enregistrement de sa voix au prochain K2, puis enregistre. Appuie sur K2 ; la personne prononce trois phrases différentes d'environ cinq secondes chacune avec des pauses. Le NanoHat affiche la progression. Les empreintes vocales numériques restent locales. À chaque réveil, MANU compare les empreintes ; une voix ambiguë est traitée comme invité. Pour changer de personne, mettre MANU en veille puis le réveiller. Ce mécanisme n'est pas une authentification sûre.
+Dans Personnes, crée un profil avec son prénom et ses réglages individuels, puis enregistre. Appuie sur K2 : MANU demande l'accord oral de la personne et lui pose trois questions ; elle répond en parlant quelques secondes à chaque fois. Pour un profil existant, utilise l'option d'enregistrement de la voix. Les voix inconnues peuvent également être inscrites automatiquement après accord. Le NanoHat affiche la progression. Les empreintes vocales numériques restent locales. À chaque réveil, MANU compare les empreintes ; une voix ambiguë est traitée comme invité. Pour changer de personne, mettre MANU en veille puis le réveiller. Ce mécanisme n'est pas une authentification sûre.
 
 Les transcriptions, préférences et souvenirs sont sauvegardés dans SQLite et les réglages locaux. Les anciennes conversations peuvent être recherchées par sujet. Les invités n'ont pas de mémoire persistante par défaut. Les profils peuvent être modifiés, exportés ou supprimés. Les échanges vocaux actifs sont envoyés à Gemini : informer les personnes concernées.
 

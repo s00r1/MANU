@@ -54,12 +54,11 @@ async def enroll(local,initial=None,target=None):
         if not target and known!='invité':return known
         if not target:
             # Very short wake words do not provide a reliable biometric sample.
-            sample=await ask(local,'Bonjour ! Pour savoir à qui je parle, dis-moi ton prénom et une petite phrase.')
+            sample=await ask(local,'Bonjour ! Pour savoir à qui je parle, dis-moi quelques mots sur toi.')
             v=voice_vector(sample)
             known=identify(c['profiles'],v,c['speaker_threshold'])
             if known!='invité':return known
-            name=extract_name(sample.get('text',''))
-            if not name:name=extract_name((await ask(local,'Quel est ton prénom ? Dis seulement ton prénom.')).get('text',''))
+            name=extract_name((await ask(local,'Quel est ton prénom ? Dis seulement ton prénom.')).get('text',''))
             if not name:return 'invité'
             if matching_name(c['profiles'],name):
                 await local.say('Ce prénom existe déjà. Je ne peux pas associer cette voix sans vérification. Tu peux continuer en invité ou utiliser les réglages K1.')

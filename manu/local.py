@@ -131,7 +131,7 @@ class Local:
         # Guided enrolment and manual K2 work without a wake-word.
         async def manual():
             await self.music.stop();sample=await ask(self,'Je suis là, parle-moi !')
-            if not sample:return 'invité'
+            if not sample:return None
             profile=identify(c['profiles'],voice_vector(sample),c['speaker_threshold'])
             if profile=='invité' and c.get('auto_enroll',True):profile=await enroll(self,sample)
             request=sample.get('text','').strip()
@@ -140,10 +140,14 @@ class Local:
         try:
             while True:
                 if c.get('enroll_profile'):
-                    await terminate(mic);mic=None;self.state['manual_wake']=False
-                    await enroll(self,target=c['enroll_profile']);r.Reset();continue
+                    await terminate(mic);mic=None;was_manual=self.state.pop('manual_wake',False)
+                    profile=await enroll(self,target=c['enroll_profile']);r.Reset()
+                    if was_manual:return profile
+                    continue
                 if self.state.pop('manual_wake',False):
-                    await terminate(mic);mic=None;return await manual()
+                    await terminate(mic);mic=None;profile=await manual()
+                    if profile is not None:return profile
+                    r.Reset();continue
                 if mic is None:mic=await open_mic(c)
                 if not self.state.get('scenario_active'):self.state['face']='muted' if self.state.get('muted') else 'enroll' if c.get('enroll_profile') else 'music' if self.music.playing else 'listen' if time.monotonic()<self.local_until else 'sleep'
                 if self.state.get('alarm_active') and self.music.playing and not self.state.get('scenario_active'):await self.music.stop()
