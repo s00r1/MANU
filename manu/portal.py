@@ -1,10 +1,14 @@
-import html, secrets, threading, urllib.parse, hmac, json
+import html, secrets, threading, urllib.parse, hmac, json, datetime as dt, subprocess
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
+from .alarms import Alarms, local_timestamp
+from .scenarios import parse_lines
+from .face import EXPRESSIONS
 from .audio import devices, test_audio, VOICES
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 E=lambda s:html.escape(str(s),quote=True)
 STYLE='''<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{background:#10141c;color:#e8eef6;font:16px system-ui;max-width:760px;margin:auto;padding:20px}h1{color:#a7eaff}section{background:#1b2330;border:1px solid #334052;padding:18px;border-radius:16px;margin:12px 0}label{display:block;margin:12px 0 4px}input,textarea,select{box-sizing:border-box;width:100%;padding:12px;background:#101722;color:white;border:1px solid #526075;border-radius:8px;font:inherit}button{background:#b3edff;border:0;border-radius:9px;padding:13px;font-weight:bold;margin:10px 0}small{color:#a9b5c5}pre{white-space:pre-wrap;overflow-wrap:anywhere}input[type=checkbox]{width:auto} input[type=range]{padding:0;accent-color:#b3edff} nav{display:flex;flex-wrap:wrap;gap:8px} a{color:#a7eaff} nav a{padding:7px;background:#1b2330;border-radius:6px} h2{scroll-margin-top:12px}</style>'''
 def create_portal(store,state,host='192.168.77.1',port=80):
-    token=secrets.token_urlsafe(24)
+    token=secrets.token_urlsafe(24); alarms=Alarms(store,state)
     class Handler(BaseHTTPRequestHandler):
         def log_message(self,*a):pass
         def reply(self,body,status=200,cookie=False):
@@ -37,7 +41,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 return f'<label for="{k}">{E(title)} : <output id="out_{k}">{val}</output> %</label><input id="{k}" name="{k}" type="range" min="{low}" max="{high}" value="{val}" oninput="document.getElementById(&quot;out_{k}&quot;).textContent=this.value">'
             opts=''.join(f'<option {"selected" if n==selected else ""}>{E(n)}</option>' for n in c['profiles'])
             history='\n'.join(f'{r}: {s}' for r,s in store.history(selected,1000))
-            b='<h1>◕ ◕ MANU</h1><p>Configuration locale • Français uniquement</p><nav><a href="#wifi">Wi-Fi</a><a href="#gemini">IA</a><a href="#voice">Voix</a><a href="#people">Personnes</a><a href="#music">Musique</a><a href="#audio">Audio</a></nav><form method="post" action="/save"><input type="hidden" name="csrf" value="'+token+'">'
+            b='<h1>◕ ◕ MANU</h1><p>Configuration locale • Français uniquement</p><nav><a href="#wifi">Wi-Fi</a><a href="#gemini">IA</a><a href="#voice">Voix</a><a href="#people">Personnes</a><a href="#music">Musique</a><a href="#audio">Audio</a><a href="#clock">Heure &amp; réveils</a><a href="#face">Visage</a></nav><form method="post" action="/save"><input type="hidden" name="csrf" value="'+token+'">'
             b+='<section id="wifi"><h2>Connexion Wi-Fi</h2>'+field('wifi_ssid','Nom du réseau')+field('wifi_password','Mot de passe (vide = conserver)','password','')+field('interface','Interface Wi-Fi')+'</section>'
             b+='<section id="gemini"><h2>Gemini Live</h2>'+field('model','Identifiant du modèle')+f'<p>{len(c["keys"])} clé(s) enregistrée(s). Une clé par ligne ; laisser vide pour conserver les clés.</p>'+area('keys','Remplacer les clés (projets autorisés)')+'<label><input type="checkbox" name="remove_keys"> Supprimer toutes les clés</label>'+f'<label><input type="checkbox" name="search" {"checked" if c["search"] else ""}> Recherche Google (vérifier le tarif du projet)</label></section>'
             b+='<section id="voice"><h2>Personnalité</h2>'+field('name','Nom')+choice('voice','Voix Gemini',VOICES,c['voice'])+field('tone','Tonalité')+field('speed','Débit souhaité')+area('style','Langage et comportement',c['style'])+field('wake_phrase','Phrase de réveil')+field('sleep_phrase','Phrase de mise en veille')+field('idle_seconds','Veille automatique (secondes)','number')+'</section>'
@@ -46,9 +50,26 @@ def create_portal(store,state,host='192.168.77.1',port=80):
             if selected!='invité':
                 b+=f'<p>Échantillons vocaux : {len(p.get("voiceprints",[]))}/3</p><label><input type="checkbox" name="voice_consent" {"checked" if p.get("voice_consent") else ""}> Cette personne accepte la reconnaissance vocale et la mémoire individuelle.</label><label><input type="checkbox" name="enroll"> Enregistrer la voix au prochain K2 (3 phrases de 5 secondes, avec pauses)</label><label><input type="checkbox" name="forget_voice"> Supprimer les empreintes vocales</label><label><input type="checkbox" name="delete_profile"> Supprimer ce profil, ses préférences et ses conversations</label>'
             b+='<label><input type="checkbox" name="clear_history"> Effacer l’historique affiché</label><details><summary>Conversations enregistrées (1 000 derniers messages)</summary><pre>'+E(history)+'</pre></details><a style="color:#a7eaff" href="/export?profile='+urllib.parse.quote(selected,safe='')+'">Exporter tout l’historique</a><p></p><small>La reconnaissance à la phrase de réveil est probabiliste. Un invité n’accède à aucun autre profil. Une nouvelle personne doit réveiller MANU après une mise en veille.</small>'+f'<label><input type="checkbox" name="guest_memory" {"checked" if c.get("guest_memory") else ""}> Conserver aussi les conversations des invités (avec leur accord)</label></section>'
-            b+='<section id="music"><h2>Musique et radio</h2><p>Fichiers audio dans /var/lib/manu/music. Ajoute ici tes stations radio avec leur URL directe (nom | URL, une par ligne).</p>'+area('stations','Stations radio', '\n'.join(n+' | '+u for n,u in c.get('stations',{}).items()))+'<small>Dis « lance la musique », « joue la radio [nom] » ou « arrête la musique ».</small></section>'
+            b+='<section id="music"><h2>Musique et radio</h2><p>Fichiers audio dans /var/lib/manu/music. Ajoute ici tes stations radio avec leur URL directe (nom | URL, une par ligne). Pour RTL2 : RTL2 | http://streaming.radio.rtl2.fr/rtl2-1-44-128</p>'+area('stations','Stations radio', '\n'.join(n+' | '+u for n,u in c.get('stations',{}).items()))+'<small>Dis « lance la musique », « joue la radio [nom] » ou « arrête la musique ».</small></section>'
+            b+='<section id="clock"><h2>Heure, réveils et rappels</h2><p>Horloge actuelle : '+E(alarms.now().strftime('%d/%m/%Y · %H:%M:%S %Z'))+'</p>'+choice('timezone','Fuseau horaire',sorted(available_timezones()),c['timezone'])+choice('clock_mode','Horloge système',['auto','manual'],c['clock_mode'])+'<small>Auto : synchronisation Internet NTP. Manuel : renseigne date et heure ci-dessous si nécessaire. Un NanoPi sans RTC peut perdre l’heure après une coupure de courant.</small>'+field('manual_clock','Nouvelle date et heure locales (facultatif, mode manuel)','datetime-local','')+field('weather_city','Ville météo',value=c.get('weather_city',''))+slider('alarm_volume','Volume réveil',0,100)+'<h3>Programmer un réveil pour '+E(selected)+'</h3>'+field('alarm_label','Nom du réveil ou rappel',value='')+field('alarm_at','Date et heure locales','datetime-local','')+field('alarm_delay','OU délai (en minutes)','number','')+'<label><input type="checkbox" name="alarm_daily"> Répéter tous les jours à cette heure</label><h3>Actions du scénario (facultatif)</h3><small>Une action par ligne, dans l’ordre. Sans action : sonnerie classique.</small><textarea name="alarm_actions" rows="5" placeholder="météo&#10;infos&#10;radio | RTL2"></textarea><small>Actions : sonnerie, parole | texte, blague, météo | ville, infos | thème, ia | demande, radio | nom | secondes (facultatif), musique | nom, pause | secondes, stop musique. Les données web nécessitent la recherche Google activée.</small><h3>Réveils actifs</h3>'
+            rows=alarms.list()
+            if rows:
+                for a in rows:
+                    b+=f'<p><strong>{E(a["label"])}</strong> · {E(alarms.describe(a["due"]))}<br><small>Profil : {E(a["owner"])} · n°{a["id"]} · {"quotidien" if a["daily"] else "ponctuel"} · {"sonne" if a["status"]=="ringing" else "programmé"}</small><br><label><input type="radio" name="cancel_alarm" value="{a["id"]}"> Annuler ce réveil</label></p>'
+            else:b+='<p>Aucun réveil programmé.</p>'
+            for a in rows:
+                if a['actions']:b+='<p>Scénario n°'+str(a['id'])+' : '+E(' → '.join(x['kind']+(' : '+x['text'] if x['text'] else '') for x in a['actions']))+'</p>'
+            for a in alarms.list(active=False)[-10:]:
+                if a['result']:b+='<small>Dernière exécution n°'+str(a['id'])+' : '+E(a['result'])+'</small><br>'
+            b+='<label><input type="checkbox" name="stop_alarm"> Arrêter la sonnerie en cours</label><label><input type="checkbox" name="snooze_alarm"> Reporter la sonnerie de 5 minutes</label><small>Commandes vocales : « Réveille-moi demain à 7 heures », « Minuteur de 10 minutes », « Encore 5 minutes », « Quelle heure est-il ? »</small></section>'
+            b+='<section id="face"><h2>Visage et animations</h2><div style="background:#000;border-radius:12px;padding:12px;max-width:320px;margin:auto"><svg viewBox="0 0 128 64" style="width:100%;display:block" aria-label="Aperçu du visage de MANU"><g id="previeweyes" fill="#fff"><rect x="24" y="14" width="32" height="36" rx="9"/><rect x="72" y="14" width="32" height="36" rx="9"/></g></svg></div>'+choice('eye_style','Forme des yeux',['rounded','square','oval'],c['eye_style'])+slider('eye_brightness','Luminosité OLED',5,100)+slider('eye_speed','Vitesse des animations',40,200)+slider('eye_blink','Fréquence des clignements',25,200)+slider('eye_expressiveness','Expressivité',0,100)+'<label>Expression à tester</label><select id="preview_emotion">'+''.join(f'<option value="{v}">{label}</option>' for v,label in zip(EXPRESSIONS,['Normal','Heureux','Rire','Doux','Surpris','Triste','Énervé','Clin d’œil']))+'</select><button type="button" onclick="faceTest()">Tester sur l’OLED (5 s)</button><p id="face_result" role="status"></p><small>Les réglages du visage sont appliqués à la prévisualisation sans les sauvegarder.</small></section>'
             b+='<section id="audio"><h2>Audio et matériel</h2><p>Choisis les périphériques détectés. Recharge la page après branchement USB.</p>'+choice('mic','Micro',devices('arecord'),c['mic'])+choice('speaker','Haut-parleur',devices('aplay'),c['speaker'])+slider('mic_gain','Gain numérique micro',0,200)+slider('noise_gate','Seuil anti-bruit (crête)',0,20)+slider('volume','Volume de la voix',0,100)+slider('music_volume','Volume musique',0,100)+"<p><button type='button' onclick='audioTest(\"speaker\")'>Tester le haut-parleur</button> <button type='button' onclick='audioTest(\"mic\")'>Tester le micro (3 s + réécoute)</button></p><p id='audio_result' role='status'></p><small>Les tests utilisent les réglages actuels, sans enregistrer ni envoyer le son. Pour le micro, parle dès que tu appuies.</small>"+field('oled_bus','Bus I2C','number')+field('oled_address','Adresse I2C en décimal','number')+field('oled_driver','Pilote OLED : ssd1306 ou sh1106')+field('speaker_threshold','Seuil reconnaissance vocale (0.50 à 0.95)',value=c.get('speaker_threshold',.72))+f'<label><input type="checkbox" name="full_duplex" {"checked" if c.get("full_duplex") else ""}> Conversation simultanée (micro avec annulation d’écho recommandé)</label><label><input type="checkbox" name="gpio_active_low" {"checked" if c.get("gpio_active_low") else ""}> Boutons actifs à niveau bas (redémarrage nécessaire)</label></section><button>Enregistrer</button></form><p>Appuie sur K2 pour lancer MANU. K3 coupe le micro.</p>'
             b+="""<script>async function audioTest(kind){const out=document.getElementById('audio_result');out.textContent='Test en cours…';const form=document.querySelector('form[action="/save"]');const data=new URLSearchParams();for(const k of ['csrf','mic','speaker','volume','mic_gain','noise_gate'])data.set(k,form.elements[k].value);data.set('kind',kind);try{const r=await fetch('/audio-test',{method:'POST',body:data});out.textContent=r.ok?await r.text():'Test refusé : vérifier le micro ou la connexion.'}catch(e){out.textContent='Test impossible.'}}</script>"""
+            b+="""<script>
+            const faceForm=document.querySelector('form[action="/save"]');const eyes=document.querySelectorAll('#previeweyes rect');let t0=performance.now();
+            function animateEyes(t){let k=faceForm.elements;let elapsed=(t-t0)/1000;let speed=Number(k.eye_speed.value)/100;let expressive=Number(k.eye_expressiveness.value)/100;let rate=Number(k.eye_blink.value)/100;let em=document.getElementById('preview_emotion').value;let phase=(elapsed*rate)%4.7;let blink=phase<.2?Math.max(.09,Math.abs(phase-.1)*10):1;let look=Math.sin(elapsed*.9*speed)*8*expressive;let h=36+(em==='surprise'?15:em==='soft'||em==='sad'?-12:em==='happy'||em==='laugh'?-16:0)*expressive+Math.sin(elapsed*1.6)*1.5;eyes.forEach((e,i)=>{let eh=Math.max(3,h*blink*(em==='wink'&&i===0 ? .12 : 1));e.setAttribute('x',(i===0?24:72)+look);e.setAttribute('y',32-eh/2);e.setAttribute('height',eh);e.setAttribute('rx',Math.min(eh/2,k.eye_style.value==='square'?3:k.eye_style.value==='oval'?16:9));e.setAttribute('opacity',Number(k.eye_brightness.value)/100);});requestAnimationFrame(animateEyes)}requestAnimationFrame(animateEyes);
+            async function faceTest(){const out=document.getElementById('face_result');const data=new URLSearchParams();for(const k of ['csrf','eye_style','eye_speed','eye_blink','eye_brightness','eye_expressiveness'])data.set(k,faceForm.elements[k].value);data.set('expression',document.getElementById('preview_emotion').value);try{const r=await fetch('/face-preview',{method:'POST',body:data});out.textContent=r.ok?'Aperçu envoyé. Regarde le NanoHat pendant 5 secondes.':'Aperçu refusé.'}catch(e){out.textContent='Connexion perdue.'}}
+            </script>"""
             self.reply(b)
         def do_POST(self):
             try:
@@ -59,6 +80,17 @@ def create_portal(store,state,host='192.168.77.1',port=80):
             if self.path=='/login':
                 if hmac.compare_digest(data.get('password',''),store.ap_password):return self.reply('<h1>Connecté</h1><a href="/">Ouvrir les réglages</a><script>location.replace("/")</script>',cookie=True)
                 return self.reply('Code incorrect. <a href="/">Réessayer</a>',403)
+            if self.path=='/face-preview':
+                if not self.authorized() or not hmac.compare_digest(data.get('csrf',''),token):return self.reply('Accès refusé',403)
+                import time
+                trial=dict(store.config)
+                for k,low,high in [('eye_speed',40,200),('eye_blink',25,200),('eye_brightness',5,100),('eye_expressiveness',0,100)]:
+                    try:trial[k]=max(low,min(high,int(data[k])))
+                    except (KeyError,ValueError):pass
+                if data.get('eye_style') in ('rounded','square','oval'):trial['eye_style']=data['eye_style']
+                # Only expose eye parameters to the display thread.
+                state['face_preview_config']={k:v for k,v in trial.items() if k.startswith('eye_')};state['face_preview_emotion']=data.get('expression') if data.get('expression') in EXPRESSIONS else 'normal';state['face_preview_until']=time.monotonic()+5
+                return self.reply('Aperçu envoyé')
             if self.path=='/audio-test':
                 if not self.authorized() or not hmac.compare_digest(data.get('csrf',''),token):return self.reply('Accès refusé',403)
                 if data.get('kind')=='mic' and state.get('muted'):return self.reply('Micro coupé par K3.',403)
@@ -68,9 +100,12 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 for k,high in [('mic_gain',200),('noise_gate',20),('volume',100)]:
                     try:trial[k]=max(0,min(high,int(data[k])))
                     except (KeyError,ValueError):pass
-                msg=test_audio(data.get('kind'),trial).encode();self.send_response(200);self.send_header('Content-Type','text/plain; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(msg)));self.end_headers();self.wfile.write(msg);return
+                state['audio_test_active']=True
+                try:msg=test_audio(data.get('kind'),trial).encode()
+                finally:state['audio_test_active']=False
+                self.send_response(200);self.send_header('Content-Type','text/plain; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(msg)));self.end_headers();self.wfile.write(msg);return
             if self.path!='/save' or not self.authorized() or not hmac.compare_digest(data.get('csrf',''),token):return self.reply('Accès refusé',403)
-            c=store.config
+            c=store.config;notices=[]
             with store.lock:
                 old=data.get('selected_profile',c['active_profile']);old=old if old in c['profiles'] else 'invité';p=c['profiles'][old]
                 for key in ('name','voice','tone','speed','style','model','wifi_ssid','interface','mic','speaker','oled_driver','wake_phrase','sleep_phrase'):
@@ -78,9 +113,32 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 for key in ('oled_bus','oled_address','idle_seconds','volume'):
                     try:c[key]=int(data[key])
                     except (ValueError,KeyError):pass
-                for k,high in [('mic_gain',200),('noise_gate',20),('music_volume',100)]:
+                for k,high in [('mic_gain',200),('noise_gate',20),('music_volume',100),('alarm_volume',100),('eye_expressiveness',100)]:
                     try:c[k]=max(0,min(high,int(data[k])))
                     except (KeyError,ValueError):pass
+                for k,low,high in [('eye_speed',40,200),('eye_blink',25,200),('eye_brightness',5,100)]:
+                    try:c[k]=max(low,min(high,int(data[k])))
+                    except (KeyError,ValueError):pass
+                if data.get('eye_style') in ('rounded','square','oval'):c['eye_style']=data['eye_style']
+                if 'weather_city' in data:c['weather_city']=data['weather_city'].strip()[:150]
+                if 'timezone' in data:
+                    try:
+                        if data['timezone'] not in available_timezones():raise ValueError('Fuseau horaire inconnu')
+                        ZoneInfo(data['timezone']);c['timezone']=data['timezone']
+                    except (ValueError,ZoneInfoNotFoundError):notices.append('Fuseau horaire invalide ; ancien réglage conservé.')
+                if data.get('clock_mode') in ('auto','manual'):
+                    try:
+                        mode=data['clock_mode'];stamp=None
+                        if data.get('manual_clock'):
+                            if mode!='manual':raise ValueError('Sélectionne le mode manuel pour régler la date.')
+                            stamp=local_timestamp(dt.datetime.fromisoformat(data['manual_clock']),c['timezone'])
+                        # Never change the development host clock in demo mode.
+                        if host=='192.168.77.1':
+                            subprocess.run(['timedatectl','set-timezone',c['timezone']],check=True,timeout=8,capture_output=True)
+                            subprocess.run(['timedatectl','set-ntp','true' if mode=='auto' else 'false'],check=True,timeout=8,capture_output=True)
+                            if stamp is not None:subprocess.run(['date','--set=@'+str(int(stamp))],check=True,timeout=8,capture_output=True)
+                        c['clock_mode']=mode
+                    except (ValueError,OverflowError,OSError,subprocess.SubprocessError) as e:notices.append('Horloge : réglage non appliqué. Vérifie le mode NTP et la date.')
                 c['idle_seconds']=max(15,min(3600,c['idle_seconds']));c['volume']=max(0,min(100,c['volume']))
                 try:c['speaker_threshold']=max(.5,min(.95,float(data.get('speaker_threshold',.72))))
                 except ValueError:pass
@@ -103,11 +161,24 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 if 'clear_history' in data:store.clear(old)
                 if old!='invité' and 'delete_profile' in data:
                     store.clear(old);c['profiles'].pop(old,None)
+                    with store.connect() as db:db.execute('DELETE FROM alarms WHERE owner=?',(old,))
                     if c.get('enroll_profile')==old:c['enroll_profile']=''
                     if c['active_profile']==old:c['active_profile']='invité'
                 new=data.get('new_profile','').strip()[:60]
                 if new:c['profiles'].setdefault(new,{'style':'','tone':'','preferences':''});c['active_profile']=new
                 elif old in c['profiles']:c['active_profile']=old
                 store.save()
-            self.reply('<h1>Enregistré ✓</h1><p>Appuie sur K2 pour démarrer, ou retourne aux réglages.</p><a href="/">Retour</a>')
+                try:
+                    if data.get('alarm_at') or data.get('alarm_delay'):
+                        if data.get('alarm_at') and data.get('alarm_delay'):raise ValueError('Choisis soit une date, soit un délai.')
+                        when=dt.datetime.fromisoformat(data['alarm_at']) if data.get('alarm_at') else None
+                        if old not in c['profiles']:raise ValueError('Profil supprimé ; sélectionne un autre profil.')
+                        schedule={'hour':when.hour,'minute':when.minute,'date':when.date().isoformat()} if when else {'seconds':int(data['alarm_delay'])*60}
+                        result=alarms.create(old,data.get('alarm_label') or 'Réveil',**schedule,daily='alarm_daily' in data,actions=parse_lines(data.get('alarm_actions','')))
+                        notices.append(result['message'])
+                    if data.get('cancel_alarm'):notices.append(alarms.cancel(None,int(data['cancel_alarm'])))
+                    if 'snooze_alarm' in data:notices.append(alarms.stop(5))
+                    elif 'stop_alarm' in data:notices.append(alarms.stop())
+                except (ValueError,TypeError,OverflowError) as e:notices.append('Réveil : '+str(e))
+            self.reply('<h1>Réglages enregistrés</h1>'+''.join('<p>'+E(n)+'</p>' for n in notices)+'<p>Appuie sur K2 pour démarrer, ou retourne aux réglages.</p><a href="/">Retour</a>')
     server=ThreadingHTTPServer((host,port),Handler);threading.Thread(target=server.serve_forever,daemon=True).start();return server

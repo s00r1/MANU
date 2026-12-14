@@ -77,4 +77,99 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
                 local.return_value.wait=AsyncMock(return_value='Alice');local.return_value.music.stop=AsyncMock()
                 with self.assertRaises(asyncio.CancelledError):await live.run()
             self.assertEqual([x[0] for x in calls],['a','b']);self.assertEqual(calls[0][1:],calls[1][1:]);self.assertIn('jazz',calls[1][2])
+class AlarmFaceTests(unittest.TestCase):
+    def test_alarm_persistent_and_snooze(self):
+        from manu.alarms import Alarms
+        import datetime as dt
+        with tempfile.TemporaryDirectory() as d:
+            now=[dt.datetime(2026,12,14,20,tzinfo=dt.timezone.utc).timestamp()];state={};s=Store(d);a=Alarms(s,state,lambda:now[0])
+            info=a.create('Alice','Cuisine',seconds=90);self.assertEqual(a.list('Bob'),[])
+            b=Alarms(Store(d),state,lambda:now[0]);self.assertEqual(b.list('Alice')[0]['id'],info['id'])
+            now[0]+=89;self.assertEqual(b.tick(),[]);now[0]+=1;self.assertEqual(b.tick()[0]['label'],'Cuisine');self.assertTrue(state['alarm_active'])
+            self.assertIn('5 minutes',b.stop(5));self.assertFalse(state['alarm_active']);now[0]+=299;self.assertEqual(b.tick(),[]);now[0]+=1;self.assertTrue(b.tick());b.stop();self.assertEqual(b.list(),[])
+    def test_daily_and_dst(self):
+        from manu.alarms import Alarms, local_timestamp, next_daily
+        import datetime as dt
+        with tempfile.TemporaryDirectory() as d:
+            now=[dt.datetime(2026,12,14,20,tzinfo=dt.timezone.utc).timestamp()];a=Alarms(Store(d),{},lambda:now[0]);i=a.create('Alice','Réveil',hour=7,minute=30,daily=True);now[0]=i['due'];self.assertEqual(a.tick()[0]['id'],i['id']);a.stop();self.assertEqual(a.list()[0]['due'],i['due']+86400)
+        with self.assertRaises(ValueError):local_timestamp(dt.datetime(2027,3,28,2,30),'Europe/Paris')
+        stamp=dt.datetime(2027,3,27,10,tzinfo=dt.timezone.utc).timestamp();self.assertEqual(dt.datetime.fromtimestamp(next_daily(2,30,'Europe/Paris',stamp),dt.timezone.utc).day,29)
+    def test_french_alarm_commands(self):
+        from manu.alarms import Alarms
+        import datetime as dt
+        with tempfile.TemporaryDirectory() as d:
+            now=dt.datetime(2026,12,14,20,tzinfo=dt.timezone.utc).timestamp();a=Alarms(Store(d),clock=lambda:now)
+            for sentence,secs in [('Réveille-moi dans vingt minutes',1200),('minuteur de deux heures et cinq minutes',7500),('rappelle-moi de sortir le gâteau dans quinze minutes',900)]:
+                result=a.voice(sentence,'Alice');self.assertTrue(result['ok'],sentence);self.assertEqual(result['due']-now,secs)
+            self.assertTrue(any('gateau' in row['label'] for row in a.list('Alice')))
+            r=a.voice('réveille moi demain à sept heures trente','Alice');self.assertTrue(r['ok']);self.assertIn('15/12/2026 à 07:30',r['message'])
+            r=a.voice('réveille-moi à sept heures tous les jours','Alice');self.assertTrue(r['ok']);self.assertIn('tous les jours',r['message'])
+            self.assertIn('21 h 00',a.voice('quelle heure est-il','Alice')['message'])
+            self.assertIsNone(a.voice('bonjour comment vas tu','Alice'))
+    def test_alarm_invalid_and_profile(self):
+        from manu.alarms import Alarms
+        with tempfile.TemporaryDirectory() as d:
+            a=Alarms(Store(d));self.assertFalse(a.act('A',{'action':'set_relative','seconds':-3})['ok']);self.assertFalse(a.act('A',{'action':'set_absolute','hour':25})['ok']);i=a.create('A','privé',seconds=60);self.assertFalse(a.act('B',{'action':'cancel','alarm_id':i['id']})['ok']);self.assertNotIn('privé',a.act('B',{'action':'list'})['message']);self.assertTrue(a.act('A',{'action':'cancel','alarm_id':i['id']})['ok'])
+    def test_pcm_envelope_and_face(self):
+        from manu.face import Envelope,Face,expression
+        from array import array
+        import random
+        env=Envelope();env.push(array('h',[12000]*480+[0]*480).tobytes(),now=10);self.assertGreater(env.sample(10.065),.5);self.assertEqual(env.sample(10.085),0);env.clear();self.assertEqual(env.sample(10.07),0)
+        a=Face(random.Random(4));b=Face(random.Random(4))
+        for i in range(60):
+            f=a.update(i*.04,'talk',level=1);g=b.update(i*.04,'talk',level=0)
+        self.assertGreater(f['right_h'],g['right_h']);f=a.update(2.5,'talk','wink');self.assertLess(f['left_h'],f['right_h']);self.assertTrue(expression({},'happy')['ok']);self.assertFalse(expression({},'invalid')['ok'])
+    def test_clock_face_portal(self):
+        from manu.alarms import Alarms
+        import datetime as dt
+        with tempfile.TemporaryDirectory() as d:
+            s=Store(d);state={};server=create_portal(s,state,'127.0.0.1',0);url=f'http://127.0.0.1:{server.server_port}';client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
+            def post(path,data):return client.open(url+path,urllib.parse.urlencode(data).encode()).read().decode()
+            try:
+                post('/login',{'password':s.ap_password});page=client.open(url).read().decode();csrf=re.search('name="csrf" value="([^"]+)"',page)[1];self.assertIn('Heure, réveils et rappels',page);self.assertIn('Tester sur l’OLED',page)
+                post('/face-preview',{'csrf':csrf,'eye_speed':'999','expression':'wink'});self.assertEqual(state['face_preview_config']['eye_speed'],200);self.assertEqual(state['face_preview_emotion'],'wink');self.assertEqual(s.config['eye_speed'],100)
+                tomorrow=(dt.datetime.now()+dt.timedelta(days=2)).date().isoformat()+'T08:30';post('/save',{'csrf':csrf,'selected_profile':'invité','timezone':'Europe/Paris','clock_mode':'auto','alarm_at':tomorrow,'alarm_label':'Test','eye_speed':'120','alarm_volume':'65'})
+                self.assertEqual(s.config['eye_speed'],120);self.assertEqual(s.config['alarm_volume'],65);self.assertEqual(Alarms(s).list()[0]['label'],'Test')
+            finally:server.shutdown();server.server_close()
+class ScenarioTests(unittest.IsolatedAsyncioTestCase):
+    async def test_order_and_failure_continues(self):
+        from manu.alarms import Alarms
+        from manu.scenarios import Runner
+        from manu.local import Local
+        with tempfile.TemporaryDirectory() as d:
+            now=[100000.];state={};store=Store(d);a=Alarms(store,state,lambda:now[0]);r=Runner(store,state,Local(store,state));calls=[]
+            async def step(owner,action,beep):calls.append(action['kind']);return action['kind']!='weather'
+            r.step=step
+            q=a.voice('dans 1h15 tu me fait une alerte en me disant la météo et les infos puis en mettant la radio RTL2','Alice');self.assertTrue(q['ok']);self.assertEqual(q['due']-now[0],4500)
+            b=Alarms(Store(d),state,lambda:now[0]);now[0]=q['due'];row=b.tick()[0];await b.execute(row,r)
+            self.assertEqual(calls,['weather','news','music']);self.assertEqual(b.list(),[]);self.assertIn('weather: échec',b.list(active=False)[0]['result']);self.assertFalse(state['scenario_active'])
+    async def test_cancel_during_step(self):
+        from manu.alarms import Alarms
+        from manu.scenarios import Runner
+        from manu.local import Local
+        with tempfile.TemporaryDirectory() as d:
+            now=[100000.];state={};store=Store(d);a=Alarms(store,state,lambda:now[0]);r=Runner(store,state,Local(store,state));entered=asyncio.Event();calls=[]
+            async def step(owner,action,beep):calls.append(action['kind']);entered.set();await asyncio.sleep(10);return True
+            r.step=step;r.local.music.stop=AsyncMock();q=a.create('A','Test',seconds=1,actions=[{'kind':'wait','seconds':10},{'kind':'music'}]);now[0]+=1
+            t=asyncio.create_task(a.execute(a.tick()[0],r));await entered.wait();a.cancel('A',q['id']);await asyncio.wait_for(t,2);self.assertEqual(calls,['wait']);self.assertFalse(state['scenario_active'])
+    async def test_offline_fallback_and_music(self):
+        from manu.scenarios import Runner
+        from manu.local import Local
+        with tempfile.TemporaryDirectory() as d:
+            store=Store(d);local=Local(store,{});r=Runner(store,{},local);r.say=AsyncMock(return_value=True);local.music.stop=AsyncMock();local.music.play=AsyncMock(return_value=True);r.cloud=AsyncMock(return_value=False)
+            self.assertTrue(await r.step('A',{'kind':'joke','text':'','seconds':0},AsyncMock()))
+            self.assertFalse(await r.step('A',{'kind':'weather','text':'Nantes','seconds':0},AsyncMock()));r.say.assert_awaited_with('Météo vérifiée indisponible.')
+            self.assertTrue(await r.step('A',{'kind':'music','text':'rtl deux','seconds':0},AsyncMock()));local.music.play.assert_awaited_with('rtl2')
+    async def test_validation_and_absolute(self):
+        from manu.alarms import Alarms
+        from manu.scenarios import parse_lines,validate_actions
+        import datetime as dt
+        with tempfile.TemporaryDirectory() as d:
+            now=dt.datetime(2026,12,14,20,tzinfo=dt.timezone.utc).timestamp();a=Alarms(Store(d),clock=lambda:now)
+            q=a.voice('réveille moi demain à 7 heures avec la musique','A');self.assertTrue(q['ok']);self.assertIn('15/12/2026 à 07:00',q['message']);self.assertEqual(a.list()[0]['actions'][0]['kind'],'music')
+            q=a.voice('dans deux heures et trente minutes raconte des conneries','A');self.assertTrue(q['ok']);self.assertEqual(q['due']-now,9000)
+            self.assertIsNone(a.voice('dans 1h15 fais la météo puis envoie un email','A'))
+            self.assertEqual([x['kind'] for x in parse_lines('météo | Nantes\ninfos\nradio | RTL2')],['weather','news','music'])
+            for bad in ([{'kind':'shell'}],[{'kind':'wait','seconds':0}],[{'kind':'music','seconds':3601}]):
+                with self.assertRaises(ValueError):validate_actions(bad)
 if __name__=='__main__':unittest.main()

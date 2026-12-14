@@ -1,4 +1,5 @@
 import time, random, math, threading, logging, pathlib
+from .face import Face, draw_face
 log=logging.getLogger('manu')
 def eyes(state,c):
     try:
@@ -7,30 +8,29 @@ def eyes(state,c):
         from luma.oled.device import ssd1306,sh1106
         device={'ssd1306':ssd1306,'sh1106':sh1106}[c['oled_driver']](i2c(port=c['oled_bus'],address=c['oled_address']),width=128,height=64)
     except Exception:log.warning('OLED indisponible : vérifier bus et pilote');return
-    blink=time.monotonic()+3; look=0; target=0; nextlook=0
+    face=Face();brightness=None
     while True:
         try:
-            now=time.monotonic(); mode=state.get('face','idle'); im=Image.new('1',(128,64)); d=ImageDraw.Draw(im)
+            now=time.monotonic();mode=state.get('face','idle'); im=Image.new('1',(128,64));d=ImageDraw.Draw(im)
+            preview=mode=='setup' and now<state.get('face_preview_until',0)
+            settings=state.get('face_preview_config',{}) if preview else c
+            if preview:mode='idle'
+            if state.get('alarm_active') and mode!='setup' and not state.get('scenario_active'):mode='alarm'
+            contrast=max(0,min(255,round(settings.get('eye_brightness',100)*2.55)))
+            if brightness!=contrast:device.contrast(contrast);brightness=contrast
             if mode=='setup':
                 d.text((0,0),'MANU / CONFIG',fill=255); d.text((0,16),'WiFi: MANU-SETUP',fill=255); d.text((0,30),'Code: '+state.get('password',''),fill=255); d.text((0,46),'192.168.77.1',fill=255)
             elif mode=='enroll':
                 d.text((0,0),'MANU / VOIX',fill=255);d.text((0,18),'Parle 3 fois, 5 sec',fill=255);d.text((0,38),state.get('message','Enregistrement')[:21],fill=255)
             else:
-                if now>nextlook:target=random.choice([-9,0,0,8]);nextlook=now+random.uniform(2,5)
-                look+=(target-look)*.22
-                if now>blink+.25:blink=now+random.uniform(2.5,6)
-                b=max(.09,abs(now-blink-.12)/.12) if blink<=now<=blink+.24 else 1
-                h={'idle':28,'listen':40,'talk':33,'think':25,'error':12,'muted':5,'sleep':5,'music':19}.get(mode,32)
-                if mode in ('talk','music'):h+=4*math.sin(now*9)
                 emotion=state.get('emotion','normal') if mode=='talk' else 'normal'
-                if emotion=='surprise':h+=12
-                if emotion=='soft':h-=8
-                h=max(3,int(h*b)); y=(64-h)//2
-                for x in (24,72):
-                    xx=int(x+look)
-                    if mode=='music' or (emotion=='happy' and b>.5):d.arc((xx,y,xx+31,y+h+10),180,360,fill=255,width=5)
-                    else:d.rounded_rectangle((xx,y,xx+31,y+h),radius=min(9,h//2),fill=255)
-            device.display(im); time.sleep(.055)
+                if state.get('expression_until',0)>now:emotion=state.get('expression_override','normal')
+                if preview:emotion=state.get('face_preview_emotion','normal')
+                envelope=state.get('voice_envelope');level=envelope.sample(now) if envelope else 0.
+                frame=face.update(now,mode,emotion,level,settings.get('eye_expressiveness',80),settings.get('eye_speed',100),settings.get('eye_blink',100))
+                draw_face(d,frame,settings.get('eye_style','rounded'))
+                if mode=='alarm':d.text((4,0),'REVEIL !',fill=255)
+            device.display(im);time.sleep(.04)
         except Exception:log.warning('Erreur affichage OLED');time.sleep(2)
 
 def buttons(pins,callback,active_low=False):

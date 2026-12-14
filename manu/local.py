@@ -1,8 +1,10 @@
 """Local French speech recognition, opt-in speaker enrollment and media."""
-import asyncio, json, math, re, unicodedata, contextlib, logging
+import asyncio, json, math, re, unicodedata, contextlib, logging, time, io, wave
 from pathlib import Path
 from urllib.parse import urlsplit
-from .audio import normalize_audio
+from .audio import normalize_audio, output_audio
+from .alarms import Alarms
+from .face import expression
 log=logging.getLogger('manu')
 
 def normalize(text):
@@ -78,20 +80,39 @@ class Music:
         return None
 
 class Local:
-    def __init__(self,store,state):self.store=store;self.state=state;self.speech=None;self.music=Music(store)
+    def __init__(self,store,state):self.store=store;self.state=state;self.speech=None;self.music=state.get('music') or Music(store);self.alarms=Alarms(store,state);self.local_until=0.;self.local_profile='invité'
+    async def say(self,text,volume=None):
+        c=self.store.config;self.state['message']=text
+        try:
+            p=await asyncio.create_subprocess_exec('espeak-ng','--stdout','-v','fr','-s','155','--stdin',stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+            try:raw,_=await asyncio.wait_for(p.communicate(text.encode()),10)
+            finally:await terminate(p)
+            with wave.open(io.BytesIO(raw),'rb') as w:rate=w.getframerate();pcm=output_audio(w.readframes(w.getnframes()),c if volume is None else {**c,'volume':volume})
+            self.state['face']='talk';env=self.state.get('voice_envelope')
+            if env:env.clear();env.push(pcm,rate)
+            q=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r',str(rate),stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+            try:
+                await asyncio.wait_for(q.communicate(pcm),45)
+                return q.returncode==0
+            finally:await terminate(q)
+        except asyncio.CancelledError:raise
+        except Exception:log.warning('Synthèse vocale locale indisponible');return False
+        finally:
+            if self.state.get('voice_envelope'):self.state['voice_envelope'].clear()
     async def wait(self):
         c=self.store.config
         if self.speech is None:self.speech=await asyncio.to_thread(Speech,self.store.path/'models')
         r=self.speech.recognizer();mic=await open_mic(c);samples=[]
         try:
             while True:
-                self.state['face']='muted' if self.state.get('muted') else 'enroll' if c.get('enroll_profile') else 'music' if self.music.playing else 'sleep'
+                if not self.state.get('scenario_active'):self.state['face']='muted' if self.state.get('muted') else 'enroll' if c.get('enroll_profile') else 'music' if self.music.playing else 'listen' if time.monotonic()<self.local_until else 'sleep'
+                if self.state.get('alarm_active') and self.music.playing and not self.state.get('scenario_active'):await self.music.stop()
                 if self.state.get('muted'):
                     await terminate(mic);mic=None;r.Reset()
                     while self.state.get('muted'):await asyncio.sleep(.2)
                     mic=await open_mic(c);continue
                 chunk=await mic.stdout.readexactly(3200)
-                if self.state.get('muted'):r.Reset();continue
+                if self.state.get('muted') or self.state.get('alarm_audio'):r.Reset();continue
                 result=await asyncio.to_thread(self.speech.feed,r,normalize_audio(chunk,c))
                 if not result:continue
                 text=result.get('text',''); vector=result.get('spk'); n=c.get('enroll_profile')
@@ -102,8 +123,31 @@ class Local:
                         if len(samples)>=3:
                             c['profiles'][n]['voiceprints']=samples[:];c['enroll_profile']='';self.store.save();samples.clear();self.state['message']='Voix enregistrée'
                     continue
-                if matches(text,c['wake_phrase']) or matches(text,'salut manu'):
+                wake=matches(text,c['wake_phrase']) or matches(text,'salut manu')
+                if self.state.get('alarm_active') and re.search(r'\b(?:arrete|stop|coupe|eteins|encore|reporte|repete|rappelle)\b',normalize(text)):
+                    response=self.alarms.voice(text,self.local_profile)
+                    if response:
+                        if not self.state.get('alarm_active'):
+                            while self.state.get('alarm_audio'):await asyncio.sleep(.1)
+                            await self.say(response['message']);r.Reset()
+                        continue
+                if wake or (normalize(text).startswith('manu ') and time.monotonic()>=self.local_until):
                     await self.music.stop()
-                    return identify(c['profiles'],vector if result.get('spk_frames',0)>=80 else None,c['speaker_threshold'])
+                    self.local_profile=identify(c['profiles'],vector if result.get('spk_frames',0)>=80 else None,c['speaker_threshold'])
+                if wake or time.monotonic()<self.local_until or normalize(text).startswith('manu '):
+                    response=self.alarms.voice(text,self.local_profile)
+                    if response:
+                        await self.music.stop();await self.say(response['message']);r.Reset();self.local_until=time.monotonic()+60;continue
+                    if matches(text,c['sleep_phrase']) or matches(text,'manu dors'):self.local_until=0;continue
+                    for phrase,emotion in [('clin d oeil','wink'),('souris','happy'),('fais les gros yeux','angry'),('fais une tete triste','sad'),('sois surpris','surprise')]:
+                        if matches(text,phrase):expression(self.state,emotion);break
+                    else:
+                        if wake or normalize(text).startswith('manu ') or (time.monotonic()<self.local_until and self.alarms.is_complex(text)):
+                            if self.alarms.is_complex(text):self.state['pending_prompt']=text
+                            return self.local_profile
+                        command=await self.music.command(text)
+                        if command:self.state['message']=command
+                        continue
+                    self.local_until=time.monotonic()+60;continue
                 if self.music.playing and any(matches(text,p) for p in ('arrête la musique','stop musique','coupe la musique')):await self.music.stop()
         finally:await terminate(mic)

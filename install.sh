@@ -7,7 +7,11 @@ cd "$(dirname "$0")"
 export DEBIAN_FRONTEND=noninteractive
 trap 'echo "Installation interrompue (ligne $LINENO). Relancer après correction." >&2' ERR
 apt-get update
-apt-get install -y --no-install-recommends python3 python3-venv python3-pil python3-dev python3-smbus python3-libgpiod gpiod alsa-utils i2c-tools hostapd dnsmasq-base network-manager iproute2 iw rfkill build-essential libjpeg-dev zlib1g-dev libffi-dev curl ca-certificates unzip mpv
+apt-get install -y --no-install-recommends python3 python3-venv python3-pil python3-dev python3-smbus python3-libgpiod gpiod alsa-utils i2c-tools hostapd dnsmasq-base network-manager iproute2 iw rfkill build-essential libjpeg-dev zlib1g-dev libffi-dev curl ca-certificates unzip mpv espeak-ng tzdata
+if ! systemctl cat systemd-timesyncd.service >/dev/null 2>&1 && ! systemctl cat chrony.service >/dev/null 2>&1; then
+  apt-get install -y --no-install-recommends systemd-timesyncd
+fi
+if systemctl cat manu.service >/dev/null 2>&1; then systemctl stop manu.service; fi
 install -d -m 755 /opt/manu
 install -d -m 700 /var/lib/manu /var/lib/manu/models /var/lib/manu/music
 cp -r manu /opt/manu/
@@ -62,6 +66,8 @@ fi
 install -m 644 manu.service /etc/systemd/system/manu.service
 systemctl daemon-reload
 systemctl enable manu.service
+# NTP quand disponible ; les réglages manuels sont préservés lors d’une mise à jour.
+if ! grep -q '"clock_mode": "manual"' /var/lib/manu/settings.json; then timedatectl set-ntp true || true; fi
 printf '\nInstallation MANU terminée. Connecter micro, haut-parleur et dongle compatible AP.\n'
 if [[ ! -e /dev/i2c-0 ]]; then
   printf 'Redémarrage nécessaire pour activer I2C0. MANU démarrera seul.\n'

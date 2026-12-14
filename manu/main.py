@@ -3,13 +3,17 @@ from .core import Store
 from .live import Live
 from .hardware import eyes,buttons
 from .portal import create_portal
+from .alarms import Alarms
+from .face import Envelope
+from .local import Local, Music
+from .scenarios import Runner
 log=logging.getLogger('manu')
 async def command(*args):
     p=await asyncio.create_subprocess_exec(*args,stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
     try:return await asyncio.wait_for(p.wait(),45)==0
     except asyncio.TimeoutError:p.kill();await p.wait();return False
 class App:
-    def __init__(self,store):self.store=store;self.state={'face':'idle','password':store.ap_password,'muted':False};self.live=None;self.server=None;self.dns=None;self.ap=None;self.iface=None;self.lock=asyncio.Lock()
+    def __init__(self,store):self.store=store;self.state={'face':'idle','password':store.ap_password,'muted':False};self.live=None;self.server=None;self.dns=None;self.ap=None;self.iface=None;self.lock=asyncio.Lock();self.state['voice_envelope']=Envelope();self.alarms=Alarms(store,self.state);self.state['music']=Music(store);self.runner=Runner(store,self.state,Local(store,self.state))
     async def stop(self):
         if self.live:
             self.live.cancel();await asyncio.gather(self.live,return_exceptions=True);self.live=None
@@ -23,10 +27,11 @@ class App:
     async def action(self,k):
         async with self.lock:
             if k==3:
+                if self.state.get('alarm_active'):self.alarms.stop();return
                 self.state['muted']=not self.state.get('muted',False);
                 if not self.server:self.state['face']='muted' if self.state['muted'] else 'sleep'
                 return
-            await self.stop();c=self.store.config;iface=c['interface']
+            await self.stop();await self.state['music'].stop();self.state.pop('key_pool',None);c=self.store.config;iface=c['interface']
             if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,15}',iface):self.state['face']='error';return
             if k==1:
                 self.state['face']='think';self.iface=iface
@@ -48,8 +53,7 @@ class App:
                 if c['wifi_ssid']:
                     args=['nmcli','--wait','30','device','wifi','connect',c['wifi_ssid'],'ifname',iface]
                     if c['wifi_password']:args+=['password',c['wifi_password']]
-                    if not await command(*args):self.state['face']='error';return
-                if not c['keys']:self.state['face']='error';return
+                    if not await command(*args):log.warning('Wi-Fi indisponible : mode local actif')
                 self.live=asyncio.create_task(Live(self.store,self.state).run())
 async def main():
     parser=argparse.ArgumentParser();parser.add_argument('--data',default='/var/lib/manu');parser.add_argument('--demo',action='store_true');args=parser.parse_args();store=Store(args.data);app=App(store);loop=asyncio.get_running_loop()
@@ -61,8 +65,12 @@ async def main():
         for sig,k in [(signal.SIGUSR1,1),(signal.SIGUSR2,2),(signal.SIGALRM,3)]:loop.add_signal_handler(sig,lambda k=k:asyncio.create_task(app.action(k)))
         if not store.config['keys']:await app.action(1)
         else:await app.action(2)
+    alarm_task=None if args.demo else asyncio.create_task(app.alarms.run(app.runner))
     done=asyncio.Event()
     for sig in (signal.SIGTERM,signal.SIGINT):loop.add_signal_handler(sig,done.set)
     try:await done.wait()
-    finally:await app.stop()
+    finally:
+        if alarm_task:
+            alarm_task.cancel();await asyncio.gather(alarm_task,return_exceptions=True)
+        await app.stop();await app.state['music'].stop()
 if __name__=='__main__':logging.basicConfig(level=logging.INFO);asyncio.run(main())
