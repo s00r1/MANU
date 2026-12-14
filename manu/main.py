@@ -53,7 +53,8 @@ class App:
                 if c['wifi_ssid']:
                     args=['nmcli','--wait','30','device','wifi','connect',c['wifi_ssid'],'ifname',iface]
                     if c['wifi_password']:args+=['password',c['wifi_password']]
-                    if not await command(*args):log.warning('Wi-Fi indisponible : mode local actif')
+                    if not await command(*args):
+                        self.state['message']='Wi-Fi indisponible : K1 pour corriger';log.warning('Wi-Fi indisponible : mode local actif')
                 self.live=asyncio.create_task(Live(self.store,self.state).run())
 async def main():
     parser=argparse.ArgumentParser();parser.add_argument('--data',default='/var/lib/manu');parser.add_argument('--demo',action='store_true');args=parser.parse_args();store=Store(args.data);app=App(store);loop=asyncio.get_running_loop()
@@ -63,7 +64,7 @@ async def main():
         threading.Thread(target=eyes,args=(app.state,store.config),daemon=True).start()
         threading.Thread(target=buttons,args=(store.config['gpio'],lambda k:loop.call_soon_threadsafe(lambda:asyncio.create_task(app.action(k))),store.config.get('gpio_active_low',False)),daemon=True).start()
         for sig,k in [(signal.SIGUSR1,1),(signal.SIGUSR2,2),(signal.SIGALRM,3)]:loop.add_signal_handler(sig,lambda k=k:asyncio.create_task(app.action(k)))
-        if not store.config['keys']:await app.action(1)
+        if not store.config['keys'] or not store.config.get('wifi_ssid'):await app.action(1)
         else:await app.action(2)
     alarm_task=None if args.demo else asyncio.create_task(app.alarms.run(app.runner))
     done=asyncio.Event()

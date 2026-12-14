@@ -15,7 +15,8 @@ class Envelope:
             for i in range(0,len(a),step):
                 x=a[i:i+step];rms=math.sqrt(sum(v*v for v in x)/max(1,len(x)))/32768
                 self.queue.append((self.end,min(1.,rms*4.5)));self.end+=len(x)/rate
-            while len(self.queue)>500:self.queue.popleft()
+            # Preserve the earliest, about-to-play frames; cap future buffering at 65 s.
+            while len(self.queue)>3250:self.queue.pop()
     def sample(self,now=None):
         now=time.monotonic() if now is None else now
         with self.lock:
@@ -44,6 +45,8 @@ class Face:
         h={'idle':31,'listen':40,'talk':33,'think':25,'sleep':5,'muted':5,'error':12,'music':26,'alarm':45}.get(mode,31)
         w=31.; tilt=0.
         if mode=='talk':h+=self.energy*12*express;w+=self.energy*3*express
+        if mode=='listen':h+=math.sin(now*3.1)*1.5*express
+        if mode=='sleep':h+=math.sin(now*1.1)*1.5*express
         if mode=='music':h+=math.sin(now*6)*4*express
         if mode=='alarm':h+=math.sin(now*9)*7*express
         if mode not in ('sleep','muted','error'):

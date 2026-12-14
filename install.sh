@@ -3,7 +3,8 @@ set -Eeuo pipefail
 cd "$(dirname "$0")"
 [[ $(id -u) == 0 ]] || { echo 'Lancer avec sudo bash install.sh'; exit 1; }
 [[ -f /etc/armbian-release && -f /boot/armbianEnv.txt ]] || { echo 'MANU cible Armbian minimal sur NanoPi NEO/NEO2.'; exit 1; }
-[[ -f manu/main.py && -f manu.service ]] || { echo 'Sources MANU incomplètes.'; exit 1; }
+[[ -f manu/main.py && -f manu.service && -f manu/memory.py && -f manu/reliability.py ]] || { echo 'Sources MANU incomplètes.'; exit 1; }
+case "$(uname -m)" in armv7l|aarch64) ;; *) echo 'Attention : architecture non testée pour NanoPi.';; esac
 export DEBIAN_FRONTEND=noninteractive
 trap 'echo "Installation interrompue (ligne $LINENO). Relancer après correction." >&2' ERR
 apt-get update
@@ -12,12 +13,18 @@ if ! systemctl cat systemd-timesyncd.service >/dev/null 2>&1 && ! systemctl cat 
   apt-get install -y --no-install-recommends systemd-timesyncd
 fi
 if systemctl cat manu.service >/dev/null 2>&1; then systemctl stop manu.service; fi
+# Keep a private local backup; it contains the existing Wi-Fi and Gemini settings.
+if [[ -d /var/lib/manu && -f /var/lib/manu/settings.json ]]; then
+  install -d -m 700 /var/backups/manu
+  backup="/var/backups/manu/avant-$(date +%Y%m%d-%H%M%S).tar.gz"
+  (umask 077; tar -czf "$backup" -C /var/lib/manu --exclude=models --exclude=music .) || { echo 'Sauvegarde impossible ; installation arrêtée.'; exit 1; }
+fi
 install -d -m 755 /opt/manu
 install -d -m 700 /var/lib/manu /var/lib/manu/models /var/lib/manu/music
-cp -r manu /opt/manu/
 python3 -m venv --system-site-packages /opt/manu/venv
 /opt/manu/venv/bin/pip install luma.oled 'vosk==0.3.45' 'websockets>=10.4,<16'
 /opt/manu/venv/bin/python -c 'import vosk, websockets, luma.oled, gpiod'
+/opt/manu/venv/bin/python -m compileall -q manu
 for model in vosk-model-small-fr-0.22 vosk-model-spk-0.4; do
   if [[ ! -f "/var/lib/manu/models/$model/.manu-installed" ]]; then
     tmp=$(mktemp -d)
@@ -31,6 +38,8 @@ for model in vosk-model-small-fr-0.22 vosk-model-spk-0.4; do
     rm -rf "$tmp"
   fi
 done
+# Copy the new program only once dependencies and models have been installed.
+cp -r manu /opt/manu/
 # Activer l'overlay I2C0 sans effacer les autres overlays Armbian.
 cp -an /boot/armbianEnv.txt /boot/armbianEnv.txt.manu-backup
 python3 - <<'PY'

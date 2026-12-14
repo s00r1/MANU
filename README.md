@@ -6,13 +6,13 @@ Depuis le dossier des sources, une seule commande : `sudo bash install.sh`. Le s
 
 Au premier démarrage, MANU ouvre le hotspot MANU-SETUP. Le mot de passe est affiché sur l'OLED. Sur le téléphone, ouvrir le portail proposé ou http://192.168.77.1. Renseigner Wi-Fi et clé Gemini, puis K2. K1 revient au portail, K3 coupe/rétablit le micro. Ne pas installer via SSH utilisant le dongle destiné au hotspot : sa connexion sera coupée.
 
-# MANU v0.3.1 — assistant vocal français sur NanoPi
+# MANU v0.2.2 — assistant vocal français sur NanoPi
 
 Prototype intégré, évolution de la v0.1.0. Une application Python, un fournisseur IA (Gemini Live), plusieurs clés facultatives et des composants locaux gratuits : Vosk pour les commandes et les empreintes vocales, SQLite pour les souvenirs, mpv pour la musique et luma.oled pour le visage. Aucun abonnement à un autre fournisseur nécessaire.
 
 ## Matériel et prérequis
 
-- NanoPi NEO/NEO2 sous Debian ou Armbian récent, Python 3.11+, I2C, GPIO sysfs et NetworkManager. La compatibilité des wheels Vosk avec l'architecture ARM et le système doit être vérifiée par l'installateur. Les petits modèles français et speaker pèsent environ 54 Mo compressés ; la RAM en fonctionnement est supérieure et reste à mesurer, surtout sur 256/512 Mo.
+- NanoPi NEO/NEO2 sous Debian ou Armbian récent, Python 3.9+, I2C, GPIO sysfs et NetworkManager. La compatibilité des wheels Vosk avec l'architecture ARM et le système doit être vérifiée par l'installateur. Les petits modèles français et speaker pèsent environ 54 Mo compressés ; la RAM en fonctionnement est supérieure et reste à mesurer, surtout sur 256/512 Mo.
 - NanoHat OLED 128×64 ; bus I2C, GPIO et polarité ajustables. Les valeurs par défaut sont des hypothèses basées sur le NEO : I2C 0, adresse 0x3c, SSD1306, GPIO 0/2/3. Le daemon OLED d'origine doit être arrêté pour éviter les conflits.
 - Dongle Wi-Fi compatible mode AP et nl80211, micro USB et haut-parleur ALSA, alimentation suffisante.
 - Clé Gemini API et accès au modèle `gemini-3.8-live` ou un modèle Live compatible. Vérifier dans Google AI Studio l'accès et les quotas effectifs ; aucun quota ou tarif n'est garanti par MANU. Google Search est optionnel et peut avoir des coûts.
@@ -22,8 +22,8 @@ Prototype intégré, évolution de la v0.1.0. Une application Python, un fournis
 Utiliser de préférence une carte SD dédiée et une liaison Ethernet ou une console pour SSH. L'installation ajoute NetworkManager et des composants réseau ; K1 déconnecte le dongle. Ne pas installer sans précaution sur un serveur existant.
 
 ```sh
-unzip MANU-v0.3.1.zip
-cd manu-v0.3.1
+unzip MANU-v0.2.2.zip
+cd manu-v0.2.2
 sudo bash install.sh
 # arrêter le daemon OLED constructeur si actif ; vérifier les périphériques :
 i2cdetect -l
@@ -34,7 +34,7 @@ sudo systemctl restart manu
 sudo journalctl -u manu -f
 ```
 
-L'installateur télécharge les modèles Vosk français et biométrique depuis leur site officiel et vérifie l'intégrité ZIP. Il préserve `/var/lib/manu` (configuration, clés, conversations, musique) lors des mises à jour. Il active le service au démarrage et le redémarre immédiatement si I²C0 est déjà disponible, sinon un redémarrage système est proposé automatiquement. Après configuration, le service tente de se connecter au Wi-Fi et attend le mot de réveil au démarrage.
+L'installateur télécharge les modèles Vosk français et biométrique depuis leur site officiel et vérifie l'intégrité ZIP. Il préserve `/var/lib/manu` (configuration, clés, conversations, musique) lors des mises à jour. Il active le service au démarrage mais ne le lance pas immédiatement. Après configuration, le service tente de se connecter au Wi-Fi et attend le mot de réveil au démarrage.
 
 ## Commandes et configuration
 
@@ -90,7 +90,7 @@ python3 -m manu.main --demo --data ./demo-data
 # http://127.0.0.1:8080, code dans le terminal
 ```
 
-Les tests incluent le changement de clé avec conservation du contexte (simulé), les commandes de réveil, le calcul de similarité de voix (vecteurs synthétiques), la mémoire et le portail HTTP local, et le routage des commandes musicales (lecteur simulé). Ils ne valident pas la latence, le fonctionnement réel des modèles Vosk, le matériel, le portail Android ou l'accès Gemini réel. L'installation des dépendances sur ARM n'a pas été exécutée dans le conteneur de développement. Une procédure de CI est incluse pour GitHub Actions.
+Les tests incluent le changement de clé avec conservation du contexte (simulé), les commandes de réveil, le calcul de similarité de voix (vecteurs synthétiques), la mémoire et le portail HTTP local, et le routage des commandes musicales (lecteur simulé). Ils ne valident pas la latence, le fonctionnement réel des modèles Vosk, le matériel, le portail Android ou l'accès Gemini réel. L'installation des dépendances sur ARM n'a pas été exécutée dans le conteneur de développement. Une procédure de CI est fournie pour un dépôt GitHub ultérieur.
 
 Sources : https://alphacephei.com/vosk/models ; https://ai.google.dev/gemini-api/docs/live-api ; https://ai.google.dev/gemini-api/docs/live-api/tools ; https://github.com/friendlyarm/NanoHatOLED
 
@@ -100,29 +100,24 @@ La rubrique Audio liste les périphériques ALSA détectés. Branche le micro et
 
 Le choix de la voix Gemini propose 30 noms prédéfinis ; débit et tonalité sont des consignes au modèle et non une garantie de modification acoustique exacte. Chaque profil peut hériter de ces réglages ou les personnaliser. Le mode conversation simultanée exige une bonne annulation d'écho matérielle ou système : le seuil anti-bruit n'est pas une annulation d'écho. L'écoute locale de la phrase de réveil nécessite Vosk et un micro compatible. Les tests matériels restent à réaliser sur NanoPi.
 
+## v0.4.0 — socle fiabilité et ergonomie
 
-## Réveils, scénarios, alertes et minuteurs (v0.3.1)
+Cette version conserve les scénarios, les réveils, la mémoire individuelle et le fonctionnement K1/K2/K3. Nouveautés :
 
-MANU planifie localement une date/heure ou un délai relatif, avec répétition quotidienne facultative. Les actions restent dans SQLite après redémarrage, sans laisser une session Gemini ouverte. Les alarmes en retard de plus de 12 h sont notées manquées (ou reprogrammées le lendemain si quotidiennes). Une séquence interrompue en cours par un redémarrage n'est pas rejouée automatiquement ; son statut est conservé. Un NanoPi sans horloge RTC fiable a besoin de NTP après coupure de courant ou d'une mise à l'heure manuelle. Le robot doit être alimenté.
+- **Mémoire long terme** : index SQLite FTS5 (repli par mots-clés sur les 20 000 derniers messages si FTS5 absent), recherche accent-insensible via `manu_memory` ; faits durables séparés, consultables et supprimables dans K1. L'IA peut rechercher une ancienne conversation au lieu de ne recevoir que les 30 derniers échanges. Ce n'est pas encore une recherche vectorielle/semantique exhaustive. Les profils invités ne sont pas mémorisés sauf consentement configuré. Supprimer un souvenir structuré ne supprime pas automatiquement les transcriptions historiques ; effacer également l'historique pour cela.
+- **Dialogue** : la demande prononcée dans la phrase de réveil est conservée et transmise au modèle ; lecture de secours française locale si le modèle fournit une transcription mais aucun audio ; délais maximum pour le micro et le lecteur ; outil de médias unique pour éviter la double exécution locale/cloud. Le lancement demandé à Gemini s'effectue après la réponse vocale, avec annonce locale en cas d'échec. Pas d'annulation d'écho logicielle intégrée.
+- **Reconnexions** : réponses d'outils mises en cache durant une conversation (y compris changement de clé), dédoublonnage des créations d'alarmes identiques sur 15 secondes ; classification des erreurs d'accès, quota, configuration et réseau. Ce mécanisme n'est pas une garantie d'exécution exactement une fois après une coupure électrique. La reprise conserve les transcriptions disponibles mais ne restitue pas les paquets audio perdus.
+- **Routines** : jours de répétition sélectionnables (lundi à dimanche), en plus des réveils ponctuels et quotidiens ; éditeur visuel de 12 actions dans K1, réorganisation et exemple météo → infos → RTL2. Les scénarios interrompus par redémarrage restent signalés comme interrompus plutôt que rejoués automatiquement. Une longue routine peut retarder une autre alarme : pas encore de gestion de priorité audio préemptive.
+- **Diagnostic K1** : version, architecture, périphériques ALSA, état OLED, I²C/GPIO, modèles, Wi-Fi, NTP, espace libre et état des clés sans afficher leur valeur. Limitation des tentatives de connexion au portail. Récupération d'un JSON de configuration illisible en conservant une copie locale.
+- **Installation/mise à jour** : sauvegarde privée de la configuration et de la base dans `/var/backups/manu` avant mise à jour, sans recopier les modèles ni la musique ; activation OLED et vérification des modules comme auparavant. Les sauvegardes peuvent contenir des secrets, les conserver hors de GitHub. Mise à jour depuis une copie propre du dépôt ou ZIP versionné.
+- **Animation** : respiration subtile en veille, écoute plus expressive, conservation des premiers échantillons de l'enveloppe audio en cas de réponse longue. L'OLED reste limité par sa fréquence de rafraîchissement et le bus I²C.
 
-Exemples vocaux (après réveil ou préfixe « Manu ») :
+### Validation
 
-- « Dans 1h15 tu me fais une alerte en me disant la météo et les infos puis en mettant la radio RTL2. »
-- « Dans 2h30 fais une alerte en me racontant des conneries. »
-- « Réveille-moi demain à 7 heures avec la musique. »
-- « Tous les jours à 7h30, donne-moi les infos sportives puis joue dix minutes de musique. » (interprétation via Gemini).
-- « Minuteur de 10 minutes », « Quelle heure est-il ? », « Arrête le réveil », « Encore 5 minutes ».
-
-Les formulations simples sont reconnues localement ; les formulations complexes nécessitent Gemini Live. Le modèle demande à l'ordonnanceur de sauvegarder une liste d'actions validées, plutôt que d'attendre en ligne. Les actions autorisées sont : sonnerie, parole exacte, blague, météo (ville), infos (thème), annonce IA personnalisée, lecture d'un fichier audio ou d'une radio configurée, arrêt musique, pause. Limites : 12 actions par scénario, 1 h par durée de pause/musique, 2 h de durées cumulées. Aucune commande système arbitraire. Une radio sans durée reste en lecture à la fin ; si une annonce suit, elle coupe la musique avant de parler. La musique dépend des sources disponibles et du réseau. RTL2 est préconfigurée à la première installation (URL directe publiée par Flux Radios ; flux réel non testé). Pour les installations existantes, ajouter `RTL2 | http://streaming.radio.rtl2.fr/rtl2-1-44-128` à la liste si nécessaire.
-
-Depuis K1, régler la ville météo, l'heure/date, le fuseau, le volume, et programmer une alarme avec date/heure OU délai en minutes. Une action par ligne dans le champ scénario. Exemple :
-
-```text
-météo
-infos | France et monde
-radio | RTL2
+```bash
+python3 -m compileall -q manu
+bash -n install.sh
+python3 -m unittest discover -v
 ```
 
-Les scénarios et résultats d'exécution apparaissent dans le portail. Pour les annonces météo/infos, activer la recherche Google et renseigner la ville. Les réponses sont demandées au déclenchement avec les clés Gemini configurées ; si la recherche est désactivée, sans source retournée par Gemini ou indisponible, MANU annonce que les données ne sont pas vérifiées, puis continue les autres actions. Google Search et Gemini peuvent être soumis à des quotas et frais. En cas de panne, les phrases et blagues ont une synthèse vocale locale eSpeak NG (moins naturelle). Une musique stockée sur la carte SD peut être lue hors connexion. K3 interrompt une alarme ou une séquence en cours ; pendant une annonce programmée, l'écoute micro est suspendue pour éviter l'écho.
-
-Le visage est animé avec des transitions lissées, clignements naturels, regards, sourire, clin d'œil et niveau d'énergie tiré du PCM de la voix. Réglages et test OLED dans K1. Le rendu pendant la musique est une animation de danse, pas une analyse du rythme réel. Les tests de simulation (23 tests) ne valident pas encore la carte ARM, les GPIO, le dongle, l'OLED, Gemini Live, le flux RTL2 ni la qualité sonore en conditions réelles.
+La suite comporte 33 tests unitaires et d'intégration locale simulée. La syntaxe du JavaScript généré par le portail a été contrôlée avec `node --check` lorsque Node est disponible. Cela ne valide pas l'installateur exécuté sur ARM, l'acoustique physique, les GPIO, l'AP Wi-Fi, les quotas ou l'API Gemini réelle. La v0.4.0 reste une version de développement. Les modèles et tarifs Gemini doivent être vérifiés dans AI Studio pour chaque projet ; les clés multiples ne doivent pas servir à contourner les limites d'un fournisseur.

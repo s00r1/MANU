@@ -7,7 +7,9 @@ def eyes(state,c):
         from luma.core.interface.serial import i2c
         from luma.oled.device import ssd1306,sh1106
         device={'ssd1306':ssd1306,'sh1106':sh1106}[c['oled_driver']](i2c(port=c['oled_bus'],address=c['oled_address']),width=128,height=64)
-    except Exception:log.warning('OLED indisponible : vérifier bus et pilote');return
+    except Exception:
+        state['oled_status']='Indisponible : vérifier bus et pilote';log.warning('OLED indisponible : vérifier bus et pilote');return
+    state['oled_status']='Initialisé'
     face=Face();brightness=None
     while True:
         try:
@@ -30,8 +32,8 @@ def eyes(state,c):
                 frame=face.update(now,mode,emotion,level,settings.get('eye_expressiveness',80),settings.get('eye_speed',100),settings.get('eye_blink',100))
                 draw_face(d,frame,settings.get('eye_style','rounded'))
                 if mode=='alarm':d.text((4,0),'REVEIL !',fill=255)
-            device.display(im);time.sleep(.04)
-        except Exception:log.warning('Erreur affichage OLED');time.sleep(2)
+            device.display(im);state['oled_status']='Affichage OK';time.sleep(.04)
+        except Exception:state['oled_status']='Erreur affichage';log.warning('Erreur affichage OLED');time.sleep(2)
 
 def buttons(pins,callback,active_low=False):
     # Modern Armbian kernels use the character-device GPIO interface.

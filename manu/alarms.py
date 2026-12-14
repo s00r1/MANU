@@ -30,9 +30,10 @@ def local_timestamp(value,zone):
     if dt.datetime.fromtimestamp(stamp,ZoneInfo(zone)).replace(tzinfo=None)!=value:raise ValueError('cette heure locale n’existe pas (changement d’heure)')
     return stamp
 
-def next_daily(hour,minute,zone,now):
+def next_daily(hour,minute,zone,now,weekdays=None):
     today=dt.datetime.fromtimestamp(now,ZoneInfo(zone)).date()
-    for i in range(4):
+    for i in range(15):
+        if weekdays and (today+dt.timedelta(days=i)).weekday() not in weekdays:continue
         candidate=dt.datetime.combine(today+dt.timedelta(days=i),dt.time(hour,minute))
         try:stamp=local_timestamp(candidate,zone)
         except ValueError:continue
@@ -49,11 +50,15 @@ class Alarms:
                 c.execute("ALTER TABLE alarms ADD COLUMN actions TEXT NOT NULL DEFAULT '[]'")
             if 'result' not in {r[1] for r in c.execute('PRAGMA table_info(alarms)')}:
                 c.execute("ALTER TABLE alarms ADD COLUMN result TEXT NOT NULL DEFAULT ''")
+            if 'weekdays' not in {r[1] for r in c.execute('PRAGMA table_info(alarms)')}:
+                c.execute("ALTER TABLE alarms ADD COLUMN weekdays TEXT NOT NULL DEFAULT '[]'")
     @property
     def zone(self):return self.store.config.get('timezone','Europe/Paris')
     def now(self):return dt.datetime.fromtimestamp(self.clock(),ZoneInfo(self.zone))
     def describe(self,stamp):return dt.datetime.fromtimestamp(stamp,ZoneInfo(self.zone)).strftime('%d/%m/%Y à %H:%M')
-    def create(self,owner,label,*,seconds=None,hour=None,minute=0,date=None,daily=False,actions=None):
+    def create(self,owner,label,*,seconds=None,hour=None,minute=0,date=None,daily=False,actions=None,weekdays=None):
+        if weekdays is not None and (not isinstance(weekdays,list) or any(type(d)!=int or not 0<=d<=6 for d in weekdays)):raise ValueError('Jours : lundi=0, dimanche=6.')
+        weekdays=sorted(set(weekdays or []));daily=bool(daily or weekdays)
         actions=validate_actions(actions);zone=self.zone;now=self.clock();label=str(label or 'Réveil').strip()[:100] or 'Réveil'
         if seconds is not None:
             if isinstance(seconds,bool) or not isinstance(seconds,(int,float)) or not math.isfinite(seconds) or not 1<=seconds<=366*86400:raise ValueError('durée de 1 seconde à 366 jours')
@@ -64,18 +69,19 @@ class Alarms:
             if date:
                 due=local_timestamp(dt.datetime.combine(dt.date.fromisoformat(date),dt.time(hour,minute)),zone)
                 if due<=now:raise ValueError('cette date est déjà passée')
-            else:due=next_daily(hour,minute,zone,now)
+                if weekdays and dt.date.fromisoformat(date).weekday() not in weekdays:raise ValueError('La date ne correspond pas aux jours choisis.')
+            else:due=next_daily(hour,minute,zone,now,weekdays)
         with self.store.connect() as c:
             if c.execute("SELECT count(*) FROM alarms WHERE status IN ('pending','ringing')").fetchone()[0]>=100:raise ValueError('100 alarmes actives maximum')
-            i=c.execute('INSERT INTO alarms(owner,label,due,daily,hour,minute,zone,actions) VALUES(?,?,?,?,?,?,?,?)',(owner,label,due,int(daily),hour,minute,zone,json.dumps(actions,ensure_ascii=False))).lastrowid
-        return {'id':i,'due':due,'message':f'{label} programmé pour le {self.describe(due)}'+(' (tous les jours).' if daily else '.')+(f' {len(actions)} actions prévues.' if actions else '')}
+            i=c.execute('INSERT INTO alarms(owner,label,due,daily,hour,minute,zone,actions,weekdays) VALUES(?,?,?,?,?,?,?,?,?)',(owner,label,due,int(daily),hour,minute,zone,json.dumps(actions,ensure_ascii=False),json.dumps(weekdays))).lastrowid
+        return {'id':i,'due':due,'message':f'{label} programmé pour le {self.describe(due)}'+(' (jours sélectionnés).' if weekdays else ' (tous les jours).' if daily else '.')+(f' {len(actions)} actions prévues.' if actions else '')}
     def list(self,owner=None,active=True):
-        sql='SELECT id,owner,label,due,daily,hour,minute,zone,status,started,actions,result FROM alarms WHERE 1=1';args=[]
+        sql='SELECT id,owner,label,due,daily,hour,minute,zone,status,started,actions,result,weekdays FROM alarms WHERE 1=1';args=[]
         if owner is not None:sql+=' AND owner=?';args.append(owner)
         if active:sql+=" AND status IN ('pending','ringing')"
         with self.store.connect() as c:rows=c.execute(sql+' ORDER BY due DESC LIMIT 100',args).fetchall()
-        keys=('id','owner','label','due','daily','hour','minute','zone','status','started','actions','result')
-        return [{**dict(zip(keys,r)),'actions':json.loads(r[-2])} for r in reversed(rows)]
+        keys=('id','owner','label','due','daily','hour','minute','zone','status','started','actions','result','weekdays')
+        return [{**dict(zip(keys,r)),'actions':json.loads(r[-3]),'weekdays':json.loads(r[-1])} for r in reversed(rows)]
     def cancel(self,owner,alarm_id=None):
         rows=self.list(owner)
         if alarm_id is None and len(rows)!=1:raise ValueError('précise le numéro du réveil (il faut en sélectionner un)')
@@ -89,10 +95,10 @@ class Alarms:
         if type(snooze)!=int or not 0<=snooze<=120:raise ValueError('report de 1 à 120 minutes')
         now=self.clock()
         with self.store.connect() as c:
-            rows=c.execute("SELECT id,daily,hour,minute,zone FROM alarms WHERE status='ringing'").fetchall()
-            for i,daily,h,m,z in rows:
+            rows=c.execute("SELECT id,daily,hour,minute,zone,weekdays FROM alarms WHERE status='ringing'").fetchall()
+            for i,daily,h,m,z,days in rows:
                 if snooze:c.execute("UPDATE alarms SET due=?,status='pending',started=NULL WHERE id=?",(now+snooze*60,i))
-                elif daily:c.execute("UPDATE alarms SET due=?,status='pending',started=NULL WHERE id=?",(next_daily(h,m,z,now),i))
+                elif daily:c.execute("UPDATE alarms SET due=?,status='pending',started=NULL WHERE id=?",(next_daily(h,m,z,now,json.loads(days)),i))
                 else:c.execute("UPDATE alarms SET status='done' WHERE id=?",(i,))
         if not rows:return 'Aucun réveil ne sonne.'
         self.state['alarm_active']=False
@@ -101,8 +107,8 @@ class Alarms:
         now=self.clock()
         # Avoid an unexpected alarm from days ago after a long power outage.
         with self.store.connect() as c:
-            for i,daily,h,m,z in c.execute("SELECT id,daily,hour,minute,zone FROM alarms WHERE status='pending' AND due<?",(now-43200,)).fetchall():
-                if daily:c.execute("UPDATE alarms SET due=? WHERE id=?",(next_daily(h,m,z,now),i))
+            for i,daily,h,m,z,days in c.execute("SELECT id,daily,hour,minute,zone,weekdays FROM alarms WHERE status='pending' AND due<?",(now-43200,)).fetchall():
+                if daily:c.execute("UPDATE alarms SET due=? WHERE id=?",(next_daily(h,m,z,now,json.loads(days)),i))
                 else:c.execute("UPDATE alarms SET status='missed' WHERE id=?",(i,))
             c.execute("UPDATE alarms SET status='ringing',started=? WHERE status='pending' AND due<=?",(now,now))
         ringing=[r for r in self.list() if r['status']=='ringing']
@@ -115,7 +121,7 @@ class Alarms:
         try:
             action=args.get('action')
             if action=='set_relative':return {'ok':True,**self.create(owner,args.get('label','Minuteur'),seconds=args.get('seconds'),actions=args.get('actions'))}
-            if action=='set_absolute':return {'ok':True,**self.create(owner,args.get('label','Réveil'),hour=args.get('hour'),minute=args.get('minute',0),date=args.get('date'),daily=args.get('daily') is True,actions=args.get('actions'))}
+            if action=='set_absolute':return {'ok':True,**self.create(owner,args.get('label','Réveil'),hour=args.get('hour'),minute=args.get('minute',0),date=args.get('date'),daily=args.get('daily') is True,actions=args.get('actions'),weekdays=args.get('weekdays'))}
             if action=='list':return {'ok':True,'message':'; '.join(f"n°{a['id']} : {a['label']}, {self.describe(a['due'])}" for a in self.list(owner)) or 'Aucun réveil programmé.'}
             if action=='cancel':return {'ok':True,'message':self.cancel(owner,args.get('alarm_id'))}
             if action in ('stop','snooze'):return {'ok':True,'message':self.stop(args.get('minutes',5) if action=='snooze' else 0)}
@@ -183,6 +189,7 @@ class Alarms:
         return self.act(owner,{**schedule,'label':'Scénario','actions':actions})
     def voice(self,text,owner):
         s=clean(text)
+        if re.search(r'\b(?:jours ouvres|jours ouvrables|du lundi au vendredi|tous les lundis|chaque lundi|week end|les week ends|tous les samedis|tous les dimanches)\b',s):return None # Gemini interprets recurrence; do not program the wrong date offline.
         if self.is_complex(text):return self.simple_scenario(text,owner)
         if re.search(r'\b(?:arrete|stop|coupe|eteins) (?:le |la |mon )?(?:reveil|alarme|sonnerie)\b',s):return self.act(owner,{'action':'stop'})
         if re.search(r'\b(?:encore|reporte|repete|rappelle)\b',s) and self.state.get('alarm_active'):
@@ -208,7 +215,7 @@ class Alarms:
                 if found:return self.act(owner,{'action':'set_relative','seconds':total,'label':title})
             m=re.search(r'\ba (.+)$',s)
             if m:
-                val=re.split(r' (?:demain|tous les jours|chaque jour|ce soir|aujourd hui|du matin|du soir)\b',m[1],1)[0].strip()
+                val=re.split(r' (?:demain|tous les jours|chaque jour|ce soir|aujourd hui|du matin|du soir)\b',m[1],maxsplit=1)[0].strip()
                 t=re.fullmatch(r'(.+?) (?:heures?|h)(?: (.+))?',val)
                 htext=t[1] if t else val;mitext=t[2] if t else None
                 h=12 if htext=='midi' else 0 if htext=='minuit' else number(htext);mi=number(mitext.removeprefix('et ')) if mitext else 0
@@ -221,8 +228,8 @@ class Alarms:
         """An interrupted execution is recorded, not silently repeated after a restart."""
         now=self.clock()
         with self.store.connect() as c:
-            for i,daily,h,m,z in c.execute("SELECT id,daily,hour,minute,zone FROM alarms WHERE status='ringing' AND actions!='[]'").fetchall():
-                if daily:c.execute("UPDATE alarms SET status='pending',due=?,started=NULL,result='Interrompu par redémarrage' WHERE id=?",(next_daily(h,m,z,now),i))
+            for i,daily,h,m,z,days in c.execute("SELECT id,daily,hour,minute,zone,weekdays FROM alarms WHERE status='ringing' AND actions!='[]'").fetchall():
+                if daily:c.execute("UPDATE alarms SET status='pending',due=?,started=NULL,result='Interrompu par redémarrage' WHERE id=?",(next_daily(h,m,z,now,json.loads(days)),i))
                 else:c.execute("UPDATE alarms SET status='interrupted',result='Interrompu par redémarrage' WHERE id=?",(i,))
     def running(self, row):
         with self.store.connect() as c:
@@ -230,7 +237,7 @@ class Alarms:
     def finish(self,row,result):
         with self.store.connect() as c:
             if row['daily']:
-                c.execute("UPDATE alarms SET status='pending',started=NULL,due=?,result=? WHERE id=? AND status='ringing' AND started=?",(next_daily(row['hour'],row['minute'],row['zone'],self.clock()),result,row['id'],row['started']))
+                c.execute("UPDATE alarms SET status='pending',started=NULL,due=?,result=? WHERE id=? AND status='ringing' AND started=?",(next_daily(row['hour'],row['minute'],row['zone'],self.clock(),row['weekdays']),result,row['id'],row['started']))
             else:
                 c.execute("UPDATE alarms SET status='done',result=? WHERE id=? AND status='ringing' AND started=?",(result,row['id'],row['started']))
         self.tick()
@@ -302,4 +309,4 @@ class Alarms:
         finally:
             if q.returncode is None:q.kill();await q.wait()
 
-ALARM_TOOL={'name':'manu_alarm','description':'Créer, lister, annuler, arrêter ou reporter un réveil, minuteur, rappel ou scénario local (actions ordonnées à une date/heure ou après un délai); donner la date et l’heure du robot. Appeler avant d’affirmer une action réussie. Demander des précisions si ambigu.','parameters':{'type':'OBJECT','properties':{'action':{'type':'STRING','enum':['set_relative','set_absolute','list','cancel','stop','snooze','clock']},'seconds':{'type':'INTEGER','description':'Délai total en secondes'},'hour':{'type':'INTEGER','description':'Heure locale 0–23'},'minute':{'type':'INTEGER'},'date':{'type':'STRING','description':'Date ISO AAAA-MM-JJ si demandée; sinon prochaine occurrence'},'daily':{'type':'BOOLEAN'},'label':{'type':'STRING','description':'Libellé du rappel'},'actions':{'type':'ARRAY','description':'Actions ordonnées à exécuter au déclenchement; si une demande contient plusieurs actions, inclure toutes dans l’ordre exact. Pas de sonnerie sauf si demandée. La météo et les actualités seront recherchées au moment prévu. Musique sans durée continue jusqu’à la prochaine action audio.','items':{'type':'OBJECT','properties':{'kind':{'type':'STRING','enum':['beep','say','joke','weather','news','ask','music','stop_music','wait']},'text':{'type':'STRING','description':'Texte à dire, lieu météo, thème, consigne IA ou nom de musique/radio'},'seconds':{'type':'INTEGER','description':'Durée de pause ou de musique en secondes, 0 pour musique continue'}},'required':['kind'] }},'alarm_id':{'type':'INTEGER'},'minutes':{'type':'INTEGER','description':'Durée du report'}},'required':['action']}}
+ALARM_TOOL={'name':'manu_alarm','description':'Créer, lister, annuler, arrêter ou reporter un réveil, minuteur, rappel ou scénario local (actions ordonnées à une date/heure ou après un délai); donner la date et l’heure du robot. Appeler avant d’affirmer une action réussie. Demander des précisions si ambigu.','parameters':{'type':'OBJECT','properties':{'action':{'type':'STRING','enum':['set_relative','set_absolute','list','cancel','stop','snooze','clock']},'seconds':{'type':'INTEGER','description':'Délai total en secondes'},'hour':{'type':'INTEGER','description':'Heure locale 0–23'},'minute':{'type':'INTEGER'},'date':{'type':'STRING','description':'Date ISO AAAA-MM-JJ si demandée; sinon prochaine occurrence'},'daily':{'type':'BOOLEAN'},'weekdays':{'type':'ARRAY','description':'Jours de répétition : lundi=0, mardi=1, mercredi=2, jeudi=3, vendredi=4, samedi=5, dimanche=6. Pour les jours ouvrés : 0 à 4.','items':{'type':'INTEGER'}},'label':{'type':'STRING','description':'Libellé du rappel'},'actions':{'type':'ARRAY','description':'Actions ordonnées à exécuter au déclenchement; si une demande contient plusieurs actions, inclure toutes dans l’ordre exact. Pas de sonnerie sauf si demandée. La météo et les actualités seront recherchées au moment prévu. Musique sans durée continue jusqu’à la prochaine action audio.','items':{'type':'OBJECT','properties':{'kind':{'type':'STRING','enum':['beep','say','joke','weather','news','ask','music','stop_music','wait']},'text':{'type':'STRING','description':'Texte à dire, lieu météo, thème, consigne IA ou nom de musique/radio'},'seconds':{'type':'INTEGER','description':'Durée de pause ou de musique en secondes, 0 pour musique continue'}},'required':['kind'] }},'alarm_id':{'type':'INTEGER'},'minutes':{'type':'INTEGER','description':'Durée du report'}},'required':['action']}}

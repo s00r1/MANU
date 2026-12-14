@@ -10,4 +10,4 @@ jobs:
           python-version: '3.11'
       - run: python -m compileall -q manu
       - run: bash -n install.sh
-      - run: python -m unittest -v test_manu
+      - run: python -m unittest discover -v

@@ -2,9 +2,7 @@ test_alarm_invalid_and_profile (test_manu.AlarmFaceTests.test_alarm_invalid_and_
 test_alarm_persistent_and_snooze (test_manu.AlarmFaceTests.test_alarm_persistent_and_snooze) ... ok
 test_clock_face_portal (test_manu.AlarmFaceTests.test_clock_face_portal) ... ok
 test_daily_and_dst (test_manu.AlarmFaceTests.test_daily_and_dst) ... ok
-test_french_alarm_commands (test_manu.AlarmFaceTests.test_french_alarm_commands) ... /mnt/data/manu-v0.3.1/manu/alarms.py:211: DeprecationWarning: 'maxsplit' is passed as positional argument
-  val=re.split(r' (?:demain|tous les jours|chaque jour|ce soir|aujourd hui|du matin|du soir)\b',m[1],1)[0].strip()
-ok
+test_french_alarm_commands (test_manu.AlarmFaceTests.test_french_alarm_commands) ... ok
 test_pcm_envelope_and_face (test_manu.AlarmFaceTests.test_pcm_envelope_and_face) ... ok
 test_failover_context (test_manu.AsyncTests.test_failover_context) ... ok
 test_music (test_manu.AsyncTests.test_music) ... ok
@@ -23,8 +21,19 @@ test_pool (test_manu.Test.test_pool) ... ok
 test_portal (test_manu.Test.test_portal) ... ok
 test_preferences (test_manu.Test.test_preferences) ... ok
 test_wake (test_manu.Test.test_wake) ... ok
+test_duplicate_actions (test_v040.AsyncDeepTests.test_duplicate_actions) ... ok
+test_media_tool (test_v040.AsyncDeepTests.test_media_tool) ... ok
+test_classify (test_v040.DeepTests.test_classify) ... ok
+test_corrupt_config (test_v040.DeepTests.test_corrupt_config) ... Configuration illisible, mode configuration réinitialisé
+ok
+test_diagnostics_no_secrets (test_v040.DeepTests.test_diagnostics_no_secrets) ... ok
+test_long_memory_and_profile_isolation (test_v040.DeepTests.test_long_memory_and_profile_isolation) ... ok
+test_memory_fact_and_forget (test_v040.DeepTests.test_memory_fact_and_forget) ... ok
+test_portal_diagnostic_auth_and_lockout (test_v040.DeepTests.test_portal_diagnostic_auth_and_lockout) ... ok
+test_wake_command (test_v040.DeepTests.test_wake_command) ... ok
+test_weekdays (test_v040.DeepTests.test_weekdays) ... ok
 
 ----------------------------------------------------------------------
-Ran 23 tests in 3.165s
+Ran 33 tests in 3.865s
 
 OK

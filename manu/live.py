@@ -1,9 +1,11 @@
 import asyncio, json, base64, time, contextlib, urllib.parse, logging
 from .core import KeyPool
-from .local import Local, open_mic, terminate, matches, normalize
+from .local import Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
 from .audio import normalize_audio, output_audio
 from .alarms import ALARM_TOOL
 from .face import FACE_TOOL, expression
+from .memory import MEMORY_TOOL
+from .reliability import Calls, classify
 log=logging.getLogger('manu')
 class Live:
     def __init__(self,store,state):self.store=store; self.state=state; self.pool=None
@@ -16,7 +18,7 @@ class Live:
                 except asyncio.CancelledError:raise
                 except Exception:
                     self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible');await asyncio.sleep(10);continue
-                self.state['profile']=profile
+                self.state['profile']=profile;self.calls=Calls()
                 while True:
                     key=self.pool.choose()
                     if not key:
@@ -27,10 +29,9 @@ class Live:
                         await asyncio.sleep(.5)
                     except asyncio.CancelledError:raise
                     except Exception as e:
-                        code=getattr(e,'code',None) or getattr(e,'status_code',None) or getattr(getattr(e,'response',None),'status_code',None)
-                        reason=(getattr(e,'reason','') or str(e)).lower()
-                        if code in (429,1013) or 'resource_exhausted' in reason or 'quota' in reason or 'rate limit' in reason:self.pool.cool(key,300)
-                        elif code in (401,403) or 'api key not valid' in reason:self.pool.disable(key)
+                        failure=classify(e)
+                        if failure=='quota':self.pool.cool(key,300)
+                        elif failure=='auth':self.pool.disable(key)
                         else:
                             self.state['face']='error';self.state['message']='Connexion à rétablir';log.warning('Échec session (%s)',type(e).__name__);local.local_until=time.monotonic()+60;await local.say('Connexion indisponible. Je peux toujours gérer les réveils localement.');break
                         self.state['face']='think';self.state['message']='Reconnexion';await asyncio.sleep(1)
@@ -40,16 +41,18 @@ class Live:
         c=self.store.config; self.state['face']='think'
         url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?'+urllib.parse.urlencode({'key':key})
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':self.store.prompt(profile)}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
-        setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL]}]
+        setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEMORY_TOOL,MEDIA_TOOL]}]
         if c['search']:setup['tools'].append({'googleSearch':{}})
         async with websockets.connect(url,open_timeout=15,max_size=4*1024*1024) as ws:
             await ws.send(json.dumps({'setup':setup})); ack=json.loads(await asyncio.wait_for(ws.recv(),20))
             if 'setupComplete' not in ack:raise RuntimeError('Setup rejected '+str(ack.get('error',{})))
             self.state['face']='muted' if self.state.get('muted') else 'listen'; self.state['message']='En ligne'
-            pending=self.state.pop('pending_prompt',None)
-            if pending:await ws.send(json.dumps({'clientContent':{'turns':[{'role':'user','parts':[{'text':pending}]}],'turnComplete':True}}))
+            pending=self.state.get('pending_prompt')
+            if pending:
+                await ws.send(json.dumps({'clientContent':{'turns':[{'role':'user','parts':[{'text':pending}]}],'turnComplete':True}}))
+                self.state.pop('pending_prompt',None)
             mic=await open_mic(c); recognizer=local.speech.recognizer()
-            player=None; user=[]; bot=[]; last_activity=time.monotonic(); speaking=False
+            player=None; user=[pending] if pending else []; bot=[]; last_activity=time.monotonic(); speaking=False; after_turn=None; audio_played=False; queued_music=None
             def persist():
                 u=''.join(user); self.store.add(profile,'utilisateur',u); self.store.remember(profile,u);self.store.add(profile,'Manu',''.join(bot));user.clear();bot.clear()
             async def stop_player():
@@ -65,7 +68,7 @@ class Live:
                     if self.state.get('alarm_active'):return 'alarm'
                     if self.state.get('muted'):return 'muted'
                     if not speaking and time.monotonic()-last_activity>c['idle_seconds']:return 'sleep'
-                    chunk=await mic.stdout.readexactly(3200)
+                    chunk=await asyncio.wait_for(mic.stdout.readexactly(3200),5)
                     if self.state.get('alarm_active'):return 'alarm'
                     if self.state.get('muted'):return 'muted'
                     if speaking and not c.get('full_duplex'):
@@ -76,13 +79,10 @@ class Live:
                         text=result.get('text','')
                         if text:last_activity=time.monotonic()
                         if matches(text,c['sleep_phrase']) or matches(text,'manu dors'):return 'sleep'
-                        music=None if local.alarms.is_complex(text) else await local.music.command(text)
-                        if music:
-                            self.state['message']='Musique indisponible' if music=='missing' else music
-                            if music=='playing':return 'music'
+                        # Media requests are handled by a single Gemini tool, not two competing recognizers.
                     await ws.send(json.dumps({'realtimeInput':{'audio':{'data':base64.b64encode(chunk).decode(),'mimeType':'audio/pcm;rate=16000'}}}))
             async def receive():
-                nonlocal player,last_activity,speaking
+                nonlocal player,last_activity,speaking,after_turn,audio_played,queued_music
                 while True:
                     msg=json.loads(await ws.recv()); s=msg.get('serverContent',{})
                     if msg.get('error'):raise RuntimeError(str(msg['error']))
@@ -90,11 +90,21 @@ class Live:
                     if msg.get('toolCall'):
                         responses=[]
                         for call in msg['toolCall'].get('functionCalls',[]):
-                            name=call.get('name');args=call.get('args') or {}
-                            if name=='manu_alarm':response=local.alarms.act(profile,args)
-                            elif name=='manu_expression':response=expression(self.state,args.get('expression'))
-                            else:response={'ok':False,'message':'Action inconnue.'}
-                            responses.append({'id':call.get('id'),'name':name,'response':response})
+                            async def dispatch(name,args):
+                                nonlocal after_turn,queued_music
+                                if name=='manu_alarm':return local.alarms.act(profile,args)
+                                if name=='manu_expression':return expression(self.state,args.get('expression'))
+                                if name=='manu_memory':return await asyncio.to_thread(self.store.memory.act,profile,args)
+                                if name=='manu_media':
+                                    if args.get('action')=='play':
+                                        queued_music=str(args.get('query',''))[:150]
+                                        return {'ok':True,'pending':True,'message':'Lecture demandée, vérification après la réponse vocale. Ne dis pas qu’elle a déjà démarré.'}
+                                    if args.get('action')=='stop':queued_music=None
+                                    return await local.music.act(args)
+                                return {'ok':False,'message':'Action inconnue.'}
+                            if not hasattr(self,'calls'):self.calls=Calls()
+                            response=await self.calls.run(call,dispatch)
+                            responses.append({'id':call.get('id'),'name':call.get('name'),'response':response})
                         if responses:await ws.send(json.dumps({'toolResponse':{'functionResponses':responses}}))
                     if s.get('inputTranscription',{}).get('text'):
                         user.append(s['inputTranscription']['text']); last_activity=time.monotonic()
@@ -109,16 +119,30 @@ class Live:
                         if data.get('data') and data.get('mimeType','').startswith('audio/'):
                             if not player or player.returncode is not None:
                                 player=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000','--buffer-time=100000','--period-time=20000',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
-                            self.state['face']='talk'; speaking=True; last_activity=time.monotonic()
+                            self.state['face']='talk'; speaking=True; audio_played=True; last_activity=time.monotonic()
                             pcm=output_audio(base64.b64decode(data['data']),c)
                             env=self.state.get('voice_envelope')
                             if env:env.push(pcm)
-                            player.stdin.write(pcm); await player.stdin.drain()
+                            player.stdin.write(pcm); await asyncio.wait_for(player.stdin.drain(),10)
                     if s.get('turnComplete') or s.get('interrupted'):
+                        # Some Live turns deliver transcription without PCM. Use local voice only if no audio was received.
+                        fallback=''.join(bot).strip() if s.get('turnComplete') and not audio_played and not after_turn else ''
                         persist()
                         if player and player.stdin and not player.stdin.is_closing():player.stdin.close()
-                        if player: await player.wait(); player=None
+                        if player:
+                            try:await asyncio.wait_for(player.wait(),15)
+                            except asyncio.TimeoutError:await stop_player()
+                            player=None
                         if self.state.get('voice_envelope'):self.state['voice_envelope'].clear()
+                        if fallback:
+                            speaking=True;await local.say(fallback[:1200]);speaking=False
+                        audio_played=False
+                        if queued_music is not None and s.get('turnComplete') and not s.get('interrupted'):
+                            result=await local.music.act({'action':'play','query':queued_music});queued_music=None
+                            if result.get('playing'):return 'music'
+                            await local.say(result['message'])
+                        elif s.get('interrupted'):queued_music=None
+                        if after_turn:return after_turn
                         speaking=False; self.state['face']='listen';self.state['emotion']='normal';last_activity=time.monotonic()
             tasks=[asyncio.create_task(record()),asyncio.create_task(receive())]
             try:
