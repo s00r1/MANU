@@ -1,123 +1,341 @@
-# Installation rapide sur NanoPi NEO (H3) / NEO2 (H5)
+<div align="center">
 
-OS conseillé : **Armbian Debian 13 Trixie Minimal (CLI)**, image correspondant exactement à la carte : [NEO](https://armbian.com/boards/nanopineo) ou [NEO2](https://armbian.com/boards/nanopineo2). Flasher une microSD (16 Go minimum conseillé), démarrer avec Ethernet pour l'installation et terminer la configuration initiale Armbian. Préférer 512 Mo ou plus ; les performances de Vosk sur 512 Mo restent à mesurer.
+# ◕ ◕ MANU
 
-Depuis le dossier des sources, une seule commande : `sudo bash install.sh`. Le script installe les dépendances, Vosk et ses modèles, active I2C0 en préservant les overlays existants, charge i2c-dev, désactive les services OLED connus en conflit, active NetworkManager, sélectionne le dongle détecté, et installe/active manu.service. Si I2C0 n'est pas encore présent, le NanoPi redémarre automatiquement (option `sudo MANU_NO_REBOOT=1 bash install.sh` pour reporter). Aucun installateur NanoHat constructeur supplémentaire n'est requis. MANU pilote directement SSD1306 et K1/K2/K3 par libgpiod avec repli sysfs. Les broches sont celles du fabricant : 0/2/3, actives à l'état haut. Les périphériques réels restent à tester.
+**Ton petit compagnon vocal, 100 % francophone.**
 
-Au premier démarrage, MANU ouvre le hotspot MANU-SETUP. Le mot de passe est affiché sur l'OLED. Sur le téléphone, ouvrir le portail proposé ou http://192.168.77.1. Renseigner Wi-Fi et clé Gemini, puis K2. K1 revient au portail, K3 coupe/rétablit le micro. Ne pas installer via SSH utilisant le dongle destiné au hotspot : sa connexion sera coupée.
+NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
-# MANU v0.2.2 — assistant vocal français sur NanoPi
+[![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
+![Version](https://img.shields.io/badge/version-0.4.1-20B2AA)
+![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
+[![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
-Prototype intégré, évolution de la v0.1.0. Une application Python, un fournisseur IA (Gemini Live), plusieurs clés facultatives et des composants locaux gratuits : Vosk pour les commandes et les empreintes vocales, SQLite pour les souvenirs, mpv pour la musique et luma.oled pour le visage. Aucun abonnement à un autre fournisseur nécessaire.
+[Installation](#installation) · [Clés Gemini](#cles-gemini) · [Configuration K1](#configuration-k1) · [Utilisation](#utilisation) · [Dépannage](#depannage)
 
-## Matériel et prérequis
+</div>
 
-- NanoPi NEO/NEO2 sous Debian ou Armbian récent, Python 3.9+, I2C, GPIO sysfs et NetworkManager. La compatibilité des wheels Vosk avec l'architecture ARM et le système doit être vérifiée par l'installateur. Les petits modèles français et speaker pèsent environ 54 Mo compressés ; la RAM en fonctionnement est supérieure et reste à mesurer, surtout sur 256/512 Mo.
-- NanoHat OLED 128×64 ; bus I2C, GPIO et polarité ajustables. Les valeurs par défaut sont des hypothèses basées sur le NEO : I2C 0, adresse 0x3c, SSD1306, GPIO 0/2/3. Le daemon OLED d'origine doit être arrêté pour éviter les conflits.
-- Dongle Wi-Fi compatible mode AP et nl80211, micro USB et haut-parleur ALSA, alimentation suffisante.
-- Clé Gemini API et accès au modèle `gemini-3.8-live` ou un modèle Live compatible. Vérifier dans Google AI Studio l'accès et les quotas effectifs ; aucun quota ou tarif n'est garanti par MANU. Google Search est optionnel et peut avoir des coûts.
+> [!IMPORTANT]
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.4.1 est une version de développement : tests logiciels automatisés, validation matérielle encore à faire.
 
-## Installation / mise à jour
+## Ce que sait faire MANU
 
-Utiliser de préférence une carte SD dédiée et une liaison Ethernet ou une console pour SSH. L'installation ajoute NetworkManager et des composants réseau ; K1 déconnecte le dongle. Ne pas installer sans précaution sur un serveur existant.
+| 🎙️ Conversation | 👀 Visage | 🧠 Mémoire |
+| --- | --- | --- |
+| Gemini Live en français, réveil vocal local, voix configurable | Clignements, regards, expressions et réaction au signal audio | SQLite, recherche par sujet, préférences et profils individuels |
+| ⏰ Réveils | 🎵 Médias | ⚙️ Configuration |
+| Minuteurs, rappels, répétitions et suites d'actions | Fichiers audio locaux et radios Internet configurées | Portail K1, audio jack/USB, réseau Wi-Fi, clés API, diagnostics |
 
-```sh
-unzip MANU-v0.2.2.zip
-cd manu-v0.2.2
-sudo bash install.sh
-# arrêter le daemon OLED constructeur si actif ; vérifier les périphériques :
+```mermaid
+flowchart LR
+    M[Micro USB ou analogique] --> N[NanoPi NEO]
+    N --> V[Vosk local]
+    V --> N
+    N <--> G[Gemini Live]
+    N <--> S[(Mémoire et scénarios SQLite)]
+    N --> O[NanoHat OLED]
+    N --> A[Jack ou enceinte USB]
+    P[Téléphone - portail K1] <--> N
+```
+
+## Matériel
+
+| Élément | Préconisation |
+| --- | --- |
+| Carte | NanoPi NEO H3, 512 Mo recommandés ; 256 Mo non validés |
+| Visage | NanoHat OLED 128 × 64, I²C0, adresse par défaut 0x3c, pilote SSD1306 |
+| Alimentation | 5 V stable, capacité adaptée aux périphériques USB ; hub alimenté si nécessaire |
+| Stockage | microSD fiable de 16 Go minimum (32 Go conseillés) |
+| Réseau | Ethernet pour l'installation ; dongle Wi-Fi Linux compatible mode AP/nl80211 |
+| Micro | Micro USB Audio Class, ou entrée analogique réellement détectée |
+| Haut-parleur | Enceinte **amplifiée** sur jack 3,5 mm du NanoHat ou enceinte USB Audio Class |
+| Téléphone | Android/iOS, navigateur ; aucune application à installer |
+
+Le connecteur USB d'une enceinte peut ne servir qu'à l'alimentation. Dans ce cas, brancher aussi son câble jack et sélectionner la sortie analogique. Le jack ne fournit pas une puissance suffisante pour un haut-parleur passif.
+
+Documentation constructeur : [NanoPi NEO](https://wiki.friendlyelec.com/wiki/index.php/NanoPi_NEO) · [NanoHat OLED](https://wiki.friendlyelec.com/wiki/index.php/NanoHat_OLED).
+
+<a id="installation"></a>
+
+## 01 / Installation complète
+
+### Étape 1 — Préparer Armbian
+
+**Image recommandée : Armbian Debian 13 Trixie Minimal (CLI), noyau current, carte NanoPi Neo (H3, armhf).** Choisir l'image actuelle proposée pour cette carte ; les builds communautaires évoluent et la compatibilité réelle doit être vérifiée. Le build du 20 novembre 2026 affiche un noyau current 6.18.64 sur la fiche officielle. Ne pas choisir une image NEO2, arm64, ni un bureau graphique. Si le téléchargement semble anormalement petit, ne pas flasher : vérifier l'intégrité SHA et choisir une image valide via l'outil officiel.
+
+| Téléchargement | Lien |
+| --- | --- |
+| Image du NEO H3 | [Page officielle Armbian NanoPi Neo](https://armbian.com/boards/nanopineo) |
+| Outil pour flasher la carte | [Armbian Imager](https://imager.armbian.com/) |
+| Instructions officielles | [Guide Armbian](https://docs.armbian.com/User-Guide_Getting-Started/) |
+
+1. Télécharge et lance Armbian Imager sur ton ordinateur.
+2. Choisis la carte **NanoPi Neo**, Debian 13 Trixie Minimal (CLI). Tu peux aussi télécharger manuellement l'image `.img.xz` et son fichier SHA depuis la fiche de la carte.
+3. Insère ta microSD, sélectionne-la et vérifie que ce n'est pas le disque de ton ordinateur. Le flash efface son contenu.
+4. Si l'outil le permet, configure un nom de machine (`manu`), un compte administrateur et son mot de passe ; sinon fais-le au premier démarrage.
+5. Lance l'écriture et la vérification, puis éjecte la microSD.
+6. NanoPi hors tension, monte le NanoHat OLED. Insère la microSD, branche Ethernet, dongle Wi-Fi, micro et enceinte, puis l'alimentation.
+
+### Étape 2 — Premier démarrage et connexion SSH
+
+Récupère l'adresse IP attribuée au NanoPi dans l'interface de ta box. Attends que le premier démarrage soit terminé. Depuis PowerShell, Terminal macOS ou Linux :
+
+```bash
+ssh root@ADRESSE_IP_DU_NANOPI
+```
+
+Sur une image standard sans préconfiguration, le mot de passe initial est `1234`. Armbian te demande de le changer et de créer un utilisateur normal. Si tu as préconfiguré un compte, connecte-toi directement avec ce compte. Ne conserve pas de mot de passe par défaut.
+
+Guide : [première connexion Armbian](https://docs.armbian.com/getting-started/first-boot-and-login/).
+
+Vérifie que la carte et l'OS sont les bons :
+
+```bash
+tr -d '\000' </proc/device-tree/model; echo
+uname -m
+cat /etc/os-release
+free -h
+```
+
+Résultat attendu : **NanoPi NEO**, `armv7l`, Debian 13. Utilise Ethernet pour toute installation ou mise à jour : K1 déconnecte le dongle Wi-Fi.
+
+### Étape 3 — Installer MANU en une commande
+
+Sur un système fraîchement préparé, depuis le compte administrateur :
+
+```bash
+sudo apt update && sudo apt install -y git && git clone https://github.com/s00r1/MANU.git && cd MANU && sudo bash install.sh
+```
+
+Si tu es connecté en root et que sudo n'est pas installé, retire les occurrences de `sudo`.
+
+Le script effectue automatiquement :
+
+- vérification de la carte H3 et de l'architecture 32 bits ;
+- installation de Python, des dépendances ALSA, GPIO, I²C, Wi-Fi, mpv et synthèse locale ;
+- environnement Python isolé, téléchargement des modèles Vosk français et reconnaissance d'interlocuteur ;
+- activation de l'overlay I²C0 et, si fourni par le noyau, de l'overlay `analog-codec` pour la prise jack ;
+- arrêt des services NanoHat OLED connus qui entreraient en conflit ;
+- détection du dongle Wi-Fi, installation du service systemd et démarrage automatique ;
+- redémarrage si les overlays changent ou si I²C0 n'est pas encore disponible.
+
+**Aucun script FriendlyELEC supplémentaire à lancer :** MANU pilote directement le NanoHat et les trois boutons. Ne pas installer le vieux daemon OLED par-dessus MANU.
+
+> [!NOTE]
+> Les modèles vocaux nécessitent une connexion Internet lors de leur installation. La compatibilité de Vosk armv7l est prévue, mais la consommation réelle de mémoire du NEO et les pilotes du noyau restent à vérifier. Le script s'arrête sur erreur au lieu d'annoncer une installation réussie.
+
+<details>
+<summary>Vérifier l'installation et le matériel après le redémarrage</summary>
+
+```bash
+sudo systemctl status manu --no-pager
+sudo journalctl -u manu -b -n 100 --no-pager
 i2cdetect -l
-arecord -l
+sudo i2cdetect -y 0
 aplay -l
-ip link
+arecord -l
+iw dev
+```
+
+Sur le bus I²C0, l'adresse attendue est 0x3c (ou UU si le noyau la réserve). La carte son analogique H3 peut apparaître comme `Codec`, `sun8i-codec` ou un nom voisin. Le nom exact dépend du noyau.
+
+</details>
+
+<a id="cles-gemini"></a>
+
+## 02 / Obtenir une clé Gemini Live
+
+1. Sur ton téléphone ou ton PC avec Internet, ouvre **[Google AI Studio - Clés API](https://aistudio.google.com/apikey)**.
+2. Connecte-toi à Google. Accepte les conditions si nécessaire.
+3. Choisis le projet autorisé ou celui proposé par AI Studio, puis clique sur **Créer une clé API** (ou Create API key).
+4. Copie la clé et conserve-la en privé. Ne la publie jamais dans un dépôt, un ticket ou une capture d'écran.
+5. Vérifie que le modèle Live proposé est accessible à ton projet : [Live API](https://ai.google.dev/gemini-api/docs/live-api), [tarifs](https://ai.google.dev/gemini-api/docs/pricing), [quotas](https://aistudio.google.com/rate-limit).
+6. Dans MANU, appuie sur K1, ouvre la rubrique Gemini Live, colle la clé et enregistre.
+
+Modèle par défaut de MANU : `gemini-3.8-live`. Le champ est modifiable si Google remplace le modèle ; il faut utiliser un identifiant **Live natif audio** pris en charge par le projet. Documentation : [gestion des clés](https://ai.google.dev/gemini-api/docs/api-key).
+
+### Gestion de plusieurs clés
+
+Tu peux ajouter une ou plusieurs clés (une par ligne), remplacer la liste ou retirer individuellement une clé. Les valeurs existantes ne sont pas renvoyées dans le HTML.
+
+```mermaid
+flowchart TD
+    A[Conversation en français] --> B{Clé active disponible ?}
+    B -->|Oui| C[Gemini Live]
+    C -->|Quota 429 / RESOURCE_EXHAUSTED| D[Mettre la clé en pause]
+    D --> B
+    B -->|Non| E[Commandes locales et réveils]
+    C -->|Conversation| F[(Mémoire locale par profil)]
+    F --> C
+```
+
+- Les erreurs quota entraînent une pause, qui respecte Retry-After ou retryDelay si présent ; sinon délai progressif à partir de cinq minutes.
+- La clé suivante disponible est choisie automatiquement ; la voix, le profil et les souvenirs sont rechargés.
+- Les erreurs d'authentification désactivent la clé jusqu'au redémarrage du service ou remplacement. Un changement de mode K1/K2 ne réinitialise pas les pauses.
+- Les scénarios partagent le même gestionnaire de clés. Si tout est indisponible, les fonctions locales continuent.
+- Les quotas Google sont **par projet**, pas par clé. Utiliser uniquement des projets et clés autorisés, sans contourner les limites du fournisseur. Gratuit ne veut pas dire illimité ; ne pas activer de facturation si tu souhaites rester strictement à 0 €.
+- Une reconnexion peut couper une phrase. Les transcriptions conservées restent disponibles, mais les paquets audio perdus ne sont pas récupérables.
+
+<a id="configuration-k1"></a>
+
+## 03 / Configuration depuis le téléphone
+
+| Bouton | Effet |
+| --- | --- |
+| **K1** | Ferme le mode conversation, bascule le dongle en point d'accès privé MANU-SETUP |
+| **K2** | Ferme le portail, rejoint le Wi-Fi configuré, lance l'assistant |
+| **K3** | Coupe/rétablit le traitement du micro ; arrête une sonnerie en cours |
+
+Au premier démarrage sans clé, MANU ouvre automatiquement le mode K1. L'écran OLED affiche le nom du réseau, son mot de passe temporaire et son adresse.
+
+1. Sur ton téléphone, rejoins **MANU-SETUP** avec le mot de passe OLED.
+2. Ouvre le portail captif proposé. S'il ne s'affiche pas, reste connecté malgré l'absence d'Internet, puis ouvre [http://192.168.77.1](http://192.168.77.1).
+3. Saisis le code affiché à l'écran pour ouvrir la configuration.
+4. Renseigne ton Wi-Fi domestique, ta ou tes clés et les paramètres voulus.
+5. Clique sur **Enregistrer**.
+6. Appuie sur K2. L'assistant utilise tes réglages et attend la phrase de réveil.
+
+### Toutes les rubriques
+
+| Rubrique | Paramètres |
+| --- | --- |
+| Wi-Fi | SSID, mot de passe, interface Linux |
+| Gemini | Modèle Live, clés multiples, état, recherche Google optionnelle |
+| Personnalité | Nom, voix, tonalité, débit, style de langage français, réveil/veille |
+| Personnes | Profils, consentement et apprentissage vocal, personnalité par profil, historique et mémoire |
+| Audio | Micro détecté, sortie jack ou USB, gains et volumes, test micro et enceinte |
+| Visage | Forme, luminosité, fréquence des clignements, expressivité, aperçu OLED |
+| Musique | Radios et fichiers locaux |
+| Heure & réveils | Fuseau horaire, date, horloge, alertes, scénarios visuels, répétitions |
+| Diagnostic | Version, architecture, périphériques, réseau, clés sans secrets, stockage |
+
+### Réglages du son : jack ou USB
+
+Branche ton matériel, ouvre K1, puis la section **Audio et matériel**. Le menu est généré à partir des périphériques ALSA réellement présents (`arecord -l`, `aplay -l`). Les noms stables `plughw:CARD=...,DEV=...` évitent de dépendre de l'ordre des cartes USB.
+
+- **Microphone à utiliser** : choisis le micro USB détecté ou l'entrée analogique. Si aucun périphérique réel n'est affiché, vérifier la connexion.
+- **Sortie son** : choisis « Jack 3,5 mm du NanoHat » si le codec analogique est détecté, ou « Enceinte USB » si un périphérique USB audio est détecté. « Automatique (ALSA) » et les options avancées restent possibles.
+- Ajuste le gain numérique micro, le seuil anti-bruit, les volumes de la voix, de la musique et des réveils.
+- **Tester le haut-parleur** émet un signal avec les réglages sélectionnés ; **Tester le micro** enregistre trois secondes, mesure le niveau et rejoue l'échantillon sur la sortie choisie. Aucun son de test n'est envoyé à Gemini ni conservé.
+- Enregistre, puis K2 pour appliquer les choix. Pour détecter un nouvel appareil, branche-le puis recharge K1.
+
+Le volume logiciel n'est pas le volume matériel. Si le jack reste silencieux, ouvre `alsamixer`, touche F6, choisis le codec H3, vérifie les canaux et enlève la sourdine si nécessaire. L'overlay `analog-codec` doit être disponible sur le noyau. Aucun haut-parleur USB n'est inventé si aucun périphérique n'est reconnu.
+
+<a id="utilisation"></a>
+
+## 04 / Parler avec MANU
+
+Réveil par défaut : **« Wesh wesh »** ou **« Salut Manu »**. Mise en veille : **« Ta gueule wesh »** ou **« Manu dors »**. Les phrases sont personnalisables ; un mot très argotique peut être mal reconnu par Vosk, choisir une formule claire en cas de difficulté.
+
+| Commande | Fonction |
+| --- | --- |
+| Salut Manu, raconte-moi une blague | Discussion IA |
+| Souviens-toi que je préfère le jazz | Mémoire individuelle |
+| Réveille-moi demain à 7 heures | Réveil local |
+| Dans 1h15, donne-moi la météo puis les infos puis RTL2 | Scénario |
+| Fais un clin d'œil | Animation |
+| Joue la radio RTL2 | Radio configurée |
+| Encore cinq minutes | Report d'alarme |
+| Arrête la musique | Arrêt du lecteur |
+
+<details>
+<summary>Reconnaissance des interlocuteurs et mémoire</summary>
+
+Dans Personnes, crée un profil, obtiens le consentement de la personne, coche l'enregistrement de sa voix au prochain K2, puis enregistre. Appuie sur K2 ; la personne prononce trois phrases différentes d'environ cinq secondes chacune avec des pauses. Le NanoHat affiche la progression. Les empreintes vocales numériques restent locales. À chaque réveil, MANU compare les empreintes ; une voix ambiguë est traitée comme invité. Pour changer de personne, mettre MANU en veille puis le réveiller. Ce mécanisme n'est pas une authentification sûre.
+
+Les transcriptions, préférences et souvenirs sont sauvegardés dans SQLite et les réglages locaux. Les anciennes conversations peuvent être recherchées par sujet. Les invités n'ont pas de mémoire persistante par défaut. Les profils peuvent être modifiés, exportés ou supprimés. Les échanges vocaux actifs sont envoyés à Gemini : informer les personnes concernées.
+
+</details>
+
+<details>
+<summary>Créer des réveils, des alertes et des scénarios</summary>
+
+L'heure et le fuseau horaire sont réglables dans K1 (Europe/Paris par défaut). Utiliser la synchronisation NTP de préférence. Les réveils peuvent être ponctuels, quotidiens ou certains jours de la semaine. MANU enregistre les programmes localement. Un scénario peut comporter jusqu'à 12 actions ordonnées : sonnerie, annonce vocale, blague, météo, actualités, consigne IA, musique/radio, arrêt musique et pause.
+
+Exemple : « Demain à 7h30, donne-moi la météo de Nantes, les infos, raconte-moi une blague puis lance RTL2 ». Les actualités et la météo sont recherchées au moment prévu si la recherche Google est activée et disponible. Hors connexion, la sonnerie et les annonces simples restent possibles, mais aucune météo ou actualité n'est inventée. Le moteur de secours eSpeak NG a une voix moins naturelle.
+
+Une longue routine peut retarder une autre alarme. Le NEO sans RTC et sans Internet peut perdre l'heure après coupure de courant : vérifier l'heure avant d'utiliser MANU comme réveil important. Pas de garantie de réveil quand le NanoPi est éteint.
+
+</details>
+
+<details>
+<summary>Musique et radio</summary>
+
+Copie les fichiers MP3, FLAC, WAV, OGG, M4A ou OPUS dans `/var/lib/manu/music` (accès administrateur). Configure les stations dans K1, une par ligne : `Nom | https://adresse-du-flux`. RTL2 est préconfigurée avec un flux à vérifier si la station change son URL. MANU utilise mpv pour la lecture. Il n'inclut ni Spotify, ni Deezer, ni YouTube. Une radio exige Internet. 
+
+</details>
+
+## 05 / Mises à jour
+
+Depuis le dossier du dépôt déjà cloné :
+
+```bash
+cd ~/MANU
+git pull --ff-only
+sudo bash install.sh
+```
+
+Le script sauvegarde les réglages et la mémoire dans `/var/backups/manu` avant mise à jour. Les modèles et fichiers musicaux ne sont pas recopiés dans la sauvegarde. Ces archives peuvent contenir des secrets : ne jamais les envoyer sur GitHub.
+
+La branche main contient la version de développement la plus récente. Les [Releases](https://github.com/s00r1/MANU/releases) correspondent à des versions figées lorsqu'elles sont publiées.
+
+<a id="depannage"></a>
+
+## 06 / Dépannage
+
+| Problème | Vérification |
+| --- | --- |
+| OLED noir | `i2cdetect -l`, `sudo i2cdetect -y 0`, journal ; vérifier le branchement hors tension |
+| K1/K2 inactifs | Vérifier GPIO 0/2/3 (PA0/PA2/PA3), polarité et `gpioinfo` |
+| Jack absent | `aplay -l`, overlay analog-codec disponible, `alsamixer` |
+| Micro absent | `arecord -l`, compatibilité USB Audio Class, alimentation |
+| Hotspot absent | `iw list` (mode AP), `iw dev`, diagnostic réseau |
+| Pas de pop-up | Ouvrir manuellement http://192.168.77.1 |
+| Pas de réponse IA | Vérifier modèle Live, clés, quotas, connexion et heure |
+| Réponse en écho | Laisser le demi-duplex actif ; le full-duplex exige une annulation d'écho adaptée |
+| Manque de RAM | `free -h`, réduire les services concurrents ; privilégier un NEO de 512 Mo |
+
+Commandes de récupération depuis Ethernet :
+
+```bash
 sudo systemctl restart manu
 sudo journalctl -u manu -f
+sudo systemctl kill --kill-whom=main -s SIGUSR1 manu  # K1
+sudo systemctl kill --kill-whom=main -s SIGUSR2 manu  # K2
+sudo systemctl kill --kill-whom=main -s SIGALRM manu  # K3
 ```
 
-L'installateur télécharge les modèles Vosk français et biométrique depuis leur site officiel et vérifie l'intégrité ZIP. Il préserve `/var/lib/manu` (configuration, clés, conversations, musique) lors des mises à jour. Il active le service au démarrage mais ne le lance pas immédiatement. Après configuration, le service tente de se connecter au Wi-Fi et attend le mot de réveil au démarrage.
+## 07 / Confidentialité et état du projet
 
-## Commandes et configuration
+Les réglages, clés, mots de passe, profils et bases sont dans `/var/lib/manu`, protégés par les permissions locales mais pas chiffrés au repos. Le portail HTTP privé protégé par WPA2 est disponible uniquement en mode configuration. Ne pas exposer ce portail sur Internet. K3 est une coupure logicielle, pas un interrupteur électrique.
 
-- **K1** : réseau privé WPA2 `MANU-SETUP`, code affiché sur OLED. Connecter le téléphone, ouvrir le portail captif s'il est proposé. Sinon ouvrir `http://192.168.77.1`. Saisir le même code pour accéder aux réglages. Le portail HTTP ne dépend pas d'Internet, mais Android peut refuser l'ouverture automatique.
-- **K2** : ferme le hotspot, rejoint le Wi-Fi configuré, lance l'écoute locale. Configure les clés, modèle, réseau, voix, style, ton, débit, seuil de reconnaissance, temps de veille, volume et recherche Google depuis le portail. Les voix et intonations sont des choix et instructions au modèle ; la précision acoustique n'est pas garantie. Les changements OLED/GPIO prennent effet au redémarrage du service.
-- **K3** : désactive/réactive l'envoi audio et l'analyse locale. Ce n'est pas une coupure physique du micro. Après réactivation, dire la phrase de réveil. Pas d'arrêt électrique K3 dans cette version.
-- **Réveil** : « wesh wesh » (modifiable), ou « salut Manu ». Vosk doit détecter la phrase ; le vocabulaire français peut mal reconnaître « wesh ». Pour une identification fiable, prononcer une phrase plus longue contenant « salut Manu » (ex. « Salut Manu, comment vas-tu aujourd'hui ? »).
-- **Veille** : « ta gueule wesh » (modifiable), « Manu dors » ou délai d'inactivité (60 s par défaut). Le flux Gemini est fermé ; le traitement du réveil reste local. La phrase de réveil elle-même n'est pas envoyée à Gemini, parler après ouverture des yeux.
-- **Voix** : demi-duplex par défaut (évite que MANU se réécoute). Activer le mode simultané dans le portail pour tester le barge-in avec un micro/haut-parleur équipé d'une annulation d'écho. L'annulation d'écho logicielle n'est pas intégrée ; l'interruption audio n'est pas garantie instantanée.
-- **Visage** : regards, clignements, sommeil, écoute, réflexion, parole, musique et expressions simples estimées à partir des mots de la réponse. Le rendu ne prétend pas interpréter finement toutes les émotions.
+MANU fonctionne en demi-duplex par défaut ; l'annulation d'écho logicielle, la reconnaissance de changements de voix au milieu d'une discussion et la validation matérielle complète ne sont pas finalisées. Les tests simulent les périphériques et les erreurs API. Ils ne garantissent pas la latence réelle, les GPIO, l'activation du codec sur chaque noyau ou l'accès à Gemini. Les quotas et les tarifs dépendent du projet.
 
-Si les boutons ne fonctionnent pas, utiliser ces commandes par Ethernet/console :
-
-```sh
-sudo systemctl kill --kill-whom=main -s SIGUSR1 manu # K1
-sudo systemctl kill --kill-whom=main -s SIGUSR2 manu # K2
-sudo systemctl kill --kill-whom=main -s SIGALRM manu # K3
-```
-
-## Personnes et mémoire
-
-1. Dans K1, créer un profil (nom ou pseudo), enregistrer, ouvrir ses réglages.
-2. Après consentement de la personne, cocher l'autorisation et « Enregistrer la voix au prochain K2 » ; enregistrer les réglages, puis K2.
-3. La personne prononce trois phrases différentes d'environ cinq secondes, avec une pause entre chacune. OLED affiche la progression. Les empreintes numériques sont sauvegardées localement, pas les enregistrements bruts.
-4. À chaque réveil, MANU compare les empreintes et sélectionne le profil si le score est suffisant et non ambigu. Sinon, mode invité. Pour changer de personne, mettre MANU en veille puis le réveiller. Pas de reconnaissance automatique fiable de plusieurs voix simultanées ; la biométrie n'est pas une authentification, un enregistrement ou une erreur peut tromper le système. Ne pas stocker de données sensibles sur la seule foi de la voix. Informer les personnes de l'envoi audio au cloud pendant les conversations.
-
-Les transcriptions sont stockées dans SQLite par profil. Les 30 derniers messages (limite 12 000 caractères) et les préférences sont rechargés dans chaque session, y compris au changement de clé. Les phrases explicites « je préfère », « j'aime », « retiens que », etc., sont mémorisées automatiquement. L'historique complet est exportable par profil depuis K1, mais il n'y a pas de recherche sémantique globale ni de résumé intelligent exhaustif. On peut effacer les conversations, modifier les préférences, retirer le consentement, effacer les empreintes ou supprimer le profil. Par défaut, les invités n'ont pas de mémoire persistante ; l'option d'enregistrement des invités crée un historique invité commun et ne doit être activée qu'avec leur accord.
-
-## Musique
-
-Déposer les fichiers audio dans `/var/lib/manu/music` (MP3, FLAC, OGG, WAV, M4A, OPUS), ou ajouter des URL directes de radios légitimes dans le portail (une par ligne, `Nom | https://...`). Par exemple :
-
-- « Lance la musique »
-- « Joue la radio Jazz » (si la radio Jazz est configurée)
-- « Joue [nom exact du fichier sans extension] »
-- « Arrête la musique »
-
-Le lecteur mpv prend le relais et la session IA se ferme pour économiser les quotas. Le réveil local arrête la musique et réouvre la discussion. La reconnaissance pendant une musique forte dépend du matériel. Pas de catalogue Spotify/Deezer/YouTube, ni de recherche de musique arbitraire en streaming dans cette version.
-
-## Clés et web
-
-Plusieurs clés Gemini peuvent être configurées pour les projets et usages autorisés. Déduplication, refroidissement 5 min sur quota, exclusion des clés refusées jusqu'au redémarrage du mode IA, reconnexion sur nouvelle clé et rechargement du contexte du profil. Une phrase en cours peut être interrompue ; aucun flux audio perdu n'est rejoué. Si toutes les clés sont indisponibles, MANU repasse en veille et l'utilisateur peut le réveiller plus tard. Les limites sont par projet, pas par clé ; respecter les conditions Google, ne pas multiplier les comptes pour contourner les limites. La recherche Web Google est activable dans le portail, selon les capacités du modèle et la tarification du projet.
-
-Les clés, empreintes et identifiants Wi-Fi sont stockés localement dans un répertoire root 0700, en clair et non chiffrés. Le portail est protégé par le code WPA2 et un cookie de session, accessible pendant K1 uniquement. Ne pas exposer le portail sur Internet. Ne jamais publier le répertoire de données sur GitHub.
-
-## Tests et état réel
-
-```sh
-python3 -m unittest -v test_manu
-python3 -m compileall -q manu
-bash -n install.sh
-python3 -m manu.main --demo --data ./demo-data
-# http://127.0.0.1:8080, code dans le terminal
-```
-
-Les tests incluent le changement de clé avec conservation du contexte (simulé), les commandes de réveil, le calcul de similarité de voix (vecteurs synthétiques), la mémoire et le portail HTTP local, et le routage des commandes musicales (lecteur simulé). Ils ne valident pas la latence, le fonctionnement réel des modèles Vosk, le matériel, le portail Android ou l'accès Gemini réel. L'installation des dépendances sur ARM n'a pas été exécutée dans le conteneur de développement. Une procédure de CI est fournie pour un dépôt GitHub ultérieur.
-
-Sources : https://alphacephei.com/vosk/models ; https://ai.google.dev/gemini-api/docs/live-api ; https://ai.google.dev/gemini-api/docs/live-api/tools ; https://github.com/friendlyarm/NanoHatOLED
-
-## Réglages audio depuis K1 (v0.2.2)
-
-La rubrique Audio liste les périphériques ALSA détectés. Branche le micro et le haut-parleur, puis recharge la page. Sélectionne les deux périphériques, règle le gain numérique micro (0–200 %), le seuil anti-bruit simple (0–20 %, 0 = désactivé), le volume de la voix et le volume de la musique indépendamment. Le bouton Tester le haut-parleur émet un signal ; le bouton Tester le micro enregistre trois secondes, indique le niveau de crête et rejoue l'échantillon. Rien n'est conservé ni transmis à Gemini pendant ce test. Les réglages de test s'appliquent immédiatement sans être sauvegardés ; Enregistrer les rend permanents, K2 lance MANU.
-
-Le choix de la voix Gemini propose 30 noms prédéfinis ; débit et tonalité sont des consignes au modèle et non une garantie de modification acoustique exacte. Chaque profil peut hériter de ces réglages ou les personnaliser. Le mode conversation simultanée exige une bonne annulation d'écho matérielle ou système : le seuil anti-bruit n'est pas une annulation d'écho. L'écoute locale de la phrase de réveil nécessite Vosk et un micro compatible. Les tests matériels restent à réaliser sur NanoPi.
-
-## v0.4.0 — socle fiabilité et ergonomie
-
-Cette version conserve les scénarios, les réveils, la mémoire individuelle et le fonctionnement K1/K2/K3. Nouveautés :
-
-- **Mémoire long terme** : index SQLite FTS5 (repli par mots-clés sur les 20 000 derniers messages si FTS5 absent), recherche accent-insensible via `manu_memory` ; faits durables séparés, consultables et supprimables dans K1. L'IA peut rechercher une ancienne conversation au lieu de ne recevoir que les 30 derniers échanges. Ce n'est pas encore une recherche vectorielle/semantique exhaustive. Les profils invités ne sont pas mémorisés sauf consentement configuré. Supprimer un souvenir structuré ne supprime pas automatiquement les transcriptions historiques ; effacer également l'historique pour cela.
-- **Dialogue** : la demande prononcée dans la phrase de réveil est conservée et transmise au modèle ; lecture de secours française locale si le modèle fournit une transcription mais aucun audio ; délais maximum pour le micro et le lecteur ; outil de médias unique pour éviter la double exécution locale/cloud. Le lancement demandé à Gemini s'effectue après la réponse vocale, avec annonce locale en cas d'échec. Pas d'annulation d'écho logicielle intégrée.
-- **Reconnexions** : réponses d'outils mises en cache durant une conversation (y compris changement de clé), dédoublonnage des créations d'alarmes identiques sur 15 secondes ; classification des erreurs d'accès, quota, configuration et réseau. Ce mécanisme n'est pas une garantie d'exécution exactement une fois après une coupure électrique. La reprise conserve les transcriptions disponibles mais ne restitue pas les paquets audio perdus.
-- **Routines** : jours de répétition sélectionnables (lundi à dimanche), en plus des réveils ponctuels et quotidiens ; éditeur visuel de 12 actions dans K1, réorganisation et exemple météo → infos → RTL2. Les scénarios interrompus par redémarrage restent signalés comme interrompus plutôt que rejoués automatiquement. Une longue routine peut retarder une autre alarme : pas encore de gestion de priorité audio préemptive.
-- **Diagnostic K1** : version, architecture, périphériques ALSA, état OLED, I²C/GPIO, modèles, Wi-Fi, NTP, espace libre et état des clés sans afficher leur valeur. Limitation des tentatives de connexion au portail. Récupération d'un JSON de configuration illisible en conservant une copie locale.
-- **Installation/mise à jour** : sauvegarde privée de la configuration et de la base dans `/var/backups/manu` avant mise à jour, sans recopier les modèles ni la musique ; activation OLED et vérification des modules comme auparavant. Les sauvegardes peuvent contenir des secrets, les conserver hors de GitHub. Mise à jour depuis une copie propre du dépôt ou ZIP versionné.
-- **Animation** : respiration subtile en veille, écoute plus expressive, conservation des premiers échantillons de l'enveloppe audio en cas de réponse longue. L'OLED reste limité par sa fréquence de rafraîchissement et le bus I²C.
-
-### Validation
+## Développement
 
 ```bash
 python3 -m compileall -q manu
 bash -n install.sh
 python3 -m unittest discover -v
+python3 -m manu.main --demo --data ./demo-data
 ```
 
-La suite comporte 33 tests unitaires et d'intégration locale simulée. La syntaxe du JavaScript généré par le portail a été contrôlée avec `node --check` lorsque Node est disponible. Cela ne valide pas l'installateur exécuté sur ARM, l'acoustique physique, les GPIO, l'AP Wi-Fi, les quotas ou l'API Gemini réelle. La v0.4.0 reste une version de développement. Les modèles et tarifs Gemini doivent être vérifiés dans AI Studio pour chaque projet ; les clés multiples ne doivent pas servir à contourner les limites d'un fournisseur.
+Le mode démo ouvre le portail sur http://127.0.0.1:8080 et affiche son code dans le terminal. Il ne nécessite pas de NanoPi. La [CI GitHub Actions](https://github.com/s00r1/MANU/actions) teste le code à chaque modification.
+
+| Module | Rôle |
+| --- | --- |
+| `manu/main.py` | Orchestration K1/K2/K3 |
+| `manu/hardware.py`, `face.py` | OLED, GPIO et animations |
+| `manu/audio.py`, `local.py` | Périphériques, signal, Vosk et médias |
+| `manu/live.py`, `reliability.py` | Gemini, outils et reconnexions |
+| `manu/core.py`, `memory.py` | Profils, mémoire et clés |
+| `manu/alarms.py`, `scenarios.py` | Programmations et routines |
+| `manu/portal.py`, `diagnostics.py` | Portail et diagnostic |
+
+[Historique de développement jusqu'à v0.4.0](docs/ARCHIVE-v040.md) · [Licence MIT](LICENSE)
+
+<div align="center">
+
+**MANU · Un petit robot, beaucoup de personnalité.**
+
+</div>
