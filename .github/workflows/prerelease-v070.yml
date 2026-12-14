@@ -1,0 +1,63 @@
+name: MANU v0.7.0 pre-release
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/prerelease-v070.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: manu-v070-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m compileall -q manu
+      - run: bash -n install.sh
+      - run: python -m unittest discover -v
+      - name: Create immutable source archive
+        run: |
+          set -euo pipefail
+          test "$(python -c 'from manu import __version__;print(__version__)')" = "0.7.0"
+          git archive --format=zip --prefix=MANU-v0.7.0/ -o MANU-v0.7.0.zip "$GITHUB_SHA"
+          unzip -tq MANU-v0.7.0.zip
+          sha256sum MANU-v0.7.0.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MANU-v0.7.0-verified
+          path: |
+            MANU-v0.7.0.zip
+            SHA256SUMS.txt
+          if-no-files-found: error
+  publish:
+    needs: verify
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: MANU-v0.7.0-verified
+      - name: Publish pre-release, never overwrite existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          sha256sum -c SHA256SUMS.txt
+          if gh release view v0.7.0 >/dev/null 2>&1; then
+            echo "Release already exists; no overwrite"
+            exit 0
+          fi
+          gh release create v0.7.0 MANU-v0.7.0.zip SHA256SUMS.txt --target "$GITHUB_SHA" --prerelease --title "MANU v0.7.0 | Conversation collective" --notes-file docs/RELEASE-v0.7.0.md

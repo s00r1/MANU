@@ -1,4 +1,4 @@
-MANU v0.6.0
-55 tests logiciels réussis sur GitHub Actions au commit 618fda95af3677761270df8da88046c7b6632b19.
-https://github.com/s00r1/MANU/actions/runs/49397248844
+MANU v0.7.0
+62 tests réussis au commit 1cf9b861f074f3855d4b72f8c62687194449b638.
+https://github.com/s00r1/MANU/actions/runs/49398498325
 Les nouveaux commits déclenchent une nouvelle suite. Aucun test matériel ni appel Gemini réel n'est inclus.
