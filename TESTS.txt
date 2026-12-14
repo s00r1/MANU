@@ -1,0 +1,18 @@
+test_failover_context (test_manu.AsyncTests.test_failover_context) ... ok
+test_music (test_manu.AsyncTests.test_music) ... ok
+test_audio_devices (test_manu.Test.test_audio_devices) ... ok
+test_audio_portal (test_manu.Test.test_audio_portal) ... ok
+test_defaults_independent (test_manu.Test.test_defaults_independent) ... ok
+test_guest_private (test_manu.Test.test_guest_private) ... ok
+test_identification (test_manu.Test.test_identification) ... ok
+test_memory (test_manu.Test.test_memory) ... ok
+test_pcm_gain (test_manu.Test.test_pcm_gain) ... ok
+test_pool (test_manu.Test.test_pool) ... ok
+test_portal (test_manu.Test.test_portal) ... ok
+test_preferences (test_manu.Test.test_preferences) ... ok
+test_wake (test_manu.Test.test_wake) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 2.165s
+
+OK

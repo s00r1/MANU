@@ -1,0 +1,12 @@
+[Unit]
+Description=MANU compagnon vocal
+After=NetworkManager.service
+[Service]
+Type=simple
+WorkingDirectory=/opt/manu
+ExecStart=/opt/manu/venv/bin/python -m manu.main
+Restart=on-failure
+RestartSec=5
+UMask=0077
+[Install]
+WantedBy=multi-user.target

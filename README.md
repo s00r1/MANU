@@ -1,4 +1,12 @@
-# MANU v0.2.0 — assistant vocal français sur NanoPi
+# Installation rapide sur NanoPi NEO (H3) / NEO2 (H5)
+
+OS conseillé : **Armbian Debian 13 Trixie Minimal (CLI)**, image correspondant exactement à la carte : [NEO](https://armbian.com/boards/nanopineo) ou [NEO2](https://armbian.com/boards/nanopineo2). Flasher une microSD (16 Go minimum conseillé), démarrer avec Ethernet pour l'installation et terminer la configuration initiale Armbian. Préférer 512 Mo ou plus ; les performances de Vosk sur 512 Mo restent à mesurer.
+
+Depuis le dossier des sources, une seule commande : `sudo bash install.sh`. Le script installe les dépendances, Vosk et ses modèles, active I2C0 en préservant les overlays existants, charge i2c-dev, désactive les services OLED connus en conflit, active NetworkManager, sélectionne le dongle détecté, et installe/active manu.service. Si I2C0 n'est pas encore présent, le NanoPi redémarre automatiquement (option `sudo MANU_NO_REBOOT=1 bash install.sh` pour reporter). Aucun installateur NanoHat constructeur supplémentaire n'est requis. MANU pilote directement SSD1306 et K1/K2/K3 par libgpiod avec repli sysfs. Les broches sont celles du fabricant : 0/2/3, actives à l'état haut. Les périphériques réels restent à tester.
+
+Au premier démarrage, MANU ouvre le hotspot MANU-SETUP. Le mot de passe est affiché sur l'OLED. Sur le téléphone, ouvrir le portail proposé ou http://192.168.77.1. Renseigner Wi-Fi et clé Gemini, puis K2. K1 revient au portail, K3 coupe/rétablit le micro. Ne pas installer via SSH utilisant le dongle destiné au hotspot : sa connexion sera coupée.
+
+# MANU v0.2.2 — assistant vocal français sur NanoPi
 
 Prototype intégré, évolution de la v0.1.0. Une application Python, un fournisseur IA (Gemini Live), plusieurs clés facultatives et des composants locaux gratuits : Vosk pour les commandes et les empreintes vocales, SQLite pour les souvenirs, mpv pour la musique et luma.oled pour le visage. Aucun abonnement à un autre fournisseur nécessaire.
 
@@ -14,8 +22,8 @@ Prototype intégré, évolution de la v0.1.0. Une application Python, un fournis
 Utiliser de préférence une carte SD dédiée et une liaison Ethernet ou une console pour SSH. L'installation ajoute NetworkManager et des composants réseau ; K1 déconnecte le dongle. Ne pas installer sans précaution sur un serveur existant.
 
 ```sh
-unzip MANU-v0.2.0.zip
-cd manu-v0.2.0
+unzip MANU-v0.2.2.zip
+cd manu-v0.2.2
 sudo bash install.sh
 # arrêter le daemon OLED constructeur si actif ; vérifier les périphériques :
 i2cdetect -l
@@ -85,3 +93,9 @@ python3 -m manu.main --demo --data ./demo-data
 Les tests incluent le changement de clé avec conservation du contexte (simulé), les commandes de réveil, le calcul de similarité de voix (vecteurs synthétiques), la mémoire et le portail HTTP local, et le routage des commandes musicales (lecteur simulé). Ils ne valident pas la latence, le fonctionnement réel des modèles Vosk, le matériel, le portail Android ou l'accès Gemini réel. L'installation des dépendances sur ARM n'a pas été exécutée dans le conteneur de développement. Une procédure de CI est fournie pour un dépôt GitHub ultérieur.
 
 Sources : https://alphacephei.com/vosk/models ; https://ai.google.dev/gemini-api/docs/live-api ; https://ai.google.dev/gemini-api/docs/live-api/tools ; https://github.com/friendlyarm/NanoHatOLED
+
+## Réglages audio depuis K1 (v0.2.2)
+
+La rubrique Audio liste les périphériques ALSA détectés. Branche le micro et le haut-parleur, puis recharge la page. Sélectionne les deux périphériques, règle le gain numérique micro (0–200 %), le seuil anti-bruit simple (0–20 %, 0 = désactivé), le volume de la voix et le volume de la musique indépendamment. Le bouton Tester le haut-parleur émet un signal ; le bouton Tester le micro enregistre trois secondes, indique le niveau de crête et rejoue l'échantillon. Rien n'est conservé ni transmis à Gemini pendant ce test. Les réglages de test s'appliquent immédiatement sans être sauvegardés ; Enregistrer les rend permanents, K2 lance MANU.
+
+Le choix de la voix Gemini propose 30 noms prédéfinis ; débit et tonalité sont des consignes au modèle et non une garantie de modification acoustique exacte. Chaque profil peut hériter de ces réglages ou les personnaliser. Le mode conversation simultanée exige une bonne annulation d'écho matérielle ou système : le seuil anti-bruit n'est pas une annulation d'écho. L'écoute locale de la phrase de réveil nécessite Vosk et un micro compatible. Les tests matériels restent à réaliser sur NanoPi.

@@ -1,0 +1,68 @@
+import asyncio, os, logging, threading, signal, subprocess, contextlib, argparse, re
+from .core import Store
+from .live import Live
+from .hardware import eyes,buttons
+from .portal import create_portal
+log=logging.getLogger('manu')
+async def command(*args):
+    p=await asyncio.create_subprocess_exec(*args,stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
+    try:return await asyncio.wait_for(p.wait(),45)==0
+    except asyncio.TimeoutError:p.kill();await p.wait();return False
+class App:
+    def __init__(self,store):self.store=store;self.state={'face':'idle','password':store.ap_password,'muted':False};self.live=None;self.server=None;self.dns=None;self.ap=None;self.iface=None;self.lock=asyncio.Lock()
+    async def stop(self):
+        if self.live:
+            self.live.cancel();await asyncio.gather(self.live,return_exceptions=True);self.live=None
+        if self.server:await asyncio.to_thread(self.server.shutdown);self.server.server_close();self.server=None
+        for p in (self.dns,self.ap):
+            if p and p.returncode is None:p.terminate();await p.wait()
+        self.dns=self.ap=None
+        if self.iface:
+            await command('ip','addr','del','192.168.77.1/24','dev',self.iface)
+            await command('nmcli','device','set',self.iface,'managed','yes');self.iface=None
+    async def action(self,k):
+        async with self.lock:
+            if k==3:
+                self.state['muted']=not self.state.get('muted',False);
+                if not self.server:self.state['face']='muted' if self.state['muted'] else 'sleep'
+                return
+            await self.stop();c=self.store.config;iface=c['interface']
+            if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,15}',iface):self.state['face']='error';return
+            if k==1:
+                self.state['face']='think';self.iface=iface
+                # The dedicated interface is taken offline only during setup.
+                await command('nmcli','device','disconnect',iface);await command('nmcli','device','set',iface,'managed','no')
+                await command('ip','link','set',iface,'up');await command('ip','addr','add','192.168.77.1/24','dev',iface)
+                conf=self.store.path/'hostapd.conf';conf.write_text(f'interface={iface}\ndriver=nl80211\nssid=MANU-SETUP\nhw_mode=g\nchannel=6\nwpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase={self.store.ap_password}\n');os.chmod(conf,0o600)
+                try:
+                    self.ap=await asyncio.create_subprocess_exec('hostapd',str(conf),stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
+                    await asyncio.sleep(2)
+                    if self.ap.returncode is not None:raise RuntimeError('AP')
+                    self.dns=await asyncio.create_subprocess_exec('dnsmasq','--no-daemon','--conf-file=/dev/null','--bind-interfaces',f'--interface={iface}','--listen-address=192.168.77.1','--dhcp-range=192.168.77.10,192.168.77.100,255.255.255.0,1h','--address=/#/192.168.77.1','--no-resolv','--dhcp-option=3,192.168.77.1','--dhcp-option=6,192.168.77.1',stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
+                    await asyncio.sleep(.5)
+                    if self.dns.returncode is not None:raise RuntimeError('DNS')
+                    self.server=create_portal(self.store,self.state);self.state['face']='setup'
+                except Exception:log.error('Hotspot indisponible (AP/DNS/port 80)');await self.stop();self.state['face']='error'
+            elif k==2:
+                self.state['face']='think'
+                if c['wifi_ssid']:
+                    args=['nmcli','--wait','30','device','wifi','connect',c['wifi_ssid'],'ifname',iface]
+                    if c['wifi_password']:args+=['password',c['wifi_password']]
+                    if not await command(*args):self.state['face']='error';return
+                if not c['keys']:self.state['face']='error';return
+                self.live=asyncio.create_task(Live(self.store,self.state).run())
+async def main():
+    parser=argparse.ArgumentParser();parser.add_argument('--data',default='/var/lib/manu');parser.add_argument('--demo',action='store_true');args=parser.parse_args();store=Store(args.data);app=App(store);loop=asyncio.get_running_loop()
+    if args.demo:
+        print('Portail de test : http://127.0.0.1:8080 ; code :',store.ap_password,flush=True);app.server=create_portal(store,app.state,'127.0.0.1',8080)
+    else:
+        threading.Thread(target=eyes,args=(app.state,store.config),daemon=True).start()
+        threading.Thread(target=buttons,args=(store.config['gpio'],lambda k:loop.call_soon_threadsafe(lambda:asyncio.create_task(app.action(k))),store.config.get('gpio_active_low',False)),daemon=True).start()
+        for sig,k in [(signal.SIGUSR1,1),(signal.SIGUSR2,2),(signal.SIGALRM,3)]:loop.add_signal_handler(sig,lambda k=k:asyncio.create_task(app.action(k)))
+        if not store.config['keys']:await app.action(1)
+        else:await app.action(2)
+    done=asyncio.Event()
+    for sig in (signal.SIGTERM,signal.SIGINT):loop.add_signal_handler(sig,done.set)
+    try:await done.wait()
+    finally:await app.stop()
+if __name__=='__main__':logging.basicConfig(level=logging.INFO);asyncio.run(main())
