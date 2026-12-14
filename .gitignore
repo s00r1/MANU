@@ -221,3 +221,9 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# MANU - données privées
+settings.json
+*.sqlite*
+hostapd.conf
+demo-data/
