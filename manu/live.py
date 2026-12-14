@@ -17,14 +17,15 @@ class Live:
         try:
             while True:
                 try:
-                    self.state['conversation_active']=False;profile=await local.wait()
+                    self.state['conversation_active']=False;self.state.pop('speaker_handoff',None);profile=await local.wait()
                 except asyncio.CancelledError:raise
                 except Exception:
                     self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible');await asyncio.sleep(10);continue
-                self.state['profile']=profile;self.state['conversation_active']=True;self.calls=Calls();network_attempts=0
+                self.state['profile']=profile;self.state['conversation_active']=True;self.calls=Calls();network_attempts=0;self.unknown_until=0.
                 while True:
                     key=self.pool.choose()
                     if not key:
+                        self.state.pop('pending_prompt',None)
                         self.state['face']='error';self.state['message']='Clés indisponibles';local.local_until=time.monotonic()+60;await local.say('Je suis hors connexion. Les réveils et minuteurs restent disponibles.');break
                     try:
                         result=await self.session(key,profile,local)
@@ -33,8 +34,9 @@ class Live:
                             handoff=self.state.pop('speaker_handoff',None)
                             if not handoff:break
                             profile=handoff['profile']
-                            if handoff['kind']=='unknown' and c.get('auto_enroll',True):
+                            if handoff['kind']=='unknown' and c.get('auto_enroll',True) and time.monotonic()>=self.unknown_until:
                                 profile=await enroll(local,handoff['sample'])
+                                if profile=='invité':self.unknown_until=time.monotonic()+120
                             self.state['profile']=profile;self.state['pending_prompt']=handoff['text']
                             self.calls=Calls();metrics.switches+=1;network_attempts=0
                             continue
@@ -47,6 +49,7 @@ class Live:
                         elif failure=='network' and network_attempts<2 and not self.state.get('alarm_active'):
                             network_attempts+=1;self.state['face']='think';self.state['message']='Reconnexion réseau';await asyncio.sleep(.5*network_attempts);continue
                         else:
+                            self.state.pop('pending_prompt',None)
                             self.state['face']='error';self.state['message']='Connexion à rétablir';log.warning('Échec session (%s)',type(e).__name__);local.local_until=time.monotonic()+60;await local.say('Connexion indisponible. Je peux toujours gérer les réveils localement.');break
                         self.state['face']='think';self.state['message']='Reconnexion';await asyncio.sleep(.25)
         finally:
@@ -67,7 +70,7 @@ class Live:
             if pending:
                 metrics.begin();await ws.send(json.dumps(text_turn(pending)))
                 self.state.pop('pending_prompt',None)
-            mic=await open_mic(c); recognizer=local.speech.recognizer()
+            recognizer=local.speech.recognizer();mic=await open_mic(c)
             player=None; user=[pending] if pending else []; bot=[]; last_activity=time.monotonic(); speaking=False; after_turn=None; audio_played=False; queued_music=None; waiting_since=time.monotonic() if pending else 0.; tool_busy=False
             async def persist():
                 u=' '.join(user);b=''.join(bot);user.clear();bot.clear()
@@ -105,6 +108,8 @@ class Live:
                         if guard:
                             d=route(c['profiles'],profile,result,c['speaker_threshold'],c.get('speaker_margin',.10),c['sleep_phrase'])
                             if d.kind=='sleep':return 'sleep'
+                            if d.kind=='unknown' and profile=='invité' and (not c.get('auto_enroll',True) or time.monotonic()<getattr(self,'unknown_until',0)):
+                                d=type(d)('send','invité',d.text)
                             if d.kind in ('switch','unknown'):
                                 self.state['speaker_handoff']={'kind':d.kind,'profile':d.profile,'text':d.text,'sample':result}
                                 return 'switch'
@@ -193,7 +198,7 @@ class Live:
                 for t in tasks:t.cancel()
                 await asyncio.gather(*tasks,return_exceptions=True)
                 await stop_player()
-                await persist()
                 if mic.returncode is None:
                     with contextlib.suppress(ProcessLookupError):mic.kill()
                 await mic.wait()
+                await persist()

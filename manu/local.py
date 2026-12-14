@@ -130,7 +130,7 @@ class Local:
         r=self.speech.recognizer();mic=None
         # Guided enrolment and manual K2 work without a wake-word.
         async def manual():
-            await self.music.stop();sample=await ask(self,'Je suis là, parle-moi !')
+            self.state.pop('pending_prompt',None);await self.music.stop();sample=await ask(self,'Je suis là, parle-moi !')
             if not sample:return None
             profile=identify(c['profiles'],voice_vector(sample),c['speaker_threshold'])
             if profile=='invité' and c.get('auto_enroll',True):profile=await enroll(self,sample)
@@ -169,7 +169,7 @@ class Local:
                             await self.say(response['message']);r.Reset()
                         continue
                 if wake:
-                    await self.music.stop()
+                    self.state.pop('pending_prompt',None);await self.music.stop()
                     self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'])
                     if self.local_profile=='invité' and c.get('auto_enroll',True) and not self.state.get('alarm_active'):
                         await terminate(mic);mic=None;self.local_profile=await enroll(self,result);r.Reset()

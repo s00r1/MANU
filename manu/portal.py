@@ -9,7 +9,7 @@ from .core import edit_keys, shared_pool
 from .personality import PRESETS, TRAITS, DEFAULT_PERSONALITY, validate_personality
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 E=lambda s:html.escape(str(s),quote=True)
-STYLE='''<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{background:#10141c;color:#e8eef6;font:16px system-ui;max-width:760px;margin:auto;padding:20px}h1{color:#a7eaff}section{background:#1b2330;border:1px solid #334052;padding:18px;border-radius:16px;margin:12px 0}label{display:block;margin:12px 0 4px}input,textarea,select{box-sizing:border-box;width:100%;padding:12px;background:#101722;color:white;border:1px solid #526075;border-radius:8px;font:inherit}button{background:#b3edff;border:0;border-radius:9px;padding:13px;font-weight:bold;margin:10px 0}small{color:#a9b5c5}pre{white-space:pre-wrap;overflow-wrap:anywhere}input[type=checkbox]{width:auto} input[type=range]{padding:0;accent-color:#b3edff} nav{display:flex;flex-wrap:wrap;gap:8px} a{color:#a7eaff} nav a{padding:7px;background:#1b2330;border-radius:6px} h2{scroll-margin-top:12px}</style>'''
+STYLE='''<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{background:#10141c;color:#e8eef6;font:16px system-ui;max-width:760px;margin:auto;padding:20px}h1{color:#a7eaff}section{background:#1b2330;border:1px solid #334052;padding:18px;border-radius:16px;margin:12px 0}label{display:block;margin:12px 0 4px}input,textarea,select{box-sizing:border-box;width:100%;padding:12px;background:#101722;color:white;border:1px solid #526075;border-radius:8px;font:inherit}button{background:#b3edff;border:0;border-radius:9px;padding:13px;font-weight:bold;margin:10px 0}small{color:#a9b5c5}pre{white-space:pre-wrap;overflow-wrap:anywhere}input[type=checkbox]{width:auto} input[type=range]{padding:0;accent-color:#b3edff} nav{display:flex;flex-wrap:wrap;gap:8px} a{color:#a7eaff} nav a{padding:7px;background:#1b2330;border-radius:6px} h2{scroll-margin-top:82px}nav{position:sticky;top:0;z-index:3;background:#10141c;padding:8px 0;overflow:auto;flex-wrap:nowrap}nav a{white-space:nowrap;flex-shrink:0}details{border:1px solid #334052;padding:12px;border-radius:12px;margin:12px 0}summary{cursor:pointer;font-weight:650;color:#b3edff}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #b3edff;outline-offset:2px} @media(max-width:480px){body{padding:12px}section{padding:13px}} @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}</style>'''
 def create_portal(store,state,host='192.168.77.1',port=80):
     token=secrets.token_urlsafe(24); alarms=Alarms(store,state); attempts={}; attempt_lock=threading.Lock()
     class Handler(BaseHTTPRequestHandler):
@@ -194,6 +194,8 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                     try:c[k]=max(low,min(high,int(data[k])))
                     except (KeyError,ValueError):pass
                 c['search']='search' in data
+                if not c.get('wake_phrase','').strip():c['wake_phrase']='wesh manu'
+                if not c.get('sleep_phrase','').strip():c['sleep_phrase']='ta gueule wesh'
                 for flag in ('guest_memory','full_duplex','gpio_active_low','open_hotspot','auto_enroll','speaker_guard'):c[flag]=flag in data
                 c['personality']=validate_personality({k:data.get('global_'+k) for k in (*PRESETS,*TRAITS)}) if any('global_'+k in data for k in (*PRESETS,*TRAITS)) else c.get('personality',{})
                 c['stations']={}
