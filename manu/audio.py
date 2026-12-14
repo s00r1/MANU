@@ -40,31 +40,7 @@ def physical_devices(cmd, sys_root='/sys/class/sound'):
     except (OSError,subprocess.SubprocessError):return {}
     found={}
     for line in p.stdout.splitlines():
-        m=re.match(r'^card\s+(\d+):\s+([\w-]+)\s+\[([^\]]+)\],\s+device\s+(\d+):\s+(.+)
-    return gain(data,c.get('mic_gain',100),c.get('noise_gate',0))
-
-def output_audio(data,c):return gain(data,c.get('volume',70))
-
-_lock=threading.Lock()
-def test_audio(kind,c):
-    if not _lock.acquire(blocking=False):return 'Un test audio est déjà en cours.'
-    try:
-        if kind=='speaker':
-            pcm=array('h',(round(8000*math.sin(2*math.pi*660*i/24000)*min(1,i/300,(24000-i)/300)) for i in range(24000)))
-            if sys.byteorder!='little':pcm.byteswap()
-            raw=output_audio(pcm.tobytes(),c)
-            subprocess.run(['aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000'],input=raw,check=True,timeout=7,capture_output=True)
-            return 'Signal sonore envoyé au haut-parleur. Vérifie que tu l’entends.'
-        if kind=='mic':
-            raw=subprocess.run(['arecord','-q','-D',c['mic'],'-t','raw','-f','S16_LE','-c','1','-r','16000','-d','3'],capture_output=True,check=True,timeout=8).stdout
-            if not raw:return 'Le micro ne renvoie aucune donnée.'
-            processed=normalize_audio(raw,c);before=level(raw);after=level(processed)
-            subprocess.run(['aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','16000'],input=output_audio(processed,c),check=True,timeout=8,capture_output=True)
-            return f'Micro : niveau crête {before} % (après réglage : {after} %). '+('Signal très faible. ' if after<5 else 'Saturation possible. ' if after>=98 else 'Signal détecté. ')+'Réécoute effectuée ; aucun enregistrement conservé.'
-        return 'Test inconnu.'
-    except (OSError,subprocess.SubprocessError,ValueError):return 'Échec audio : vérifie le périphérique ALSA, le branchement et les pilotes.'
-    finally:_lock.release()
-,line)
+        m=re.match(r'^card\s+(\d+):\s+([\w-]+)\s+\[([^\]]+)\],\s+device\s+(\d+):\s+(.+)$',line)
         if not m:continue
         idx,card,desc,dev,detail=m.groups()
         try:

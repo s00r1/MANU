@@ -30,7 +30,7 @@ class DeepTests(unittest.TestCase):
         self.assertEqual(classify(RuntimeError('RESOURCE_EXHAUSTED')),'quota');self.assertEqual(classify(RuntimeError('UNAUTHENTICATED')),'auth');self.assertEqual(classify(RuntimeError('INVALID_ARGUMENT')),'config');self.assertEqual(classify(ConnectionError()),'network')
     def test_diagnostics_no_secrets(self):
         with tempfile.TemporaryDirectory() as d:
-            s=Store(d);s.config['keys']=['secret-api'];s.config['wifi_password']='secret-wifi';p=KeyPool(s.config['keys']);p.choose();r=report(s,{'key_pool':p});self.assertNotIn('secret',json.dumps(r));self.assertEqual(r['version'],'0.4.0');self.assertTrue(r['clés'][0]['active'])
+            s=Store(d);s.config['keys']=['secret-api'];s.config['wifi_password']='secret-wifi';p=KeyPool(s.config['keys']);p.choose();r=report(s,{'key_pool':p});self.assertNotIn('secret',json.dumps(r));self.assertEqual(r['version'],__import__('manu').__version__);self.assertTrue(r['clés'][0]['active'])
     def test_portal_diagnostic_auth_and_lockout(self):
         with tempfile.TemporaryDirectory() as d:
             s=Store(d);server=create_portal(s,{},'127.0.0.1',0);url=f'http://127.0.0.1:{server.server_port}';client=urllib.request.build_opener(urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
