@@ -1,16 +1,16 @@
 import asyncio, json, base64, time, contextlib, urllib.parse, logging
-from .core import KeyPool
+from .core import KeyPool, shared_pool
 from .local import Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
 from .audio import normalize_audio, output_audio
 from .alarms import ALARM_TOOL
 from .face import FACE_TOOL, expression
 from .memory import MEMORY_TOOL
-from .reliability import Calls, classify
+from .reliability import Calls, classify, retry_delay
 log=logging.getLogger('manu')
 class Live:
     def __init__(self,store,state):self.store=store; self.state=state; self.pool=None
     async def run(self):
-        self.pool=self.state.get('key_pool') or KeyPool(self.store.config['keys']);self.state['key_pool']=self.pool; c=self.store.config; local=Local(self.store,self.state)
+        self.pool=shared_pool(self.state,self.store.config['keys']); c=self.store.config; local=Local(self.store,self.state)
         try:
             while True:
                 try:
@@ -30,7 +30,7 @@ class Live:
                     except asyncio.CancelledError:raise
                     except Exception as e:
                         failure=classify(e)
-                        if failure=='quota':self.pool.cool(key,300)
+                        if failure=='quota':self.pool.quota(key,retry_delay(e))
                         elif failure=='auth':self.pool.disable(key)
                         else:
                             self.state['face']='error';self.state['message']='Connexion à rétablir';log.warning('Échec session (%s)',type(e).__name__);local.local_until=time.monotonic()+60;await local.say('Connexion indisponible. Je peux toujours gérer les réveils localement.');break
@@ -46,6 +46,7 @@ class Live:
         async with websockets.connect(url,open_timeout=15,max_size=4*1024*1024) as ws:
             await ws.send(json.dumps({'setup':setup})); ack=json.loads(await asyncio.wait_for(ws.recv(),20))
             if 'setupComplete' not in ack:raise RuntimeError('Setup rejected '+str(ack.get('error',{})))
+            # Keep backoff until a complete turn succeeds, not merely a handshake.
             self.state['face']='muted' if self.state.get('muted') else 'listen'; self.state['message']='En ligne'
             pending=self.state.get('pending_prompt')
             if pending:
@@ -125,6 +126,7 @@ class Live:
                             if env:env.push(pcm)
                             player.stdin.write(pcm); await asyncio.wait_for(player.stdin.drain(),10)
                     if s.get('turnComplete') or s.get('interrupted'):
+                        if s.get('turnComplete') and self.pool:self.pool.healthy(key)
                         # Some Live turns deliver transcription without PCM. Use local voice only if no audio was received.
                         fallback=''.join(bot).strip() if s.get('turnComplete') and not audio_played and not after_turn else ''
                         persist()

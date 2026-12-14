@@ -1,7 +1,8 @@
 """Validated, ordered routines. No arbitrary code or shell commands."""
 import asyncio, json, base64, logging, urllib.parse, contextlib, time
 from .audio import gain
-from .core import KeyPool
+from .core import KeyPool, shared_pool
+from .reliability import classify, retry_delay
 log=logging.getLogger('manu')
 KINDS=('beep','say','joke','weather','news','ask','music','stop_music','wait')
 
@@ -46,8 +47,7 @@ class Runner:
         if kind in ('weather','news') and not c.get('search'):return False
         prompts={'weather':f'Donne la météo actuelle et les prévisions proches pour {text or c.get("weather_city") or "la ville configurée"}. Vérifie en ligne maintenant, cite la source et la date. Si le lieu manque ou si la recherche échoue, dis-le, ne devine pas.', 'news':f'Fais un bref bulletin des nouvelles actuelles {text}. Recherche en ligne maintenant et cite sources et dates. Si aucune recherche fiable, dis-le.', 'joke':f'Raconte une blague originale en français. {text}', 'ask':text,'say':f'Prononce uniquement le texte suivant, sans préambule ni ajout : {text}'}
         if kind=='weather' and not (text or c.get('weather_city')):await self.say('La ville météo n’est pas configurée.');return False
-        pool=self.state.get('key_pool')
-        if pool is None:pool=KeyPool(c['keys']);self.state['key_pool']=pool
+        pool=shared_pool(self.state,c['keys'])
         tried=set()
         while (key:=pool.choose()) and key not in tried:
             tried.add(key);pcm=bytearray()
@@ -83,8 +83,8 @@ class Runner:
             except asyncio.CancelledError:raise
             except Exception as e:
                 code=getattr(e,'code',None) or getattr(getattr(e,'response',None),'status_code',None); reason=str(e).lower()
-                if code in (429,1013) or 'resource_exhausted' in reason or 'quota' in reason:pool.cool(key,300)
-                elif code in (401,403) or 'api key not valid' in reason:pool.disable(key)
+                if classify(e)=='quota':pool.quota(key,retry_delay(e))
+                elif classify(e)=='auth':pool.disable(key)
                 else:log.warning('Annonce Live indisponible (%s)',type(e).__name__);return False
         return False
     async def step(self,owner,a,beep):

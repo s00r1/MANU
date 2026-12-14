@@ -2,9 +2,11 @@
 set -Eeuo pipefail
 cd "$(dirname "$0")"
 [[ $(id -u) == 0 ]] || { echo 'Lancer avec sudo bash install.sh'; exit 1; }
-[[ -f /etc/armbian-release && -f /boot/armbianEnv.txt ]] || { echo 'MANU cible Armbian minimal sur NanoPi NEO/NEO2.'; exit 1; }
+[[ -f /etc/armbian-release && -f /boot/armbianEnv.txt ]] || { echo 'MANU cible Armbian Debian 13 minimal sur NanoPi NEO H3.'; exit 1; }
 [[ -f manu/main.py && -f manu.service && -f manu/memory.py && -f manu/reliability.py ]] || { echo 'Sources MANU incomplètes.'; exit 1; }
-case "$(uname -m)" in armv7l|aarch64) ;; *) echo 'Attention : architecture non testée pour NanoPi.';; esac
+[[ $(uname -m) == armv7l ]] || { echo 'NanoPi NEO H3 32 bits (armv7l) requis.'; exit 1; }
+BOARD_MODEL=$(tr -d '\000' </proc/device-tree/model)
+[[ "$BOARD_MODEL" == *"NanoPi NEO"* && "$BOARD_MODEL" != *"NEO2"* && "$BOARD_MODEL" != *"NEO Air"* && "$BOARD_MODEL" != *"NEO Core"* && "$BOARD_MODEL" != *"NEO Plus"* && "$BOARD_MODEL" != *"NEO3"* && "$BOARD_MODEL" != *"NEO4"* ]] || { echo "Carte non ciblée : $BOARD_MODEL"; exit 1; }
 export DEBIAN_FRONTEND=noninteractive
 trap 'echo "Installation interrompue (ligne $LINENO). Relancer après correction." >&2' ERR
 apt-get update
@@ -40,17 +42,22 @@ for model in vosk-model-small-fr-0.22 vosk-model-spk-0.4; do
 done
 # Copy the new program only once dependencies and models have been installed.
 cp -r manu /opt/manu/
-# Activer l'overlay I2C0 sans effacer les autres overlays Armbian.
+# Activer I2C0 et le codec analogique H3 pour le jack du NanoHat.
+OLD_ENV_HASH=$(sha256sum /boot/armbianEnv.txt | cut -d' ' -f1)
 cp -an /boot/armbianEnv.txt /boot/armbianEnv.txt.manu-backup
 python3 - <<'PY'
 from pathlib import Path
 p=Path('/boot/armbianEnv.txt'); lines=p.read_text().splitlines(); found=False
+wanted=['i2c0']
+if any(Path('/boot/dtb').rglob('*-analog-codec.dtbo')):wanted.append('analog-codec')
+else:print('Codec analogique : overlay non trouvé, vérifier aplay -l après redémarrage.')
 for i,line in enumerate(lines):
     if line.startswith('overlays='):
         opts=line.split('=',1)[1].split()
-        if 'i2c0' not in opts: opts.append('i2c0')
+        for overlay in wanted:
+            if overlay not in opts:opts.append(overlay)
         lines[i]='overlays='+' '.join(opts); found=True; break
-if not found:lines.append('overlays=i2c0')
+if not found:lines.append('overlays='+' '.join(wanted))
 p.write_text('\n'.join(lines)+'\n')
 PY
 printf 'i2c-dev\n' >/etc/modules-load.d/manu-i2c.conf
@@ -78,8 +85,8 @@ systemctl enable manu.service
 # NTP quand disponible ; les réglages manuels sont préservés lors d’une mise à jour.
 if ! grep -q '"clock_mode": "manual"' /var/lib/manu/settings.json; then timedatectl set-ntp true || true; fi
 printf '\nInstallation MANU terminée. Connecter micro, haut-parleur et dongle compatible AP.\n'
-if [[ ! -e /dev/i2c-0 ]]; then
-  printf 'Redémarrage nécessaire pour activer I2C0. MANU démarrera seul.\n'
+if [[ ! -e /dev/i2c-0 || "$OLD_ENV_HASH" != "$(sha256sum /boot/armbianEnv.txt | cut -d' ' -f1)" ]]; then
+  printf 'Redémarrage nécessaire pour activer I2C0 et le codec audio. MANU démarrera seul.\n'
   if [[ ${MANU_NO_REBOOT:-0} != 1 ]]; then systemctl reboot; fi
 else
   systemctl restart manu.service

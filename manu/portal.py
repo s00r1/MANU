@@ -4,7 +4,8 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
 from .alarms import Alarms, local_timestamp
 from .scenarios import parse_lines
 from .face import EXPRESSIONS
-from .audio import devices, test_audio, VOICES
+from .audio import devices, audio_choices, test_audio, VOICES
+from .core import edit_keys, shared_pool
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 E=lambda s:html.escape(str(s),quote=True)
 STYLE='''<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{background:#10141c;color:#e8eef6;font:16px system-ui;max-width:760px;margin:auto;padding:20px}h1{color:#a7eaff}section{background:#1b2330;border:1px solid #334052;padding:18px;border-radius:16px;margin:12px 0}label{display:block;margin:12px 0 4px}input,textarea,select{box-sizing:border-box;width:100%;padding:12px;background:#101722;color:white;border:1px solid #526075;border-radius:8px;font:inherit}button{background:#b3edff;border:0;border-radius:9px;padding:13px;font-weight:bold;margin:10px 0}small{color:#a9b5c5}pre{white-space:pre-wrap;overflow-wrap:anywhere}input[type=checkbox]{width:auto} input[type=range]{padding:0;accent-color:#b3edff} nav{display:flex;flex-wrap:wrap;gap:8px} a{color:#a7eaff} nav a{padding:7px;background:#1b2330;border-radius:6px} h2{scroll-margin-top:12px}</style>'''
@@ -40,6 +41,10 @@ def create_portal(store,state,host='192.168.77.1',port=80):
             def choice(k,title,values,current):
                 values=list(dict.fromkeys([current]+values))
                 return f'<label for="{k}">{E(title)}</label><select id="{k}" name="{k}">'+''.join(f'<option value="{E(v)}" {"selected" if v==current else ""}>{E(v) if v else "Réglage général"}</option>' for v in values)+'</select>'
+            def audio_select(k,title,cmd):
+                options=audio_choices(cmd);current=c[k]
+                if current not in options:options[current]='Non détecté — '+current
+                return f'<label for="{k}">{E(title)}</label><select id="{k}" name="{k}">'+''.join(f'<option value="{E(v)}" {"selected" if v==current else ""}>{E(label)}</option>' for v,label in options.items())+'</select>'
             def slider(k,title,low,high):
                 val=c[k]
                 return f'<label for="{k}">{E(title)} : <output id="out_{k}">{val}</output> %</label><input id="{k}" name="{k}" type="range" min="{low}" max="{high}" value="{val}" oninput="document.getElementById(&quot;out_{k}&quot;).textContent=this.value">'
@@ -47,7 +52,9 @@ def create_portal(store,state,host='192.168.77.1',port=80):
             history='\n'.join(f'{r}: {s}' for r,s in store.history(selected,1000))
             b='<h1>◕ ◕ MANU</h1><p>Configuration locale • Français uniquement</p><p><a href="/diagnostics">Diagnostic matériel et connexion</a></p><nav><a href="#wifi">Wi-Fi</a><a href="#gemini">IA</a><a href="#voice">Voix</a><a href="#people">Personnes</a><a href="#music">Musique</a><a href="#audio">Audio</a><a href="#clock">Heure &amp; réveils</a><a href="#face">Visage</a></nav><form method="post" action="/save"><input type="hidden" name="csrf" value="'+token+'">'
             b+='<section id="wifi"><h2>Connexion Wi-Fi</h2>'+field('wifi_ssid','Nom du réseau')+field('wifi_password','Mot de passe (vide = conserver)','password','')+field('interface','Interface Wi-Fi')+'</section>'
-            b+='<section id="gemini"><h2>Gemini Live</h2>'+field('model','Identifiant du modèle')+f'<p>{len(c["keys"])} clé(s) enregistrée(s). Une clé par ligne ; laisser vide pour conserver les clés.</p>'+area('keys','Remplacer les clés (projets autorisés)')+'<label><input type="checkbox" name="remove_keys"> Supprimer toutes les clés</label>'+f'<label><input type="checkbox" name="search" {"checked" if c["search"] else ""}> Recherche Google (vérifier le tarif du projet)</label></section>'
+            pool=shared_pool(state,c['keys'])
+            key_rows=''.join(f'<label><input type="checkbox" name="remove_key_{k["index"]}"> Retirer clé n°{k["index"]} — '+('active' if k['active'] else 'disponible' if k['available'] else 'refusée' if k['retry_seconds'] is None else f'pause {k["retry_seconds"]} s')+'</label>' for k in pool.status())
+            b+='<section id="gemini"><h2>Gemini Live • clés API</h2>'+field('model','Identifiant du modèle')+'<p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Créer une clé Gemini dans AI Studio</a> (Internet requis ; à ouvrir avant K1).</p>'+f'<p>{len(c["keys"])} clé(s) enregistrée(s). Elles ne sont jamais affichées.</p>'+key_rows+area('keys','Nouvelles clés : une par ligne (32 maximum)')+'<label>Mode de gestion des clés</label><select name="keys_mode"><option value="append">Ajouter aux clés existantes</option><option value="replace">Remplacer la liste par les nouvelles clés</option></select><label><input type="checkbox" name="remove_keys"> Supprimer toutes les clés</label><small>Reconnexion automatique après quota sur une autre clé autorisée. Les quotas restent partagés au niveau du projet Google.</small>'+f'<label><input type="checkbox" name="search" {"checked" if c["search"] else ""}> Recherche Google (vérifier le tarif du projet)</label></section>'
             b+='<section id="voice"><h2>Personnalité</h2>'+field('name','Nom')+choice('voice','Voix Gemini',VOICES,c['voice'])+field('tone','Tonalité')+field('speed','Débit souhaité')+area('style','Langage et comportement',c['style'])+field('wake_phrase','Phrase de réveil')+field('sleep_phrase','Phrase de mise en veille')+field('idle_seconds','Veille automatique (secondes)','number')+'</section>'
             links=' '.join('<a style="color:#a7eaff" href="/?profile='+urllib.parse.quote(n,safe='')+'">'+E(n)+'</a>' for n in c['profiles'])
             b+='<section id="people"><h2>Personnes et mémoire</h2><p>Profils : '+links+'</p><input type="hidden" name="selected_profile" value="'+E(selected)+'"><h3>'+E(selected)+'</h3><label>Nouveau profil (facultatif)</label><input name="new_profile">'+area('profile_style','Langage du profil',p.get('style',''))+area('profile_tone','Ton personnalisé',p.get('tone',''))+choice('profile_voice','Voix spécifique',['']+VOICES,p.get('voice',''))+field('profile_speed','Débit spécifique',value=p.get('speed',''))+area('preferences','Préférences mémorisées',p.get('preferences',''))
@@ -67,7 +74,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 if a['result']:b+='<small>Dernière exécution n°'+str(a['id'])+' : '+E(a['result'])+'</small><br>'
             b+='<label><input type="checkbox" name="stop_alarm"> Arrêter la sonnerie en cours</label><label><input type="checkbox" name="snooze_alarm"> Reporter la sonnerie de 5 minutes</label><small>Commandes vocales : « Réveille-moi demain à 7 heures », « Minuteur de 10 minutes », « Encore 5 minutes », « Quelle heure est-il ? »</small></section>'
             b+='<section id="face"><h2>Visage et animations</h2><div style="background:#000;border-radius:12px;padding:12px;max-width:320px;margin:auto"><svg viewBox="0 0 128 64" style="width:100%;display:block" aria-label="Aperçu du visage de MANU"><g id="previeweyes" fill="#fff"><rect x="24" y="14" width="32" height="36" rx="9"/><rect x="72" y="14" width="32" height="36" rx="9"/></g></svg></div>'+choice('eye_style','Forme des yeux',['rounded','square','oval'],c['eye_style'])+slider('eye_brightness','Luminosité OLED',5,100)+slider('eye_speed','Vitesse des animations',40,200)+slider('eye_blink','Fréquence des clignements',25,200)+slider('eye_expressiveness','Expressivité',0,100)+'<label>Expression à tester</label><select id="preview_emotion">'+''.join(f'<option value="{v}">{label}</option>' for v,label in zip(EXPRESSIONS,['Normal','Heureux','Rire','Doux','Surpris','Triste','Énervé','Clin d’œil']))+'</select><button type="button" onclick="faceTest()">Tester sur l’OLED (5 s)</button><p id="face_result" role="status"></p><small>Les réglages du visage sont appliqués à la prévisualisation sans les sauvegarder.</small></section>'
-            b+='<section id="audio"><h2>Audio et matériel</h2><p>Choisis les périphériques détectés. Recharge la page après branchement USB.</p>'+choice('mic','Micro',devices('arecord'),c['mic'])+choice('speaker','Haut-parleur',devices('aplay'),c['speaker'])+slider('mic_gain','Gain numérique micro',0,200)+slider('noise_gate','Seuil anti-bruit (crête)',0,20)+slider('volume','Volume de la voix',0,100)+slider('music_volume','Volume musique',0,100)+"<p><button type='button' onclick='audioTest(\"speaker\")'>Tester le haut-parleur</button> <button type='button' onclick='audioTest(\"mic\")'>Tester le micro (3 s + réécoute)</button></p><p id='audio_result' role='status'></p><small>Les tests utilisent les réglages actuels, sans enregistrer ni envoyer le son. Pour le micro, parle dès que tu appuies.</small>"+field('oled_bus','Bus I2C','number')+field('oled_address','Adresse I2C en décimal','number')+field('oled_driver','Pilote OLED : ssd1306 ou sh1106')+field('speaker_threshold','Seuil reconnaissance vocale (0.50 à 0.95)',value=c.get('speaker_threshold',.72))+f'<label><input type="checkbox" name="full_duplex" {"checked" if c.get("full_duplex") else ""}> Conversation simultanée (micro avec annulation d’écho recommandé)</label><label><input type="checkbox" name="gpio_active_low" {"checked" if c.get("gpio_active_low") else ""}> Boutons actifs à niveau bas (redémarrage nécessaire)</label></section><button>Enregistrer</button></form><p>Appuie sur K2 pour lancer MANU. K3 coupe le micro.</p>'
+            b+='<section id="audio"><h2>Audio et matériel</h2><p>Choisis les périphériques détectés. Recharge la page après branchement USB.</p>'+audio_select('mic','Microphone à utiliser','arecord')+audio_select('speaker','Sortie son : jack NanoHat ou USB','aplay')+'<p><a href="/#audio">Actualiser les périphériques</a> (enregistre les modifications avant de recharger). Le jack apparaît quand le codec analogique H3 est actif ; USB nécessite un périphérique audio, pas seulement une prise d’alimentation.</p>'+slider('mic_gain','Gain numérique micro',0,200)+slider('noise_gate','Seuil anti-bruit (crête)',0,20)+slider('volume','Volume de la voix',0,100)+slider('music_volume','Volume musique',0,100)+"<p><button type='button' onclick='audioTest(\"speaker\")'>Tester le haut-parleur</button> <button type='button' onclick='audioTest(\"mic\")'>Tester le micro (3 s + réécoute)</button></p><p id='audio_result' role='status'></p><small>Les tests utilisent les réglages actuels, sans enregistrer ni envoyer le son. Pour le micro, parle dès que tu appuies.</small>"+field('oled_bus','Bus I2C','number')+field('oled_address','Adresse I2C en décimal','number')+field('oled_driver','Pilote OLED : ssd1306 ou sh1106')+field('speaker_threshold','Seuil reconnaissance vocale (0.50 à 0.95)',value=c.get('speaker_threshold',.72))+f'<label><input type="checkbox" name="full_duplex" {"checked" if c.get("full_duplex") else ""}> Conversation simultanée (micro avec annulation d’écho recommandé)</label><label><input type="checkbox" name="gpio_active_low" {"checked" if c.get("gpio_active_low") else ""}> Boutons actifs à niveau bas (redémarrage nécessaire)</label></section><button>Enregistrer</button></form><p>Appuie sur K2 pour lancer MANU. K3 coupe le micro.</p>'
             b+="""<script>async function audioTest(kind){const out=document.getElementById('audio_result');out.textContent='Test en cours…';const form=document.querySelector('form[action="/save"]');const data=new URLSearchParams();for(const k of ['csrf','mic','speaker','volume','mic_gain','noise_gate'])data.set(k,form.elements[k].value);data.set('kind',kind);try{const r=await fetch('/audio-test',{method:'POST',body:data});out.textContent=r.ok?await r.text():'Test refusé : vérifier le micro ou la connexion.'}catch(e){out.textContent='Test impossible.'}}</script>"""
             b+="""<script>
             const faceForm=document.querySelector('form[action="/save"]');const eyes=document.querySelectorAll('#previeweyes rect');let t0=performance.now();
@@ -112,7 +119,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 if data.get('kind')=='mic' and state.get('muted'):return self.reply('Micro coupé par K3.',403)
                 trial=dict(store.config)
                 for k,cmd in [('mic','arecord'),('speaker','aplay')]:
-                    if data.get(k) in devices(cmd)+[trial[k]]:trial[k]=data[k]
+                    if data.get(k) in [*audio_choices(cmd),trial[k]]:trial[k]=data[k]
                 for k,high in [('mic_gain',200),('noise_gate',20),('volume',100)]:
                     try:trial[k]=max(0,min(high,int(data[k])))
                     except (KeyError,ValueError):pass
@@ -124,8 +131,10 @@ def create_portal(store,state,host='192.168.77.1',port=80):
             c=store.config;notices=[]
             with store.lock:
                 old=data.get('selected_profile',c['active_profile']);old=old if old in c['profiles'] else 'invité';p=c['profiles'][old]
-                for key in ('name','voice','tone','speed','style','model','wifi_ssid','interface','mic','speaker','oled_driver','wake_phrase','sleep_phrase'):
+                for key in ('name','voice','tone','speed','style','model','wifi_ssid','interface','oled_driver','wake_phrase','sleep_phrase'):
                     if key in data:c[key]=data[key].strip()[:4000]
+                for k,cmd in [('mic','arecord'),('speaker','aplay')]:
+                    if data.get(k) in [*audio_choices(cmd),c[k]]:c[k]=data[k]
                 for key in ('oled_bus','oled_address','idle_seconds','volume'):
                     try:c[key]=int(data[key])
                     except (ValueError,KeyError):pass
@@ -161,8 +170,9 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 try:c['speaker_threshold']=max(.5,min(.95,float(data.get('speaker_threshold',.72))))
                 except ValueError:pass
                 if data.get('wifi_password'):c['wifi_password']=data['wifi_password']
-                if data.get('keys','').strip():c['keys']=list(dict.fromkeys(x.strip() for x in data['keys'].splitlines() if x.strip()))
-                if 'remove_keys' in data:c['keys']=[]
+                removed=[i for i in range(1,len(c['keys'])+1) if 'remove_key_'+str(i) in data]
+                c['keys']=edit_keys(c['keys'],data.get('keys',''),'clear' if 'remove_keys' in data else data.get('keys_mode','replace'),removed)
+                shared_pool(state,c['keys'])
                 c['search']='search' in data
                 for flag in ('guest_memory','full_duplex','gpio_active_low'):c[flag]=flag in data
                 c['stations']={}

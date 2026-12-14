@@ -31,7 +31,7 @@ class App:
                 self.state['muted']=not self.state.get('muted',False);
                 if not self.server:self.state['face']='muted' if self.state['muted'] else 'sleep'
                 return
-            await self.stop();await self.state['music'].stop();self.state.pop('key_pool',None);c=self.store.config;iface=c['interface']
+            await self.stop();await self.state['music'].stop();c=self.store.config;iface=c['interface']
             if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,15}',iface):self.state['face']='error';return
             if k==1:
                 self.state['face']='think';self.iface=iface
