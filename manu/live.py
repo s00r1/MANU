@@ -103,7 +103,9 @@ class Live:
                 while True:
                     if self.state.get('alarm_active'):return 'alarm'
                     if self.state.get('muted'):return 'muted'
-                    if waiting_since and not speaking and time.monotonic()-waiting_since>c.get('response_timeout',45):raise TimeoutError('Réponse Gemini absente')
+                    timeout=c.get('response_timeout',45)
+                    if waiting_since and not speaking and time.monotonic()-waiting_since>timeout:raise TimeoutError('Réponse Gemini absente')
+                    if speaking and time.monotonic()-last_activity>timeout:raise TimeoutError('Flux vocal interrompu')
                     if not speaking and not waiting_since and time.monotonic()-last_activity>c['idle_seconds']:return 'sleep'
                     chunk=await asyncio.wait_for(mic.stdout.readexactly(3200),5)
                     if self.state.get('alarm_active'):return 'alarm'
@@ -135,6 +137,7 @@ class Live:
                     msg=json.loads(await ws.recv()); s=msg.get('serverContent',{})
                     if msg.get('error'):raise RuntimeError(str(msg['error']))
                     if msg.get('goAway'):return 'reconnect'
+                    if s.get('modelTurn'):last_activity=time.monotonic()
                     if msg.get('toolCall'):
                         tool_busy=True;responses=[]
                         for call in msg['toolCall'].get('functionCalls',[]):

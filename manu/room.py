@@ -10,7 +10,9 @@ class Room:
     def join(self,name):
         if not self.enabled:return False
         new=name not in self.participants
-        if new:self.participants.append(name)
+        if new:
+            self.participants.append(name)
+            if len(self.participants)>64:self.participants.pop(0)
         # Even an uncertain guest in the presence of a known person invokes privacy mode.
         if len(self.participants)>1:self.group=True
         self.current=name
