@@ -1,0 +1,87 @@
+# MANU v0.2.0 — assistant vocal français sur NanoPi
+
+Prototype intégré, évolution de la v0.1.0. Une application Python, un fournisseur IA (Gemini Live), plusieurs clés facultatives et des composants locaux gratuits : Vosk pour les commandes et les empreintes vocales, SQLite pour les souvenirs, mpv pour la musique et luma.oled pour le visage. Aucun abonnement à un autre fournisseur nécessaire.
+
+## Matériel et prérequis
+
+- NanoPi NEO/NEO2 sous Debian ou Armbian récent, Python 3.9+, I2C, GPIO sysfs et NetworkManager. La compatibilité des wheels Vosk avec l'architecture ARM et le système doit être vérifiée par l'installateur. Les petits modèles français et speaker pèsent environ 54 Mo compressés ; la RAM en fonctionnement est supérieure et reste à mesurer, surtout sur 256/512 Mo.
+- NanoHat OLED 128×64 ; bus I2C, GPIO et polarité ajustables. Les valeurs par défaut sont des hypothèses basées sur le NEO : I2C 0, adresse 0x3c, SSD1306, GPIO 0/2/3. Le daemon OLED d'origine doit être arrêté pour éviter les conflits.
+- Dongle Wi-Fi compatible mode AP et nl80211, micro USB et haut-parleur ALSA, alimentation suffisante.
+- Clé Gemini API et accès au modèle `gemini-3.8-live` ou un modèle Live compatible. Vérifier dans Google AI Studio l'accès et les quotas effectifs ; aucun quota ou tarif n'est garanti par MANU. Google Search est optionnel et peut avoir des coûts.
+
+## Installation / mise à jour
+
+Utiliser de préférence une carte SD dédiée et une liaison Ethernet ou une console pour SSH. L'installation ajoute NetworkManager et des composants réseau ; K1 déconnecte le dongle. Ne pas installer sans précaution sur un serveur existant.
+
+```sh
+unzip MANU-v0.2.0.zip
+cd manu-v0.2.0
+sudo bash install.sh
+# arrêter le daemon OLED constructeur si actif ; vérifier les périphériques :
+i2cdetect -l
+arecord -l
+aplay -l
+ip link
+sudo systemctl restart manu
+sudo journalctl -u manu -f
+```
+
+L'installateur télécharge les modèles Vosk français et biométrique depuis leur site officiel et vérifie l'intégrité ZIP. Il préserve `/var/lib/manu` (configuration, clés, conversations, musique) lors des mises à jour. Il active le service au démarrage mais ne le lance pas immédiatement. Après configuration, le service tente de se connecter au Wi-Fi et attend le mot de réveil au démarrage.
+
+## Commandes et configuration
+
+- **K1** : réseau privé WPA2 `MANU-SETUP`, code affiché sur OLED. Connecter le téléphone, ouvrir le portail captif s'il est proposé. Sinon ouvrir `http://192.168.77.1`. Saisir le même code pour accéder aux réglages. Le portail HTTP ne dépend pas d'Internet, mais Android peut refuser l'ouverture automatique.
+- **K2** : ferme le hotspot, rejoint le Wi-Fi configuré, lance l'écoute locale. Configure les clés, modèle, réseau, voix, style, ton, débit, seuil de reconnaissance, temps de veille, volume et recherche Google depuis le portail. Les voix et intonations sont des choix et instructions au modèle ; la précision acoustique n'est pas garantie. Les changements OLED/GPIO prennent effet au redémarrage du service.
+- **K3** : désactive/réactive l'envoi audio et l'analyse locale. Ce n'est pas une coupure physique du micro. Après réactivation, dire la phrase de réveil. Pas d'arrêt électrique K3 dans cette version.
+- **Réveil** : « wesh wesh » (modifiable), ou « salut Manu ». Vosk doit détecter la phrase ; le vocabulaire français peut mal reconnaître « wesh ». Pour une identification fiable, prononcer une phrase plus longue contenant « salut Manu » (ex. « Salut Manu, comment vas-tu aujourd'hui ? »).
+- **Veille** : « ta gueule wesh » (modifiable), « Manu dors » ou délai d'inactivité (60 s par défaut). Le flux Gemini est fermé ; le traitement du réveil reste local. La phrase de réveil elle-même n'est pas envoyée à Gemini, parler après ouverture des yeux.
+- **Voix** : demi-duplex par défaut (évite que MANU se réécoute). Activer le mode simultané dans le portail pour tester le barge-in avec un micro/haut-parleur équipé d'une annulation d'écho. L'annulation d'écho logicielle n'est pas intégrée ; l'interruption audio n'est pas garantie instantanée.
+- **Visage** : regards, clignements, sommeil, écoute, réflexion, parole, musique et expressions simples estimées à partir des mots de la réponse. Le rendu ne prétend pas interpréter finement toutes les émotions.
+
+Si les boutons ne fonctionnent pas, utiliser ces commandes par Ethernet/console :
+
+```sh
+sudo systemctl kill --kill-whom=main -s SIGUSR1 manu # K1
+sudo systemctl kill --kill-whom=main -s SIGUSR2 manu # K2
+sudo systemctl kill --kill-whom=main -s SIGALRM manu # K3
+```
+
+## Personnes et mémoire
+
+1. Dans K1, créer un profil (nom ou pseudo), enregistrer, ouvrir ses réglages.
+2. Après consentement de la personne, cocher l'autorisation et « Enregistrer la voix au prochain K2 » ; enregistrer les réglages, puis K2.
+3. La personne prononce trois phrases différentes d'environ cinq secondes, avec une pause entre chacune. OLED affiche la progression. Les empreintes numériques sont sauvegardées localement, pas les enregistrements bruts.
+4. À chaque réveil, MANU compare les empreintes et sélectionne le profil si le score est suffisant et non ambigu. Sinon, mode invité. Pour changer de personne, mettre MANU en veille puis le réveiller. Pas de reconnaissance automatique fiable de plusieurs voix simultanées ; la biométrie n'est pas une authentification, un enregistrement ou une erreur peut tromper le système. Ne pas stocker de données sensibles sur la seule foi de la voix. Informer les personnes de l'envoi audio au cloud pendant les conversations.
+
+Les transcriptions sont stockées dans SQLite par profil. Les 30 derniers messages (limite 12 000 caractères) et les préférences sont rechargés dans chaque session, y compris au changement de clé. Les phrases explicites « je préfère », « j'aime », « retiens que », etc., sont mémorisées automatiquement. L'historique complet est exportable par profil depuis K1, mais il n'y a pas de recherche sémantique globale ni de résumé intelligent exhaustif. On peut effacer les conversations, modifier les préférences, retirer le consentement, effacer les empreintes ou supprimer le profil. Par défaut, les invités n'ont pas de mémoire persistante ; l'option d'enregistrement des invités crée un historique invité commun et ne doit être activée qu'avec leur accord.
+
+## Musique
+
+Déposer les fichiers audio dans `/var/lib/manu/music` (MP3, FLAC, OGG, WAV, M4A, OPUS), ou ajouter des URL directes de radios légitimes dans le portail (une par ligne, `Nom | https://...`). Par exemple :
+
+- « Lance la musique »
+- « Joue la radio Jazz » (si la radio Jazz est configurée)
+- « Joue [nom exact du fichier sans extension] »
+- « Arrête la musique »
+
+Le lecteur mpv prend le relais et la session IA se ferme pour économiser les quotas. Le réveil local arrête la musique et réouvre la discussion. La reconnaissance pendant une musique forte dépend du matériel. Pas de catalogue Spotify/Deezer/YouTube, ni de recherche de musique arbitraire en streaming dans cette version.
+
+## Clés et web
+
+Plusieurs clés Gemini peuvent être configurées pour les projets et usages autorisés. Déduplication, refroidissement 5 min sur quota, exclusion des clés refusées jusqu'au redémarrage du mode IA, reconnexion sur nouvelle clé et rechargement du contexte du profil. Une phrase en cours peut être interrompue ; aucun flux audio perdu n'est rejoué. Si toutes les clés sont indisponibles, MANU repasse en veille et l'utilisateur peut le réveiller plus tard. Les limites sont par projet, pas par clé ; respecter les conditions Google, ne pas multiplier les comptes pour contourner les limites. La recherche Web Google est activable dans le portail, selon les capacités du modèle et la tarification du projet.
+
+Les clés, empreintes et identifiants Wi-Fi sont stockés localement dans un répertoire root 0700, en clair et non chiffrés. Le portail est protégé par le code WPA2 et un cookie de session, accessible pendant K1 uniquement. Ne pas exposer le portail sur Internet. Ne jamais publier le répertoire de données sur GitHub.
+
+## Tests et état réel
+
+```sh
+python3 -m unittest -v test_manu
+python3 -m compileall -q manu
+bash -n install.sh
+python3 -m manu.main --demo --data ./demo-data
+# http://127.0.0.1:8080, code dans le terminal
+```
+
+Les tests incluent le changement de clé avec conservation du contexte (simulé), les commandes de réveil, le calcul de similarité de voix (vecteurs synthétiques), la mémoire et le portail HTTP local, et le routage des commandes musicales (lecteur simulé). Ils ne valident pas la latence, le fonctionnement réel des modèles Vosk, le matériel, le portail Android ou l'accès Gemini réel. L'installation des dépendances sur ARM n'a pas été exécutée dans le conteneur de développement. Une procédure de CI est fournie pour un dépôt GitHub ultérieur.
+
+Sources : https://alphacephei.com/vosk/models ; https://ai.google.dev/gemini-api/docs/live-api ; https://ai.google.dev/gemini-api/docs/live-api/tools ; https://github.com/friendlyarm/NanoHatOLED
