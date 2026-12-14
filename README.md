@@ -7,7 +7,7 @@
 NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 [![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
-![Version](https://img.shields.io/badge/version-0.5.0-20B2AA)
+![Version](https://img.shields.io/badge/version-0.6.0-20B2AA)
 ![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -16,7 +16,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 </div>
 
 > [!IMPORTANT]
-> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.5.0 est une version de développement : tests logiciels automatisés, validation matérielle encore à faire.
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.6.0 est une version de développement : tests logiciels automatisés, validation matérielle encore à faire.
 
 ## Ce que sait faire MANU
 
@@ -241,7 +241,7 @@ Réveil par défaut : **« Wesh Manu »**. Mise en veille : **« Ta gueule wesh 
 <details>
 <summary>Reconnaissance des interlocuteurs et mémoire</summary>
 
-Dans Personnes, crée un profil avec son prénom et ses réglages individuels, puis enregistre. Appuie sur K2 : MANU demande l'accord oral de la personne et lui pose trois questions ; elle répond en parlant quelques secondes à chaque fois. Pour un profil existant, utilise l'option d'enregistrement de la voix. Les voix inconnues peuvent également être inscrites automatiquement après accord. Le NanoHat affiche la progression. Les empreintes vocales numériques restent locales. À chaque réveil, MANU compare les empreintes ; une voix ambiguë est traitée comme invité. Pour changer de personne, mettre MANU en veille puis le réveiller. Ce mécanisme n'est pas une authentification sûre.
+Dans Personnes, crée un profil avec son prénom et ses réglages individuels, puis enregistre. Appuie sur K2 : MANU demande l'accord oral de la personne et lui pose trois questions ; elle répond en parlant quelques secondes à chaque fois. Pour un profil existant, utilise l'option d'enregistrement de la voix. Les voix inconnues peuvent également être inscrites automatiquement après accord. Le NanoHat affiche la progression. Les empreintes vocales numériques restent locales. À chaque réveil, MANU compare les empreintes ; une voix ambiguë est traitée comme invité. En mode protégé, MANU ouvre automatiquement une session distincte lorsqu'une nouvelle voix est détectée. Une phrase trop courte ou incertaine est traitée comme invité. Ce mécanisme n'est pas une authentification sûre.
 
 Les transcriptions, préférences et souvenirs sont sauvegardés dans SQLite et les réglages locaux. Les anciennes conversations peuvent être recherchées par sujet. Les invités n'ont pas de mémoire persistante par défaut. Les profils peuvent être modifiés, exportés ou supprimés. Les échanges vocaux actifs sont envoyés à Gemini : informer les personnes concernées.
 
@@ -309,7 +309,7 @@ sudo systemctl kill --kill-whom=main -s SIGALRM manu  # K3
 
 Les réglages, clés, mots de passe, profils et bases sont dans `/var/lib/manu`, protégés par les permissions locales mais pas chiffrés au repos. Le portail est accessible uniquement en mode K1. Le Wi-Fi est ouvert par défaut, avec un code d’administration affiché sur l’OLED. Attention : les échanges HTTP ne sont pas chiffrés sur un réseau ouvert ; active WPA2 dans K1 pour configurer des secrets hors d’un lieu de confiance. Ne pas exposer ce portail sur Internet. K3 arrête la discussion et réactive l’écoute locale du mot de réveil ; ce n’est pas une coupure électrique du micro.
 
-MANU fonctionne en demi-duplex par défaut ; l'annulation d'écho logicielle, la reconnaissance de changements de voix au milieu d'une discussion et la validation matérielle complète ne sont pas finalisées. Les tests simulent les périphériques et les erreurs API. Ils ne garantissent pas la latence réelle, les GPIO, l'activation du codec sur chaque noyau ou l'accès à Gemini. Les quotas et les tarifs dépendent du projet.
+MANU fonctionne en demi-duplex par défaut ; l'annulation d'écho logicielle, la validation matérielle complète ne sont pas finalisées. Les tests simulent les périphériques et les erreurs API. Ils ne garantissent pas la latence réelle, les GPIO, l'activation du codec sur chaque noyau ou l'accès à Gemini. Les quotas et les tarifs dépendent du projet.
 
 ## Développement
 
@@ -340,10 +340,16 @@ Le mode démo ouvre le portail sur http://127.0.0.1:8080 et affiche son code dan
 
 </div>
 
-## Nouveautés 0.5.0 : commandes et caractère
+## Nouveautés 0.6.0 : commandes et caractère
 
 - K1 : réseau ouvert par défaut, portail captif et code web renouvelé à chaque ouverture ; WPA2 facultatif. L'ouverture automatique dépend d'Android/iOS ; sinon ouvrir http://192.168.77.1. Ne pas saisir de secrets sur un réseau ouvert dans un lieu non fiable.
 - K2 : déclenche une discussion locale puis Gemini, sans mot de réveil, après le premier énoncé. Si une inscription est programmée, MANU pose ses questions d'abord.
 - K3 : arrête le son et annule la session active, puis revient à l'écoute locale. La latence physique reste à mesurer.
-- Les voix inconnues déclenchent une question sur le prénom et une demande de consentement. Trois réponses locales sont recueillies et comparées avant inscription. Un nom déjà utilisé n'est pas réattribué automatiquement. Refus, ambiguïté ou échec : mode invité. La reconnaissance a lieu au réveil ou à K2, pas lors d'un changement d'interlocuteur en pleine session ; elle n'est pas une authentification sûre.
+- Les voix inconnues déclenchent une question sur le prénom et une demande de consentement. Trois réponses locales sont recueillies et comparées avant inscription. Un nom déjà utilisé n'est pas réattribué automatiquement. Refus, ambiguïté ou échec : mode invité. En mode protégé, la reconnaissance a lieu au réveil, à K2 et avant chaque prise de parole ; elle n'est pas une authentification sûre.
 - Les profils créés dans K1 sont inscrits au prochain K2 avec consentement oral et trois questions. Les réglages de chacun héritent des paramètres généraux ou les remplacent : registre, intonation, hauteur souhaitée, rythme, caractère, tutoiement/vouvoiement, longueur, humour, sarcasme, chaleur, énergie, curiosité, initiative, empathie, formalité et esprit joueur. Le choix du timbre repose sur les voix Gemini ; les autres paramètres sont des consignes au modèle.
+
+## Nouveautés 0.6.0 : conversation multi-interlocuteurs
+
+Le mode **identification protégée** (par défaut) reconnaît localement chaque prise de parole avant de l’envoyer à Gemini sous forme de texte ; la réponse est toujours vocale. Une voix reconnue ouvre ou conserve la session de son profil, une voix différente ferme la session précédente, et une voix incertaine passe en invité. Les empreintes vocales ne sont jamais envoyées au modèle. Une nouvelle voix suffisamment longue peut déclencher l'inscription consentie. Cela ne constitue pas une authentification sûre ni une séparation fiable de voix qui se chevauchent. Les phrases très courtes peuvent être attribuées au profil invité. La reconnaissance locale ajoute une latence de fin de phrase et perd l'intonation originale du micro pour Gemini. On peut désactiver ce mode dans K1 pour retrouver l'audio direct ; dans ce cas le profil reste fixe pendant la session. Le mode protégé est demi-duplex : K3 reste le moyen immédiat d'interruption.
+
+Les diagnostics affichent désormais les temps entre l'envoi d'une demande et le premier audio reçu et le nombre de changements de voix. Les écritures de mémoire s'effectuent hors de la boucle audio ; les erreurs réseau bénéficient de deux nouvelles tentatives maximum, les sessions ne restent pas bloquées indéfiniment sans premier audio et les petits fragments audio invalides sont ignorés. La fréquence OLED est réglable entre 8 et 25 images/s afin d'adapter la charge au H3. Aucune mesure de performance physique n'est encore disponible.

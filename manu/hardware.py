@@ -32,7 +32,7 @@ def eyes(state,c):
                 frame=face.update(now,mode,emotion,level,settings.get('eye_expressiveness',80),settings.get('eye_speed',100),settings.get('eye_blink',100))
                 draw_face(d,frame,settings.get('eye_style','rounded'))
                 if mode=='alarm':d.text((4,0),'REVEIL !',fill=255)
-            device.display(im);state['oled_status']='Affichage OK';time.sleep(.04)
+            device.display(im);state['oled_status']='Affichage OK';time.sleep(1/max(8,min(25,c.get('oled_fps',20))))
         except Exception:state['oled_status']='Erreur affichage';log.warning('Erreur affichage OLED');time.sleep(2)
 
 def buttons(pins,callback,active_low=False):

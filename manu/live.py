@@ -6,11 +6,14 @@ from .alarms import ALARM_TOOL
 from .face import FACE_TOOL, expression
 from .memory import MEMORY_TOOL
 from .reliability import Calls, classify, retry_delay
+from .turns import route, Metrics, text_turn
+from .enrollment import enroll
 log=logging.getLogger('manu')
 class Live:
     def __init__(self,store,state):self.store=store; self.state=state; self.pool=None
     async def run(self):
         self.pool=shared_pool(self.state,self.store.config['keys']); c=self.store.config; local=Local(self.store,self.state)
+        metrics=self.state.setdefault('metrics',Metrics())
         try:
             while True:
                 try:
@@ -18,7 +21,7 @@ class Live:
                 except asyncio.CancelledError:raise
                 except Exception:
                     self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible');await asyncio.sleep(10);continue
-                self.state['profile']=profile;self.state['conversation_active']=True;self.calls=Calls()
+                self.state['profile']=profile;self.state['conversation_active']=True;self.calls=Calls();network_attempts=0
                 while True:
                     key=self.pool.choose()
                     if not key:
@@ -26,37 +29,52 @@ class Live:
                     try:
                         result=await self.session(key,profile,local)
                         if result in ('sleep','music','muted','alarm'):break
-                        await asyncio.sleep(.5)
+                        if result=='switch':
+                            handoff=self.state.pop('speaker_handoff',None)
+                            if not handoff:break
+                            profile=handoff['profile']
+                            if handoff['kind']=='unknown' and c.get('auto_enroll',True):
+                                profile=await enroll(local,handoff['sample'])
+                            self.state['profile']=profile;self.state['pending_prompt']=handoff['text']
+                            self.calls=Calls();metrics.switches+=1;network_attempts=0
+                            continue
+                        await asyncio.sleep(.15)
                     except asyncio.CancelledError:raise
                     except Exception as e:
                         failure=classify(e)
                         if failure=='quota':self.pool.quota(key,retry_delay(e))
                         elif failure=='auth':self.pool.disable(key)
+                        elif failure=='network' and network_attempts<2 and not self.state.get('alarm_active'):
+                            network_attempts+=1;self.state['face']='think';self.state['message']='Reconnexion réseau';await asyncio.sleep(.5*network_attempts);continue
                         else:
                             self.state['face']='error';self.state['message']='Connexion à rétablir';log.warning('Échec session (%s)',type(e).__name__);local.local_until=time.monotonic()+60;await local.say('Connexion indisponible. Je peux toujours gérer les réveils localement.');break
-                        self.state['face']='think';self.state['message']='Reconnexion';await asyncio.sleep(1)
+                        self.state['face']='think';self.state['message']='Reconnexion';await asyncio.sleep(.25)
         finally:
             self.state['conversation_active']=False;await local.music.stop()
     async def session(self,key,profile,local):
         import websockets
-        c=self.store.config; self.state['face']='think'
+        c=self.store.config; self.state['face']='think';guard=c.get('speaker_guard',True);metrics=self.state.setdefault('metrics',Metrics())
         url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?'+urllib.parse.urlencode({'key':key})
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':self.store.prompt(profile)}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
         setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEMORY_TOOL,MEDIA_TOOL]}]
         if c['search']:setup['tools'].append({'googleSearch':{}})
-        async with websockets.connect(url,open_timeout=15,max_size=4*1024*1024) as ws:
+        async with websockets.connect(url,open_timeout=12,close_timeout=1,max_size=4*1024*1024) as ws:
             await ws.send(json.dumps({'setup':setup})); ack=json.loads(await asyncio.wait_for(ws.recv(),20))
             if 'setupComplete' not in ack:raise RuntimeError('Setup rejected '+str(ack.get('error',{})))
             # Keep backoff until a complete turn succeeds, not merely a handshake.
             self.state['face']='muted' if self.state.get('muted') else 'listen'; self.state['message']='En ligne'
             pending=self.state.get('pending_prompt')
             if pending:
-                await ws.send(json.dumps({'clientContent':{'turns':[{'role':'user','parts':[{'text':pending}]}],'turnComplete':True}}))
+                metrics.begin();await ws.send(json.dumps(text_turn(pending)))
                 self.state.pop('pending_prompt',None)
             mic=await open_mic(c); recognizer=local.speech.recognizer()
-            player=None; user=[pending] if pending else []; bot=[]; last_activity=time.monotonic(); speaking=False; after_turn=None; audio_played=False; queued_music=None
-            def persist():
-                u=''.join(user); self.store.add(profile,'utilisateur',u); self.store.remember(profile,u);self.store.add(profile,'Manu',''.join(bot));user.clear();bot.clear()
+            player=None; user=[pending] if pending else []; bot=[]; last_activity=time.monotonic(); speaking=False; after_turn=None; audio_played=False; queued_music=None; waiting_since=time.monotonic() if pending else 0.; tool_busy=False
+            async def persist():
+                u=' '.join(user);b=''.join(bot);user.clear();bot.clear()
+                if not u and not b:return
+                def write():
+                    self.store.add(profile,'utilisateur',u);self.store.remember(profile,u);self.store.add(profile,'Manu',b)
+                await asyncio.to_thread(write)
             async def stop_player():
                 nonlocal player
                 if self.state.get('voice_envelope'):self.state['voice_envelope'].clear()
@@ -67,15 +85,16 @@ class Live:
                     if self.state.get('speech_player') is player:self.state.pop('speech_player',None)
                     player=None
             async def record():
-                nonlocal last_activity
+                nonlocal last_activity,waiting_since
                 while True:
                     if self.state.get('alarm_active'):return 'alarm'
                     if self.state.get('muted'):return 'muted'
-                    if not speaking and time.monotonic()-last_activity>c['idle_seconds']:return 'sleep'
+                    if waiting_since and not speaking and time.monotonic()-waiting_since>c.get('response_timeout',45):raise TimeoutError('Réponse Gemini absente')
+                    if not speaking and not waiting_since and time.monotonic()-last_activity>c['idle_seconds']:return 'sleep'
                     chunk=await asyncio.wait_for(mic.stdout.readexactly(3200),5)
                     if self.state.get('alarm_active'):return 'alarm'
                     if self.state.get('muted'):return 'muted'
-                    if speaking and not c.get('full_duplex'):
+                    if tool_busy or ((speaking or waiting_since) and (guard or not c.get('full_duplex'))):
                         recognizer.Reset();continue
                     chunk=normalize_audio(chunk,c)
                     result=await asyncio.to_thread(local.speech.feed,recognizer,chunk)
@@ -83,16 +102,25 @@ class Live:
                         text=result.get('text','')
                         if text:last_activity=time.monotonic()
                         if matches(text,c['sleep_phrase']):return 'sleep'
-                        # Media requests are handled by a single Gemini tool, not two competing recognizers.
-                    await ws.send(json.dumps({'realtimeInput':{'audio':{'data':base64.b64encode(chunk).decode(),'mimeType':'audio/pcm;rate=16000'}}}))
+                        if guard:
+                            d=route(c['profiles'],profile,result,c['speaker_threshold'],c.get('speaker_margin',.10),c['sleep_phrase'])
+                            if d.kind=='sleep':return 'sleep'
+                            if d.kind in ('switch','unknown'):
+                                self.state['speaker_handoff']={'kind':d.kind,'profile':d.profile,'text':d.text,'sample':result}
+                                return 'switch'
+                            if d.kind=='send':
+                                user.append(d.text);metrics.begin();waiting_since=time.monotonic();self.state['face']='think'
+                                await ws.send(json.dumps(text_turn(d.text)))
+                    if not guard:
+                        await ws.send(json.dumps({'realtimeInput':{'audio':{'data':base64.b64encode(chunk).decode(),'mimeType':'audio/pcm;rate=16000'}}}))
             async def receive():
-                nonlocal player,last_activity,speaking,after_turn,audio_played,queued_music
+                nonlocal player,last_activity,speaking,after_turn,audio_played,queued_music,waiting_since,tool_busy
                 while True:
                     msg=json.loads(await ws.recv()); s=msg.get('serverContent',{})
                     if msg.get('error'):raise RuntimeError(str(msg['error']))
                     if msg.get('goAway'):return 'reconnect'
                     if msg.get('toolCall'):
-                        responses=[]
+                        tool_busy=True;responses=[]
                         for call in msg['toolCall'].get('functionCalls',[]):
                             async def dispatch(name,args):
                                 nonlocal after_turn,queued_music
@@ -110,22 +138,26 @@ class Live:
                             response=await self.calls.run(call,dispatch)
                             responses.append({'id':call.get('id'),'name':call.get('name'),'response':response})
                         if responses:await ws.send(json.dumps({'toolResponse':{'functionResponses':responses}}))
-                    if s.get('inputTranscription',{}).get('text'):
+                        tool_busy=False
+                    if not guard and s.get('inputTranscription',{}).get('text'):
                         user.append(s['inputTranscription']['text']); last_activity=time.monotonic()
                     if s.get('outputTranscription',{}).get('text'):
                         text=s['outputTranscription']['text'];bot.append(text); last_activity=time.monotonic()
                         t=normalize(''.join(bot))
                         self.state['emotion']='happy' if any(w in t.split() for w in ('super','bravo','genial','excellent')) else 'soft' if any(w in t for w in ('desole','courage','triste')) else 'surprise' if any(w in t.split() for w in ('incroyable','waouh')) else 'normal'
                     if s.get('interrupted'):
-                        await stop_player(); speaking=False; self.state['face']='listen'
+                        waiting_since=0.;await stop_player(); speaking=False; self.state['face']='listen'
                     for part in s.get('modelTurn',{}).get('parts',[]):
                         data=part.get('inlineData',{})
                         if data.get('data') and data.get('mimeType','').startswith('audio/'):
+                            raw=base64.b64decode(data['data'])
+                            if len(raw)<4 or len(raw)%2:continue
+                            metrics.first_audio()
                             if not player or player.returncode is not None:
                                 player=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000','--buffer-time=100000','--period-time=20000',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
                             self.state['speech_player']=player
                             self.state['face']='talk'; speaking=True; audio_played=True; last_activity=time.monotonic()
-                            pcm=output_audio(base64.b64decode(data['data']),c)
+                            pcm=output_audio(raw,c)
                             env=self.state.get('voice_envelope')
                             if env:env.push(pcm)
                             player.stdin.write(pcm); await asyncio.wait_for(player.stdin.drain(),10)
@@ -133,7 +165,7 @@ class Live:
                         if s.get('turnComplete') and self.pool:self.pool.healthy(key)
                         # Some Live turns deliver transcription without PCM. Use local voice only if no audio was received.
                         fallback=''.join(bot).strip() if s.get('turnComplete') and not audio_played and not after_turn else ''
-                        persist()
+                        await persist()
                         if player and player.stdin and not player.stdin.is_closing():player.stdin.close()
                         if player:
                             try:await asyncio.wait_for(player.wait(),15)
@@ -150,7 +182,7 @@ class Live:
                             await local.say(result['message'])
                         elif s.get('interrupted'):queued_music=None
                         if after_turn:return after_turn
-                        speaking=False; self.state['face']='listen';self.state['emotion']='normal';last_activity=time.monotonic()
+                        waiting_since=0.;speaking=False; self.state['face']='listen';self.state['emotion']='normal';last_activity=time.monotonic()
             tasks=[asyncio.create_task(record()),asyncio.create_task(receive())]
             try:
                 done,pending=await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
@@ -161,7 +193,7 @@ class Live:
                 for t in tasks:t.cancel()
                 await asyncio.gather(*tasks,return_exceptions=True)
                 await stop_player()
-                persist()
+                await persist()
                 if mic.returncode is None:
                     with contextlib.suppress(ProcessLookupError):mic.kill()
                 await mic.wait()
