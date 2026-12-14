@@ -14,11 +14,11 @@ class Live:
         try:
             while True:
                 try:
-                    profile=await local.wait()
+                    self.state['conversation_active']=False;profile=await local.wait()
                 except asyncio.CancelledError:raise
                 except Exception:
                     self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible');await asyncio.sleep(10);continue
-                self.state['profile']=profile;self.calls=Calls()
+                self.state['profile']=profile;self.state['conversation_active']=True;self.calls=Calls()
                 while True:
                     key=self.pool.choose()
                     if not key:
@@ -35,7 +35,8 @@ class Live:
                         else:
                             self.state['face']='error';self.state['message']='Connexion à rétablir';log.warning('Échec session (%s)',type(e).__name__);local.local_until=time.monotonic()+60;await local.say('Connexion indisponible. Je peux toujours gérer les réveils localement.');break
                         self.state['face']='think';self.state['message']='Reconnexion';await asyncio.sleep(1)
-        finally:await local.music.stop()
+        finally:
+            self.state['conversation_active']=False;await local.music.stop()
     async def session(self,key,profile,local):
         import websockets
         c=self.store.config; self.state['face']='think'
@@ -62,7 +63,9 @@ class Live:
                 if player:
                     if player.returncode is None:
                         with contextlib.suppress(ProcessLookupError):player.kill()
-                    await player.wait(); player=None
+                    await player.wait()
+                    if self.state.get('speech_player') is player:self.state.pop('speech_player',None)
+                    player=None
             async def record():
                 nonlocal last_activity
                 while True:
@@ -79,7 +82,7 @@ class Live:
                     if result:
                         text=result.get('text','')
                         if text:last_activity=time.monotonic()
-                        if matches(text,c['sleep_phrase']) or matches(text,'manu dors'):return 'sleep'
+                        if matches(text,c['sleep_phrase']):return 'sleep'
                         # Media requests are handled by a single Gemini tool, not two competing recognizers.
                     await ws.send(json.dumps({'realtimeInput':{'audio':{'data':base64.b64encode(chunk).decode(),'mimeType':'audio/pcm;rate=16000'}}}))
             async def receive():
@@ -120,6 +123,7 @@ class Live:
                         if data.get('data') and data.get('mimeType','').startswith('audio/'):
                             if not player or player.returncode is not None:
                                 player=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000','--buffer-time=100000','--period-time=20000',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+                            self.state['speech_player']=player
                             self.state['face']='talk'; speaking=True; audio_played=True; last_activity=time.monotonic()
                             pcm=output_audio(base64.b64decode(data['data']),c)
                             env=self.state.get('voice_envelope')
@@ -134,6 +138,7 @@ class Live:
                         if player:
                             try:await asyncio.wait_for(player.wait(),15)
                             except asyncio.TimeoutError:await stop_player()
+                            if self.state.get('speech_player') is player:self.state.pop('speech_player',None)
                             player=None
                         if self.state.get('voice_envelope'):self.state['voice_envelope'].clear()
                         if fallback:
@@ -155,8 +160,8 @@ class Live:
             finally:
                 for t in tasks:t.cancel()
                 await asyncio.gather(*tasks,return_exceptions=True)
-                persist()
                 await stop_player()
+                persist()
                 if mic.returncode is None:
                     with contextlib.suppress(ProcessLookupError):mic.kill()
                 await mic.wait()

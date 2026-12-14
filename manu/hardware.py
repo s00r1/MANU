@@ -21,7 +21,7 @@ def eyes(state,c):
             contrast=max(0,min(255,round(settings.get('eye_brightness',100)*2.55)))
             if brightness!=contrast:device.contrast(contrast);brightness=contrast
             if mode=='setup':
-                d.text((0,0),'MANU / CONFIG',fill=255); d.text((0,16),'WiFi: MANU-SETUP',fill=255); d.text((0,30),'Code: '+state.get('password',''),fill=255); d.text((0,46),'192.168.77.1',fill=255)
+                d.text((0,0),'MANU / CONFIG',fill=255); d.text((0,16),'MANU-SETUP '+('OPEN' if state.get('open_hotspot',True) else 'WPA'),fill=255); d.text((0,30),'Code web: '+state.get('password',''),fill=255); d.text((0,46),'192.168.77.1',fill=255)
             elif mode=='enroll':
                 d.text((0,0),'MANU / VOIX',fill=255);d.text((0,18),'Parle 3 fois, 5 sec',fill=255);d.text((0,38),state.get('message','Enregistrement')[:21],fill=255)
             else:

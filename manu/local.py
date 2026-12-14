@@ -112,9 +112,12 @@ class Local:
             if env:env.clear();env.push(pcm,rate)
             q=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r',str(rate),stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
             try:
+                self.state['speech_player']=q
                 await asyncio.wait_for(q.communicate(pcm),45)
                 return q.returncode==0
-            finally:await terminate(q)
+            finally:
+                await terminate(q)
+                if self.state.get('speech_player') is q:self.state.pop('speech_player',None)
         except asyncio.CancelledError:raise
         except Exception:log.warning('Synthèse vocale locale indisponible');return False
         finally:
@@ -123,9 +126,25 @@ class Local:
         c=self.store.config
         if self.speech is None:
             self.speech=await asyncio.to_thread(Speech,self.store.path/'models');self.state['speech_engine']=self.speech
-        r=self.speech.recognizer();mic=await open_mic(c);samples=[]
+        from .enrollment import enroll, voice_vector, ask
+        r=self.speech.recognizer();mic=None
+        # Guided enrolment and manual K2 work without a wake-word.
+        async def manual():
+            await self.music.stop();sample=await ask(self,'Je suis là, parle-moi !')
+            if not sample:return 'invité'
+            profile=identify(c['profiles'],voice_vector(sample),c['speaker_threshold'])
+            if profile=='invité' and c.get('auto_enroll',True):profile=await enroll(self,sample)
+            request=sample.get('text','').strip()
+            if request:self.state['pending_prompt']=request
+            return profile
         try:
             while True:
+                if c.get('enroll_profile'):
+                    await terminate(mic);mic=None;self.state['manual_wake']=False
+                    await enroll(self,target=c['enroll_profile']);r.Reset();continue
+                if self.state.pop('manual_wake',False):
+                    await terminate(mic);mic=None;return await manual()
+                if mic is None:mic=await open_mic(c)
                 if not self.state.get('scenario_active'):self.state['face']='muted' if self.state.get('muted') else 'enroll' if c.get('enroll_profile') else 'music' if self.music.playing else 'listen' if time.monotonic()<self.local_until else 'sleep'
                 if self.state.get('alarm_active') and self.music.playing and not self.state.get('scenario_active'):await self.music.stop()
                 if self.state.get('muted'):
@@ -137,14 +156,7 @@ class Local:
                 result=await asyncio.to_thread(self.speech.feed,r,normalize_audio(chunk,c))
                 if not result:continue
                 text=result.get('text',''); vector=result.get('spk'); n=c.get('enroll_profile')
-                if n:
-                    if n not in c['profiles'] or not c['profiles'][n].get('voice_consent'):c['enroll_profile']='';self.store.save();samples.clear();continue
-                    if vector and result.get('spk_frames',0)>=80:
-                        samples.append(vector); self.state['message']=f'Voix {len(samples)}/3'
-                        if len(samples)>=3:
-                            c['profiles'][n]['voiceprints']=samples[:];c['enroll_profile']='';self.store.save();samples.clear();self.state['message']='Voix enregistrée'
-                    continue
-                wake=matches(text,c['wake_phrase']) or matches(text,'salut manu')
+                wake=matches(text,c['wake_phrase'])
                 if self.state.get('alarm_active') and re.search(r'\b(?:arrete|stop|coupe|eteins|encore|reporte|repete|rappelle)\b',normalize(text)):
                     response=self.alarms.voice(text,self.local_profile)
                     if response:
@@ -152,18 +164,20 @@ class Local:
                             while self.state.get('alarm_audio'):await asyncio.sleep(.1)
                             await self.say(response['message']);r.Reset()
                         continue
-                if wake or (normalize(text).startswith('manu ') and time.monotonic()>=self.local_until):
+                if wake:
                     await self.music.stop()
-                    self.local_profile=identify(c['profiles'],vector if result.get('spk_frames',0)>=80 else None,c['speaker_threshold'])
-                if wake or time.monotonic()<self.local_until or normalize(text).startswith('manu '):
+                    self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'])
+                    if self.local_profile=='invité' and c.get('auto_enroll',True) and not self.state.get('alarm_active'):
+                        await terminate(mic);mic=None;self.local_profile=await enroll(self,result);r.Reset()
+                if wake or time.monotonic()<self.local_until:
                     response=self.alarms.voice(text,self.local_profile)
                     if response:
                         await self.music.stop();await self.say(response['message']);r.Reset();self.local_until=time.monotonic()+60;continue
-                    if matches(text,c['sleep_phrase']) or matches(text,'manu dors'):self.local_until=0;continue
+                    if matches(text,c['sleep_phrase']):self.local_until=0;continue
                     for phrase,emotion in [('clin d oeil','wink'),('souris','happy'),('fais les gros yeux','angry'),('fais une tete triste','sad'),('sois surpris','surprise')]:
                         if matches(text,phrase):expression(self.state,emotion);break
                     else:
-                        if wake or normalize(text).startswith('manu ') or (time.monotonic()<self.local_until and self.alarms.is_complex(text)):
+                        if wake or (time.monotonic()<self.local_until and self.alarms.is_complex(text)):
                             request=wake_request(text,c['wake_phrase'])
                             if request:self.state['pending_prompt']=request
                             else:self.state.pop('pending_prompt',None)

@@ -7,7 +7,7 @@
 NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 [![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
-![Version](https://img.shields.io/badge/version-0.4.1-20B2AA)
+![Version](https://img.shields.io/badge/version-0.5.0-20B2AA)
 ![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -16,7 +16,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 </div>
 
 > [!IMPORTANT]
-> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.4.1 est une version de développement : tests logiciels automatisés, validation matérielle encore à faire.
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.5.0 est une version de développement : tests logiciels automatisés, validation matérielle encore à faire.
 
 ## Ce que sait faire MANU
 
@@ -182,13 +182,13 @@ flowchart TD
 
 | Bouton | Effet |
 | --- | --- |
-| **K1** | Ferme le mode conversation, bascule le dongle en point d'accès privé MANU-SETUP |
-| **K2** | Ferme le portail, rejoint le Wi-Fi configuré, lance l'assistant |
-| **K3** | Coupe/rétablit le traitement du micro ; arrête une sonnerie en cours |
+| **K1** | Ferme la conversation et ouvre le réseau MANU-SETUP, sans mot de passe Wi-Fi par défaut |
+| **K2** | Ferme le portail, rejoint le Wi-Fi configuré et lance une conversation sans mot de réveil |
+| **K3** | Interrompt immédiatement la lecture et ferme la conversation, puis revient en veille |
 
 Au premier démarrage sans clé, MANU ouvre automatiquement le mode K1. L'écran OLED affiche le nom du réseau, son mot de passe temporaire et son adresse.
 
-1. Sur ton téléphone, rejoins **MANU-SETUP** avec le mot de passe OLED.
+1. Sur ton téléphone, rejoins **MANU-SETUP** sans mot de passe Wi-Fi (par défaut).
 2. Ouvre le portail captif proposé. S'il ne s'affiche pas, reste connecté malgré l'absence d'Internet, puis ouvre [http://192.168.77.1](http://192.168.77.1).
 3. Saisis le code affiché à l'écran pour ouvrir la configuration.
 4. Renseigne ton Wi-Fi domestique, ta ou tes clés et les paramètres voulus.
@@ -225,7 +225,7 @@ Le volume logiciel n'est pas le volume matériel. Si le jack reste silencieux, o
 
 ## 04 / Parler avec MANU
 
-Réveil par défaut : **« Wesh wesh »** ou **« Salut Manu »**. Mise en veille : **« Ta gueule wesh »** ou **« Manu dors »**. Les phrases sont personnalisables ; un mot très argotique peut être mal reconnu par Vosk, choisir une formule claire en cas de difficulté.
+Réveil par défaut : **« Wesh Manu »**. Mise en veille : **« Ta gueule wesh »**. Les deux phrases sont modifiables depuis K1 ; les anciens réglages sont conservés. Les phrases sont personnalisables ; un mot très argotique peut être mal reconnu par Vosk, choisir une formule claire en cas de difficulté.
 
 | Commande | Fonction |
 | --- | --- |
@@ -307,7 +307,7 @@ sudo systemctl kill --kill-whom=main -s SIGALRM manu  # K3
 
 ## 07 / Confidentialité et état du projet
 
-Les réglages, clés, mots de passe, profils et bases sont dans `/var/lib/manu`, protégés par les permissions locales mais pas chiffrés au repos. Le portail HTTP privé protégé par WPA2 est disponible uniquement en mode configuration. Ne pas exposer ce portail sur Internet. K3 est une coupure logicielle, pas un interrupteur électrique.
+Les réglages, clés, mots de passe, profils et bases sont dans `/var/lib/manu`, protégés par les permissions locales mais pas chiffrés au repos. Le portail est accessible uniquement en mode K1. Le Wi-Fi est ouvert par défaut, avec un code d’administration affiché sur l’OLED. Attention : les échanges HTTP ne sont pas chiffrés sur un réseau ouvert ; active WPA2 dans K1 pour configurer des secrets hors d’un lieu de confiance. Ne pas exposer ce portail sur Internet. K3 arrête la discussion et réactive l’écoute locale du mot de réveil ; ce n’est pas une coupure électrique du micro.
 
 MANU fonctionne en demi-duplex par défaut ; l'annulation d'écho logicielle, la reconnaissance de changements de voix au milieu d'une discussion et la validation matérielle complète ne sont pas finalisées. Les tests simulent les périphériques et les erreurs API. Ils ne garantissent pas la latence réelle, les GPIO, l'activation du codec sur chaque noyau ou l'accès à Gemini. Les quotas et les tarifs dépendent du projet.
 
@@ -339,3 +339,11 @@ Le mode démo ouvre le portail sur http://127.0.0.1:8080 et affiche son code dan
 **MANU · Un petit robot, beaucoup de personnalité.**
 
 </div>
+
+## Nouveautés 0.5.0 : commandes et caractère
+
+- K1 : réseau ouvert par défaut, portail captif et code web renouvelé à chaque ouverture ; WPA2 facultatif. L'ouverture automatique dépend d'Android/iOS ; sinon ouvrir http://192.168.77.1. Ne pas saisir de secrets sur un réseau ouvert dans un lieu non fiable.
+- K2 : déclenche une discussion locale puis Gemini, sans mot de réveil, après le premier énoncé. Si une inscription est programmée, MANU pose ses questions d'abord.
+- K3 : arrête le son et annule la session active, puis revient à l'écoute locale. La latence physique reste à mesurer.
+- Les voix inconnues déclenchent une question sur le prénom et une demande de consentement. Trois réponses locales sont recueillies et comparées avant inscription. Un nom déjà utilisé n'est pas réattribué automatiquement. Refus, ambiguïté ou échec : mode invité. La reconnaissance a lieu au réveil ou à K2, pas lors d'un changement d'interlocuteur en pleine session ; elle n'est pas une authentification sûre.
+- Les profils créés dans K1 sont inscrits au prochain K2 avec consentement oral et trois questions. Les réglages de chacun héritent des paramètres généraux ou les remplacent : registre, intonation, hauteur souhaitée, rythme, caractère, tutoiement/vouvoiement, longueur, humour, sarcasme, chaleur, énergie, curiosité, initiative, empathie, formalité et esprit joueur. Le choix du timbre repose sur les voix Gemini ; les autres paramètres sont des consignes au modèle.

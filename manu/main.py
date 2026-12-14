@@ -1,4 +1,4 @@
-import asyncio, os, logging, threading, signal, subprocess, contextlib, argparse, re
+import asyncio, os, logging, threading, signal, subprocess, contextlib, argparse, re, secrets
 from .core import Store
 from .live import Live
 from .hardware import eyes,buttons
@@ -24,21 +24,38 @@ class App:
         if self.iface:
             await command('ip','addr','del','192.168.77.1/24','dev',self.iface)
             await command('nmcli','device','set',self.iface,'managed','yes');self.iface=None
-    async def action(self,k):
+    async def action(self,k,manual=True):
         async with self.lock:
             if k==3:
-                if self.state.get('alarm_active'):self.alarms.stop();return
-                self.state['muted']=not self.state.get('muted',False);
-                if not self.server:self.state['face']='muted' if self.state['muted'] else 'sleep'
+                self.state['manual_wake']=False;self.state.pop('pending_prompt',None)
+                if self.state.get('alarm_active'):self.alarms.stop()
+                # Kill the active PCM player before waiting for session cleanup.
+                player=self.state.get('speech_player')
+                if player and player.returncode is None:
+                    with contextlib.suppress(ProcessLookupError):player.kill()
+                self.state['voice_envelope'].clear()
+                if self.server:return
+                if self.live:
+                    self.live.cancel();await asyncio.gather(self.live,return_exceptions=True);self.live=None
+                await self.state['music'].stop()
+                self.state['muted']=False;self.state['conversation_active']=False;self.state['face']='sleep'
+                self.live=asyncio.create_task(Live(self.store,self.state).run())
+                return
+            if k==2 and self.live and not self.live.done() and not self.server:
+                if manual and not self.state.get('conversation_active') and not self.state.get('onboarding'):self.state['manual_wake']=True
                 return
             await self.stop();await self.state['music'].stop();c=self.store.config;iface=c['interface']
             if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,15}',iface):self.state['face']='error';return
             if k==1:
-                self.state['face']='think';self.iface=iface
+                self.state['face']='think';self.iface=iface;self.state['manual_wake']=False
+                self.store.ap_password=secrets.token_hex(5);self.state['password']=self.store.ap_password;self.state['open_hotspot']=c.get('open_hotspot',True)
                 # The dedicated interface is taken offline only during setup.
                 await command('nmcli','device','disconnect',iface);await command('nmcli','device','set',iface,'managed','no')
                 await command('ip','link','set',iface,'up');await command('ip','addr','add','192.168.77.1/24','dev',iface)
-                conf=self.store.path/'hostapd.conf';conf.write_text(f'interface={iface}\ndriver=nl80211\nssid=MANU-SETUP\nhw_mode=g\nchannel=6\nwpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase={self.store.ap_password}\n');os.chmod(conf,0o600)
+                conf=self.store.path/'hostapd.conf'
+                ap_config=f'interface={iface}\ndriver=nl80211\nssid=MANU-SETUP\nhw_mode=g\nchannel=6\nap_isolate=1\n'
+                if not c.get('open_hotspot',True):ap_config+=f'wpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase={self.store.ap_password}\n'
+                conf.write_text(ap_config);os.chmod(conf,0o600)
                 try:
                     self.ap=await asyncio.create_subprocess_exec('hostapd',str(conf),stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
                     await asyncio.sleep(2)
@@ -55,6 +72,7 @@ class App:
                     if c['wifi_password']:args+=['password',c['wifi_password']]
                     if not await command(*args):
                         self.state['message']='Wi-Fi indisponible : K1 pour corriger';log.warning('Wi-Fi indisponible : mode local actif')
+                self.state['manual_wake']=manual;self.state['muted']=False
                 self.live=asyncio.create_task(Live(self.store,self.state).run())
 async def main():
     parser=argparse.ArgumentParser();parser.add_argument('--data',default='/var/lib/manu');parser.add_argument('--demo',action='store_true');args=parser.parse_args();store=Store(args.data);app=App(store);loop=asyncio.get_running_loop()
@@ -65,7 +83,7 @@ async def main():
         threading.Thread(target=buttons,args=(store.config['gpio'],lambda k:loop.call_soon_threadsafe(lambda:asyncio.create_task(app.action(k))),store.config.get('gpio_active_low',False)),daemon=True).start()
         for sig,k in [(signal.SIGUSR1,1),(signal.SIGUSR2,2),(signal.SIGALRM,3)]:loop.add_signal_handler(sig,lambda k=k:asyncio.create_task(app.action(k)))
         if not store.config['keys'] or not store.config.get('wifi_ssid'):await app.action(1)
-        else:await app.action(2)
+        else:await app.action(2,manual=False)
     alarm_task=None if args.demo else asyncio.create_task(app.alarms.run(app.runner))
     done=asyncio.Event()
     for sig in (signal.SIGTERM,signal.SIGINT):loop.add_signal_handler(sig,done.set)
