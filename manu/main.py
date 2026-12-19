@@ -66,14 +66,26 @@ class App:
     async def action(self,k,manual=True):
         async with self.lock:
             if k==3:
+                state=self.state
+                player=state.get('speech_player')
+                busy=(state.get('face') not in ('idle','sleep','muted') or
+                      any(state.get(key) for key in ('manual_wake','manual_active',
+                          'conversation_active','onboarding','alarm_active','scenario_active')) or
+                      state['music'].playing or (player is not None and player.returncode is None))
+                if not self.server and not busy and not state.get('muted'):
+                    state['manual_wake']=True
+                    if not self.live or self.live.done():
+                        self.live=asyncio.create_task(Live(self.store,state).run())
+                    log.info('K3 : ouverture de conversation')
+                    return
                 self.state['manual_wake']=False;self.state.pop('pending_prompt',None);self.state.pop('speaker_handoff',None);self.state.pop('room',None)
                 if self.state.get('alarm_active'):self.alarms.stop()
                 # Kill the active PCM player before waiting for session cleanup.
-                player=self.state.get('speech_player')
                 if player and player.returncode is None:
                     with contextlib.suppress(ProcessLookupError):player.kill()
                 self.state['voice_envelope'].clear()
                 if self.server:return
+                log.info('K3 : retour en veille')
                 if self.live:
                     self.live.cancel();await asyncio.gather(self.live,return_exceptions=True);self.live=None
                 await self.state['music'].stop()

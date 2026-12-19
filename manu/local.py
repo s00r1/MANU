@@ -166,7 +166,13 @@ class Local:
                     if was_manual:return profile
                     continue
                 if self.state.pop('manual_wake',False):
-                    await terminate(mic);mic=None;profile=await manual()
+                    self.state['manual_active']=True
+                    try:
+                        await terminate(mic)
+                        mic=None
+                        profile=await manual()
+                    finally:
+                        self.state['manual_active']=False
                     if profile is not None:return profile
                     r.Reset();continue
                 if mic is None:mic=await open_mic(c)

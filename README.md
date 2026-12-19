@@ -186,7 +186,7 @@ flowchart TD
 | --- | --- |
 | **K1** | Ferme la conversation et ouvre le réseau MANU-SETUP, sans mot de passe Wi-Fi par défaut |
 | **K2** | Ferme le portail, rejoint le Wi-Fi configuré et lance une conversation sans mot de réveil |
-| **K3** | Interrompt immédiatement la lecture et ferme la conversation, puis revient en veille |
+| **K3** | En veille, lance une conversation sans mot de réveil. Pendant un échange, interrompt la voix et revient en veille |
 
 Par défaut, au premier démarrage sans clé, MANU ouvre automatiquement le mode K1. L’écran affiche uniquement les yeux, même pendant la configuration et les alarmes. Avant K1, lis le code temporaire avec `sudo cat /var/lib/manu/k1.code` par SSH. K1 coupe le Wi-Fi. Le code est renouvelé à la fermeture du portail et au démarrage du service.
 
@@ -309,7 +309,7 @@ sudo systemctl kill --kill-whom=main -s SIGALRM manu  # K3
 
 ## 07 / Confidentialité et état du projet
 
-Les réglages, clés, mots de passe, profils et bases sont dans `/var/lib/manu`, protégés par les permissions locales mais pas chiffrés au repos. Le portail est accessible uniquement en mode K1. Le Wi-Fi est ouvert par défaut, avec un code d’administration accessible en local par SSH. Attention : les échanges HTTP ne sont pas chiffrés sur un réseau ouvert ; active WPA2 dans K1 pour configurer des secrets hors d’un lieu de confiance. Ne pas exposer ce portail sur Internet. K3 arrête la discussion et réactive l’écoute locale du mot de réveil ; ce n’est pas une coupure électrique du micro.
+Les réglages, clés, mots de passe, profils et bases sont dans `/var/lib/manu`, protégés par les permissions locales mais pas chiffrés au repos. Le portail est accessible uniquement en mode K1. Le Wi-Fi est ouvert par défaut, avec un code d’administration accessible en local par SSH. Attention : les échanges HTTP ne sont pas chiffrés sur un réseau ouvert ; active WPA2 dans K1 pour configurer des secrets hors d’un lieu de confiance. Ne pas exposer ce portail sur Internet. K3 lance une conversation en veille. Pendant un échange, K3 arrête la discussion et réactive l’écoute locale du mot de réveil ; ce n’est pas une coupure électrique du micro.
 
 MANU fonctionne en demi-duplex par défaut ; l'annulation d'écho logicielle, la validation matérielle complète ne sont pas finalisées. Les tests simulent les périphériques et les erreurs API. Ils ne garantissent pas la latence réelle, les GPIO, l'activation du codec sur chaque noyau ou l'accès à Gemini. Les quotas et les tarifs dépendent du projet.
 
@@ -350,7 +350,7 @@ Pour garder un réseau Wi-Fi déjà configuré sans clé Gemini, renseigne `wifi
 
 - K1 : réseau ouvert par défaut, portail captif et code web renouvelé à la fermeture ; WPA2 facultatif. L'ouverture automatique dépend d'Android/iOS ; sinon ouvrir http://192.168.77.1. Ne pas saisir de secrets sur un réseau ouvert dans un lieu non fiable.
 - K2 : déclenche une discussion locale puis Gemini, sans mot de réveil, après le premier énoncé. Si une inscription est programmée, MANU pose ses questions d'abord.
-- K3 : arrête le son et annule la session active, puis revient à l'écoute locale. La latence physique reste à mesurer.
+- K3 : lance un échange en veille, sinon arrête le son et annule la session active, puis revient à l'écoute locale. La latence physique reste à mesurer.
 - Les voix inconnues déclenchent une question sur le prénom et une demande de consentement. Trois réponses locales sont recueillies et comparées avant inscription. Un nom déjà utilisé n'est pas réattribué automatiquement. Refus, ambiguïté ou échec : mode invité. En mode protégé, la reconnaissance a lieu au réveil, à K2 et avant chaque prise de parole ; elle n'est pas une authentification sûre.
 - Les profils créés dans K1 sont inscrits au prochain K2 avec consentement oral et trois questions. Les réglages de chacun héritent des paramètres généraux ou les remplacent : registre, intonation, hauteur souhaitée, rythme, caractère, tutoiement/vouvoiement, longueur, humour, sarcasme, chaleur, énergie, curiosité, initiative, empathie, formalité et esprit joueur. Le choix du timbre repose sur les voix Gemini ; les autres paramètres sont des consignes au modèle.
 

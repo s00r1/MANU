@@ -165,3 +165,48 @@ class Startup(unittest.IsolatedAsyncioTestCase):
             app.prepare_code()
             self.assertNotEqual(first,store.ap_password)
             self.assertNotIn('password',app.state)
+
+    async def test_k3_toggle(self):
+        import asyncio
+        from manu.main import App
+        with tempfile.TemporaryDirectory() as d:
+            app=App(Store(d))
+            app.state['face']='sleep'
+            app.live=asyncio.create_task(asyncio.sleep(60))
+            old=app.live
+            try:
+                await app.action(3)
+                self.assertTrue(app.state['manual_wake'])
+                self.assertIs(app.live,old)
+                with patch('manu.main.Live') as live:
+                    live.return_value.run.side_effect=lambda: asyncio.sleep(60)
+                    await app.action(3)
+                    self.assertTrue(old.cancelled())
+                    self.assertFalse(app.state['manual_wake'])
+                    self.assertEqual(app.state['face'],'sleep')
+            finally:
+                await app.stop()
+
+    async def test_k3_during_listening(self):
+        import asyncio
+        from manu.main import App
+        with tempfile.TemporaryDirectory() as d:
+            app=App(Store(d))
+            app.state.update(face='listen',conversation_active=True)
+            with patch('manu.main.Live') as live:
+                live.return_value.run.side_effect=lambda: asyncio.sleep(60)
+                await app.action(3)
+                self.assertFalse(app.state['conversation_active'])
+                self.assertFalse(app.state['manual_wake'])
+                await app.stop()
+
+    async def test_k3_keeps_setup(self):
+        from manu.main import App
+        with tempfile.TemporaryDirectory() as d:
+            app=App(Store(d))
+            app.server=MagicMock()
+            app.state['face']='setup'
+            await app.action(3)
+            self.assertIsNone(app.live)
+            self.assertFalse(app.state['manual_wake'])
+            app.server.shutdown.assert_not_called()
