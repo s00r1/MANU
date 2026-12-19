@@ -301,15 +301,8 @@ class Alarms:
             if p.returncode is None:p.kill();await p.wait()
 
     async def announce(self,label):
-        c=self.store.config
-        p=await asyncio.create_subprocess_exec('espeak-ng','--stdout','-v','fr','-s','155','-a',str(c.get('alarm_volume',75)),'--stdin',stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
-        try:raw,_=await asyncio.wait_for(p.communicate(('C’est l’heure : '+label).encode()),10)
-        finally:
-            if p.returncode is None:p.kill();await p.wait()
-        if not raw:return
-        q=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','wav',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
-        try:await asyncio.wait_for(q.communicate(raw),15)
-        finally:
-            if q.returncode is None:q.kill();await q.wait()
+        from .local import Local
+        local=Local(self.store,self.state)
+        return await local.say("C’est l’heure, "+label,volume=self.store.config.get('alarm_volume',75))
 
 ALARM_TOOL={'name':'manu_alarm','description':'Créer, lister, annuler, arrêter ou reporter un réveil, minuteur, rappel ou scénario local (actions ordonnées à une date/heure ou après un délai); donner la date et l’heure du robot. Appeler avant d’affirmer une action réussie. Demander des précisions si ambigu.','parameters':{'type':'OBJECT','properties':{'action':{'type':'STRING','enum':['set_relative','set_absolute','list','cancel','stop','snooze','clock']},'seconds':{'type':'INTEGER','description':'Délai total en secondes'},'hour':{'type':'INTEGER','description':'Heure locale 0–23'},'minute':{'type':'INTEGER'},'date':{'type':'STRING','description':'Date ISO AAAA-MM-JJ si demandée; sinon prochaine occurrence'},'daily':{'type':'BOOLEAN'},'weekdays':{'type':'ARRAY','description':'Jours de répétition : lundi=0, mardi=1, mercredi=2, jeudi=3, vendredi=4, samedi=5, dimanche=6. Pour les jours ouvrés : 0 à 4.','items':{'type':'INTEGER'}},'label':{'type':'STRING','description':'Libellé du rappel'},'actions':{'type':'ARRAY','description':'Actions ordonnées à exécuter au déclenchement; si une demande contient plusieurs actions, inclure toutes dans l’ordre exact. Pas de sonnerie sauf si demandée. La météo et les actualités seront recherchées au moment prévu. Musique sans durée continue jusqu’à la prochaine action audio.','items':{'type':'OBJECT','properties':{'kind':{'type':'STRING','enum':['beep','say','joke','weather','news','ask','music','stop_music','wait']},'text':{'type':'STRING','description':'Texte à dire, lieu météo, thème, consigne IA ou nom de musique/radio'},'seconds':{'type':'INTEGER','description':'Durée de pause ou de musique en secondes, 0 pour musique continue'}},'required':['kind'] }},'alarm_id':{'type':'INTEGER'},'minutes':{'type':'INTEGER','description':'Durée du report'}},'required':['action']}}

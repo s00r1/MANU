@@ -50,7 +50,7 @@ def eyes(state,c):
                 if previous is None:
                     log.info('OLED actif, première image envoyée')
                 previous=pixels
-            state['oled_status']='Affichage OK';time.sleep(1/max(8,min(25,c.get('oled_fps',20))))
+            state['oled_status']='Affichage OK';time.sleep(max(.002,1/max(8,min(25,c.get('oled_fps',20)))-(time.monotonic()-now)))
         except Exception:previous=None;brightness=None;state['oled_status']='Erreur affichage';log.warning('Erreur affichage OLED');time.sleep(2)
 
 def buttons(pins,callback,active_low=False):

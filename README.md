@@ -7,7 +7,7 @@
 NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 [![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
-![Version](https://img.shields.io/badge/version-0.8.0-20B2AA)
+![Version](https://img.shields.io/badge/version-0.9.0-20B2AA)
 ![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -16,7 +16,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 </div>
 
 > [!IMPORTANT]
-> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.8.0 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.8.0](docs/RELEASE-v0.8.0.md).
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.0 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
 
 ## Parler à MANU
 
@@ -24,7 +24,7 @@ Dis « Wesh Manu » ou appuie sur K3. Attends la courte salutation avant de pose
 
 La voix en ligne par défaut est Puck. Le personnage « Pote chambreur » tutoie, parle familièrement et aime les vannes. Dans K1, la page d’accueil regroupe la voix, le volume, la conversation et le réseau. Dans Tous les réglages, ouvre Voix pour changer le ton. Les profils individuels ont priorité sur les valeurs générales.
 
-Le mode Profils vocaux traite localement la parole et transmet du texte. Le mode Audio direct envoie le son à Gemini et garde un profil fixe. L’accueil local est préenregistré. Sans clé active, seules les fonctions locales restent disponibles.
+Le mode Profils vocaux traite localement la parole et transmet du texte. Le mode Audio direct envoie le son à Gemini et garde un profil fixe. Les trois accueils Puck sont préenregistrés avec cette voix. Les autres voix nécessitent le réseau. Sans clé active, seules les fonctions locales restent disponibles.
 
 ## Ce que sait faire MANU
 
@@ -109,7 +109,7 @@ Résultat attendu : **NanoPi NEO**, `armv7l`, Debian 13. Utilise Ethernet pour t
 
 ### Étape 3 — Installer MANU en une commande
 
-Pour installer la v0.8.0 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.8.0.
+Pour installer la v0.9.0 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.0.
 
 La commande suivante installe la branche par défaut de GitHub. Sa version peut différer de celle de cette archive.
 
@@ -262,7 +262,7 @@ Les transcriptions, préférences et souvenirs sont sauvegardés dans SQLite et 
 
 L'heure et le fuseau horaire sont réglables dans K1 (Europe/Paris par défaut). Utiliser la synchronisation NTP de préférence. Les réveils peuvent être ponctuels, quotidiens ou certains jours de la semaine. MANU enregistre les programmes localement. Un scénario peut comporter jusqu'à 12 actions ordonnées : sonnerie, annonce vocale, blague, météo, actualités, consigne IA, musique/radio, arrêt musique et pause.
 
-Exemple : « Demain à 7h30, donne-moi la météo de Nantes, les infos, raconte-moi une blague puis lance RTL2 ». Les actualités et la météo sont recherchées au moment prévu si la recherche Google est activée et disponible. Hors connexion, la sonnerie et les annonces simples restent possibles, mais aucune météo ou actualité n'est inventée. Le moteur de secours eSpeak NG a une voix moins naturelle.
+Exemple : « Demain à 7h30, donne-moi la météo de Nantes, les infos, raconte-moi une blague puis lance RTL2 ». Les actualités et la météo sont recherchées au moment prévu si la recherche Google est activée et disponible. Hors connexion, les sonneries restent disponibles. Les annonces vocales dynamiques demandent Gemini.
 
 Une longue routine peut retarder une autre alarme. Le NEO sans RTC et sans Internet peut perdre l'heure après coupure de courant : vérifier l'heure avant d'utiliser MANU comme réveil important. Pas de garantie de réveil quand le NanoPi est éteint.
 
@@ -350,7 +350,19 @@ Le mode démo ouvre le portail sur http://127.0.0.1:8080 et affiche son code dan
 
 </div>
 
-## Démarrage local en v0.8.0
+## Quand parler et quand attendre
+
+Le point sous les yeux indique que MANU écoute. Pose ta question normalement. En mode Profils vocaux, la pause cible est de 0,8 s, de 1,1 s après une hésitation ou de 1,4 s après certains mots annonçant une suite. « Réponds » peut la ramener à 0,2 s si la transcription partielle le reconnaît. Les sourcils indiquent le traitement et les barres suivent la voix. Le délai de calcul local et le réseau s’ajoutent à la pause.
+
+Tu peux finir par « réponds » pour écourter la pause dès que le mot apparaît dans la transcription partielle. Par exemple, « Quelle heure est-il, réponds ». Le mot seul sans question en cours ne rejoue aucune ancienne demande. K3 interrompt la discussion. En audio direct, Gemini gère la pause et MANU signale la fin du flux si la transcription reçue se termine par « réponds ».
+
+Les annonces, y compris les libellés de rappels à lire, passent par Gemini dans la voix choisie. En cas de panne, aucune synthèse robotique ne prend le relais. Les anciennes voix locales sont conservées dans les sources pour les essais.
+
+### Reprendre la parole
+
+Sur Debian 13 avec les bibliothèques SpeexDSP et WebRTC installées, MANU garde le micro ouvert pendant le traitement et la lecture. Il compare le son du micro à la sortie audio et cherche plusieurs blocs de parole consécutifs. En cas de reprise, il abandonne la réponse courante et conserve en RAM le début de la nouvelle phrase. Une action déjà exécutée, comme un réveil créé, reste effective. Si les bibliothèques manquent, la coupure pendant la lecture reste disponible via K3. La voix de quelqu’un d’autre peut également interrompre la conversation. Le profil est réévalué pour la nouvelle demande.
+
+## Démarrage local en v0.9.0
 
 Pour garder un réseau Wi-Fi déjà configuré sans clé Gemini, renseigne `wifi_ssid`, `interface` et `"local_boot": true` dans `/var/lib/manu/settings.json` avec le service arrêté. NetworkManager peut conserver seul le secret du réseau. Si le réseau est déjà associé, MANU évite de relancer la connexion. K1 reste disponible pour ajouter une clé. Avec `"open_hotspot": false`, le code de /var/lib/manu/k1.code sert de mot de passe WPA2 et de code web. K2 revient en mode vocal.
 
@@ -364,7 +376,7 @@ Pour garder un réseau Wi-Fi déjà configuré sans clé Gemini, renseigne `wifi
 
 ## Nouveautés 0.6.0 : conversation multi-interlocuteurs
 
-Le mode **identification protégée** (par défaut) reconnaît localement chaque prise de parole avant de l’envoyer à Gemini sous forme de texte ; la réponse est toujours vocale. Une voix reconnue ouvre ou conserve la session de son profil, une voix différente ferme la session précédente, et une voix incertaine passe en invité. Les empreintes vocales ne sont jamais envoyées au modèle. Une nouvelle voix suffisamment longue peut déclencher l'inscription consentie. Cela ne constitue pas une authentification sûre ni une séparation fiable de voix qui se chevauchent. Les phrases très courtes peuvent être attribuées au profil invité. La reconnaissance locale ajoute une latence de fin de phrase et perd l'intonation originale du micro pour Gemini. On peut désactiver ce mode dans K1 pour retrouver l'audio direct ; dans ce cas le profil reste fixe pendant la session. Le mode protégé est demi-duplex : K3 reste le moyen immédiat d'interruption.
+Le mode **identification protégée** (par défaut) reconnaît localement chaque prise de parole avant de l’envoyer à Gemini sous forme de texte ; la réponse est toujours vocale. Une voix reconnue ouvre ou conserve la session de son profil, une voix différente ferme la session précédente, et une voix incertaine passe en invité. Les empreintes vocales ne sont jamais envoyées au modèle. Une nouvelle voix suffisamment longue peut déclencher l'inscription consentie. Cela ne constitue pas une authentification sûre ni une séparation fiable de voix qui se chevauchent. Les phrases très courtes peuvent être attribuées au profil invité. La reconnaissance locale ajoute une latence de fin de phrase et perd l'intonation originale du micro pour Gemini. On peut désactiver ce mode dans K1 pour retrouver l'audio direct ; dans ce cas le profil reste fixe pendant la session. En mode protégé, la reprise de parole peut interrompre la réponse. K3 termine immédiatement la discussion.
 
 Les diagnostics affichent désormais les temps entre l'envoi d'une demande et le premier audio reçu et le nombre de changements de voix. Les écritures de mémoire s'effectuent hors de la boucle audio ; les erreurs réseau bénéficient de deux nouvelles tentatives maximum, les sessions ne restent pas bloquées indéfiniment sans premier audio et les petits fragments audio invalides sont ignorés. La fréquence OLED est réglable entre 8 et 25 images/s afin d'adapter la charge au H3. Aucune mesure de performance physique n'est encore disponible.
 

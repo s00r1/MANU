@@ -1,0 +1,35 @@
+name: MANU v0.9.0 pre-release
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: manu-v090-release
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: python -m compileall -q manu
+      - run: bash -n install.sh
+      - run: python -m unittest discover -v
+      - name: Create immutable source archive
+        run: |
+          set -euo pipefail
+          test "$(python -c 'from manu import __version__;print(__version__)')" = "0.9.0"
+          git archive --format=zip --prefix=MANU-v0.9.0/ -o MANU-v0.9.0.zip "$GITHUB_SHA"
+          unzip -tq MANU-v0.9.0.zip
+          sha256sum MANU-v0.9.0.zip > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MANU-v0.9.0-verified
+          path: |
+            MANU-v0.9.0.zip
+            SHA256SUMS.txt
+          if-no-files-found: error

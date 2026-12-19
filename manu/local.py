@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from .audio import normalize_audio, output_audio
 from .alarms import Alarms
 from .face import expression
+from .endpoint import split_cue, load_model, Endpoint
 from .voice import phrases, cached_audio
 log=logging.getLogger('manu')
 MEDIA_TOOL={'name':'manu_media','description':'Pilote les fichiers audio locaux et radios configurées. Utilise list pour connaître le catalogue, play pour jouer une station ou un morceau. Appelle avant de confirmer. Pour une programmation future, utilise plutôt manu_alarm.','parameters':{'type':'OBJECT','properties':{'action':{'type':'STRING','enum':['list','play','stop','status']},'query':{'type':'STRING'}},'required':['action']}}
@@ -47,7 +48,7 @@ def wake_match(text,phrase):
 class Speech:
     def __init__(self, path):
         from vosk import Model, SpkModel, KaldiRecognizer, SetLogLevel
-        SetLogLevel(-1); self.model=Model(str(Path(path)/'vosk-model-small-fr-0.22'));self.spk=SpkModel(str(Path(path)/'vosk-model-spk-0.4')); self.cls=KaldiRecognizer
+        SetLogLevel(-1); self.model=load_model(Model,Path(path)/'vosk-model-small-fr-0.22');self.spk=SpkModel(str(Path(path)/'vosk-model-spk-0.4')); self.cls=KaldiRecognizer
     def recognizer(self):
         r=self.cls(self.model,16000);r.SetSpkModel(self.spk);return r
     def sleep_recognizer(self,phrase):
@@ -63,7 +64,7 @@ class Speech:
         return None
 
 async def open_mic(c):
-    return await asyncio.create_subprocess_exec('arecord','-q','-D',c['mic'],'-t','raw','-f','S16_LE','-c','1','-r','16000',stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+    return await asyncio.create_subprocess_exec('arecord','-q','-D',c['mic'],'-t','raw','-f','S16_LE','-c','1','-r','16000','--buffer-time=400000','--period-time=50000',limit=524288,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
 
 async def terminate(p):
     if p:
@@ -135,11 +136,19 @@ class Local:
         c=self.store.config;self.state['message']=text
         try:
             self.state['face']='think'
-            raw=cached_audio(text)
+            from .scenarios import Runner
+            profile=self.local_profile
+            voice=c['profiles'].get(profile,{}).get('voice') or c['voice']
+            bank=(phrases['puck1'],phrases['puck2'],phrases['puck3'])
+            raw=cached_audio(text) if voice=='Puck' and text in bank else None
             if raw is None:
-                p=await asyncio.create_subprocess_exec('espeak-ng','--stdout','-v','fr','-s','155','--stdin',stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
-                try:raw,_=await asyncio.wait_for(p.communicate(text.encode()),10)
-                finally:await terminate(p)
+                if not c.get('keys') or text==phrases['lost']:
+                    self.state['face']='error'
+                    return False
+                ok=await asyncio.wait_for(Runner(self.store,self.state,self).cloud(
+                    profile,'say',text,volume=c.get('volume',70) if volume is None else volume),18)
+                if not ok:self.state['face']='error'
+                return ok
             with wave.open(io.BytesIO(raw),'rb') as w:rate=w.getframerate();pcm=output_audio(w.readframes(w.getnframes()),c if volume is None else {**c,'volume':volume})
             env=self.state.get('voice_envelope')
             q=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r',str(rate),stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
@@ -166,6 +175,7 @@ class Local:
         detector=None
         recent=deque(maxlen=100)
         focused=False
+        wake_gate=Endpoint()
         if normalize(c['wake_phrase'])=='wesh manu' and isinstance(self.speech,Speech):
             detector=self.speech.wake_recognizer()
         # Guided enrolment and manual K2 work without a wake-word.
@@ -182,6 +192,7 @@ class Local:
                 await enroll(self,sample)
                 return None
             request=sample.get('text','').strip()
+            request=split_cue(request)[0]
             if request:self.state['pending_prompt']=request
             return profile
         try:
@@ -212,19 +223,26 @@ class Local:
                 if self.state.get('muted') or self.state.get('alarm_audio'):
                     r.Reset()
                     if detector:detector.Reset()
-                    recent.clear()
+                    recent.clear();wake_gate.reset()
                     continue
                 idle=bool(detector and not self.state.get('alarm_active') and
                           not self.music.playing and time.monotonic()>=self.local_until)
                 if focused!=idle:
                     focused=idle
-                    recent.clear()
+                    recent.clear();wake_gate.reset()
                     r.Reset()
                     if detector:detector.Reset()
                 pcm=normalize_audio(chunk,c)
-                if idle:recent.append(pcm)
+                if idle:
+                    recent.append(pcm)
+                    pcm=wake_gate.accept(pcm)
+                    if not pcm:continue
                 result=await asyncio.to_thread(self.speech.feed,detector if idle else r,pcm)
-                if result is None:continue
+                if result is None:
+                    if idle and wake_gate.quiet>=22:
+                        detector.Reset()
+                        wake_gate.reset()
+                    continue
                 text=result.get('text','')
                 wake=wake_match(text,c['wake_phrase'])
                 if idle:
@@ -239,7 +257,7 @@ class Local:
                         if key:
                             result,text,wake=full,full['text'],key
                         else:text=wake
-                    recent.clear()
+                    recent.clear();wake_gate.reset()
                     if not wake:continue
                 if wake:
                     self.state['face']='think'
@@ -295,6 +313,7 @@ class Local:
                             continue
                         if wake or (time.monotonic()<self.local_until and self.alarms.is_complex(text)):
                             request=wake_request(text,wake or c['wake_phrase'])
+                            request=split_cue(request)[0]
                             if request:self.state['pending_prompt']=request
                             else:self.state.pop('pending_prompt',None)
                             return self.local_profile

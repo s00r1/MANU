@@ -1,6 +1,8 @@
 import asyncio, json, base64, time, contextlib, urllib.parse, logging
 from .core import KeyPool, shared_pool
-from .local import Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
+from .endpoint import Endpoint, split_cue
+from .barge import Interruption
+from .local import Speech, Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
 from .audio import normalize_audio, output_audio
 from .alarms import ALARM_TOOL
 from .face import FACE_TOOL, expression
@@ -13,7 +15,7 @@ from .local import local_answer, wants_enrollment
 from .voice import phrases, greeting
 log=logging.getLogger('manu')
 class Live:
-    def __init__(self,store,state):self.store=store; self.state=state; self.pool=None
+    def __init__(self,store,state):self.store=store; self.state=state; self.pool=None;self.resume=None
     async def run(self):
         self.pool=shared_pool(self.state,self.store.config['keys']); c=self.store.config; local=Local(self.store,self.state)
         metrics=self.state.setdefault('metrics',Metrics())
@@ -26,16 +28,21 @@ class Live:
                     self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible (%s)',type(exc).__name__);await asyncio.sleep(10);continue
                 self.state['profile']=profile;local.local_profile=profile;self.state['conversation_active']=True;self.calls=Calls();network_attempts=0;self.unknown_until=0.
                 room=Room(c.get('group_context',True) and c.get('speaker_guard',True),c.get('group_turn_limit',24));self.state['room']=room
-                room.join(profile);await asyncio.to_thread(self.store.mark_seen,profile)
+                if profile!='invité' or self.state.get('pending_prompt'):room.join(profile)
+                await asyncio.to_thread(self.store.mark_seen,profile)
                 while True:
                     key=self.pool.choose()
                     if not key:
+                        await self.release_resume()
                         request=self.state.pop('pending_prompt','')
                         local.local_until=0
                         await local.say(local_answer(request) if not c.get('keys') else phrases['lost'])
                         break
                     try:
                         result=await self.session(key,profile,local)
+                        if result=='interrupt':
+                            network_attempts=0
+                            continue
                         if result in ('sleep','music','muted','alarm'):break
                         if result=='switch':
                             handoff=self.state.pop('speaker_handoff',None)
@@ -62,18 +69,28 @@ class Live:
                             if not self.pool.rotate(key):await asyncio.sleep(.4*network_attempts)
                             continue
                         else:
+                            await self.release_resume()
                             self.state.pop('pending_prompt',None)
-                            self.state['face']='error';self.state['message']='Connexion à rétablir';log.warning('Échec session (%s)',type(e).__name__);local.local_until=time.monotonic()+60;await local.say(phrases['lost']);break
+                            self.state['face']='error';self.state['message']='Connexion à rétablir';log.warning('Échec session (%s)',type(e).__name__);local.local_until=0;await local.say(phrases['lost']);break
                         self.state['face']='think';self.state['message']='Reconnexion';await asyncio.sleep(0)
         finally:
+            await self.release_resume()
             self.state['conversation_active']=False;self.state.pop('room',None);await local.music.stop()
+
+    async def release_resume(self):
+        if self.resume:
+            mic,_=self.resume
+            self.resume=None
+            await terminate(mic)
+
     async def session(self,key,profile,local):
         import websockets
-        c=self.store.config; self.state['face']='think';guard=c.get('speaker_guard',True);metrics=self.state.setdefault('metrics',Metrics())
+        c=self.store.config; self.state['face']='listen' if self.resume else 'think';guard=c.get('speaker_guard',True);metrics=self.state.setdefault('metrics',Metrics())
         url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?'+urllib.parse.urlencode({'key':key})
         room=self.state.get('room');group=bool(room and room.group)
         prompt=await asyncio.to_thread(self.store.prompt,profile,not group)
         prompt+=' Ne propose pas de minuteur, de réveil ou de création de profil spontanément. Réponds directement à la demande.'
+        prompt+=" Parle en français naturel, avec une intonation stable. Commence par une réponse courte et précise, développe à la demande. Le mot réponds en fin de demande est un signal de fin de parole."
         if room and room.enabled:prompt+=room.prompt()
         if group:prompt+='\nDiscussion collective : aucune recherche dans les souvenirs privés. Seules les paroles de ce fil commun sont disponibles ; ne prétends pas connaître le passé individuel.'
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':prompt}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
@@ -87,10 +104,17 @@ class Live:
             pending=self.state.get('pending_prompt')
             if pending:
                 metrics.begin();await ws.send(json.dumps(text_turn(pending)))
-            recognizer=local.speech.recognizer() if guard else local.speech.sleep_recognizer(c['sleep_phrase'])
+            endpoint=Endpoint()
+            recognizer=await asyncio.to_thread(local.speech.recognizer if guard else lambda: local.speech.sleep_recognizer(c['sleep_phrase']))
             if self.state.pop('greet_on_connect',False) and not pending:
                 await local.say(greeting(c,profile,self.state))
-            mic=await open_mic(c)
+            if self.resume:
+                mic,lead=self.resume
+                self.resume=None
+            else:
+                mic=await open_mic(c)
+                lead=()
+            cut=False
             self.state['face']='muted' if self.state.get('muted') else 'think' if pending else 'listen'
             self.state.pop('pending_prompt',None)
             replay=pending or None
@@ -120,8 +144,54 @@ class Live:
                     await player.wait()
                     if self.state.get('speech_player') is player:self.state.pop('speech_player',None)
                     player=None
+            buffered=guard and isinstance(local.speech,Speech)
+            frames=asyncio.Queue(maxsize=300)
+            newest_voice=0
+            for block in lead:frames.put_nowait((0,block))
+            barge=Interruption() if buffered else None
+            meter=Endpoint()
+            async def capture():
+                nonlocal last_activity,cut,replay,newest_voice
+                sequence=0
+                busy=False
+                while True:
+                    pcm=await asyncio.wait_for(mic.stdout.readexactly(3200),5)
+                    if self.state.get('muted'):return 'muted'
+                    if self.state.get('alarm_active'):return 'alarm'
+                    if waiting_since or speaking or tool_busy:
+                        if not busy:
+                            meter.reset()
+                            while not frames.empty():frames.get_nowait()
+                            busy=True
+                        if frames.empty():frames.put_nowait((sequence,None))
+                        if barge.check(pcm,speaking):
+                            cut=True
+                            replay=None
+                            bot.clear()
+                            self.state['face']='listen'
+                            return 'interrupt'
+                        continue
+                    if busy:
+                        barge.clear()
+                        busy=False
+                    sequence+=1
+                    meter.accept(pcm)
+                    if meter.active:
+                        last_activity=time.monotonic()
+                        if meter.quiet>=meter.delay():
+                            self.state['face']='think'
+                            meter.reset()
+                        elif not meter.quiet:
+                            newest_voice=sequence
+                            self.state['face']='listen'
+                    if frames.full():
+                        raise TimeoutError('Retard de transcription')
+                    frames.put_nowait((sequence,pcm))
+
             async def record():
                 nonlocal last_activity,waiting_since,replay
+                blocked=False
+                deferred=None
                 while True:
                     if self.state.get('alarm_active'):return 'alarm'
                     if self.state.get('muted'):return 'muted'
@@ -129,25 +199,48 @@ class Live:
                     if waiting_since and not speaking and time.monotonic()-waiting_since>timeout:raise TimeoutError('Réponse Gemini absente')
                     if speaking and time.monotonic()-last_activity>timeout:raise TimeoutError('Flux vocal interrompu')
                     if not speaking and not waiting_since and time.monotonic()-last_activity>c['idle_seconds']:return 'sleep'
-                    chunk=await asyncio.wait_for(mic.stdout.readexactly(3200),5)
+                    if buffered:
+                        sequence,chunk=await frames.get()
+                    else:
+                        chunk=await asyncio.wait_for(mic.stdout.readexactly(3200),5)
                     if self.state.get('alarm_active'):return 'alarm'
                     if self.state.get('muted'):return 'muted'
-                    if tool_busy or ((speaking or waiting_since) and (guard or not c.get('full_duplex'))):
-                        recognizer.Reset()
+                    if chunk is None or tool_busy or ((speaking or waiting_since) and (guard or not c.get('full_duplex'))):
+                        if not blocked:
+                            recognizer.Reset()
+                            endpoint.reset()
+                            blocked=True
                         # A buffered read may complete without yielding to receive().
                         await asyncio.sleep(0)
                         continue
+                    blocked=False
                     chunk=normalize_audio(chunk,c)
                     if not guard:
                         await ws.send(json.dumps({'realtimeInput':{'audio':{'data':base64.b64encode(chunk).decode(),'mimeType':'audio/pcm;rate=16000'}}}))
-                    result=await asyncio.to_thread(local.speech.feed,recognizer,chunk)
+                    if buffered:
+                        result=await asyncio.to_thread(endpoint.decode,recognizer,chunk)
+                        if endpoint.active:last_activity=time.monotonic()
+                    else:
+                        result=await asyncio.to_thread(local.speech.feed,recognizer,chunk)
+                    if self.state.get('muted'):return 'muted'
+                    if self.state.get('alarm_active'):return 'alarm'
+                    if speaking and guard:continue
                     if result:
-                        text=result.get('text','')
+                        text=split_cue(result.get('text',''))[0]
+                        result['text']=text
+                        if not text and not waiting_since:self.state['face']='listen'
                         if text:last_activity=time.monotonic()
                         if matches(text,c['sleep_phrase']):return 'sleep'
                         if guard:
                             d=route(c['profiles'],profile,result,c['speaker_threshold'],c.get('speaker_margin',.10),c['sleep_phrase'])
                             if d.kind=='sleep':return 'sleep'
+                            if deferred and d.kind=='send' and d.profile==deferred.profile:
+                                d=type(d)('send',d.profile,deferred.text+' '+d.text)
+                            if deferred and d.kind=='ignore':d=deferred
+                            deferred=None
+                            if d.kind=='send' and buffered and newest_voice>sequence:
+                                deferred=d
+                                continue
                             if d.kind=='unknown' and profile=='invité' and (not wants_enrollment(text) or not c.get('auto_enroll',True) or time.monotonic()<getattr(self,'unknown_until',0)):
                                 d=type(d)('send','invité',d.text)
                             if d.kind in ('switch','unknown'):
@@ -163,7 +256,9 @@ class Live:
                     msg=json.loads(await ws.recv()); s=msg.get('serverContent',{})
                     if msg.get('error'):raise RuntimeError(str(msg['error']))
                     if msg.get('goAway'):return 'reconnect'
-                    if s.get('modelTurn'):last_activity=time.monotonic()
+                    if s.get('modelTurn'):
+                        last_activity=time.monotonic()
+                        if not speaking:self.state['face']='think'
                     # Never replay a turn after an action, audible output or cancellation.
                     if msg.get('toolCall') or s.get('interrupted') or s.get('turnComplete'):
                         replay=None
@@ -191,14 +286,17 @@ class Live:
                         tool_busy=False
                     if not guard and s.get('inputTranscription',{}).get('text'):
                         user.append(s['inputTranscription']['text']); last_activity=time.monotonic()
-                        if not speaking:self.state['face']='think'
+                        if not speaking and not waiting_since and split_cue(''.join(user))[1]:
+                            waiting_since=time.monotonic()
+                            self.state['face']='think'
+                            await ws.send(json.dumps({'realtimeInput':{'audioStreamEnd':True}}))
                     if s.get('outputTranscription',{}).get('text'):
                         text=s['outputTranscription']['text'];bot.append(text); last_activity=time.monotonic()
                         t=normalize(''.join(bot))
                         self.state['emotion']='happy' if any(w in t.split() for w in ('super','bravo','genial','excellent')) else 'soft' if any(w in t for w in ('desole','courage','triste')) else 'surprise' if any(w in t.split() for w in ('incroyable','waouh')) else 'normal'
                     if s.get('interrupted'):
                         waiting_since=0.;await stop_player(); speaking=False; self.state['face']='listen'
-                    for part in s.get('modelTurn',{}).get('parts',[]):
+                    for part in ([] if s.get('interrupted') else s.get('modelTurn',{}).get('parts',[])):
                         data=part.get('inlineData',{})
                         if data.get('data') and data.get('mimeType','').startswith('audio/'):
                             raw=base64.b64decode(data['data'])
@@ -211,13 +309,14 @@ class Live:
                             self.state['face']='talk'; speaking=True; audio_played=True; last_activity=time.monotonic()
                             pcm=output_audio(raw,c)
                             env=self.state.get('voice_envelope')
+                            if barge:barge.push(pcm)
                             if env:env.push(pcm)
                             player.stdin.write(pcm); await asyncio.wait_for(player.stdin.drain(),10)
                     if s.get('turnComplete') or s.get('interrupted'):
                         if s.get('turnComplete') and self.pool:self.pool.healthy(key)
                         # Some Live turns deliver transcription without PCM. Use local voice only if no audio was received.
                         fallback=''.join(bot).strip() if s.get('turnComplete') and not s.get('interrupted') and not audio_played and not after_turn else ''
-                        await persist(completed=bool(s.get('turnComplete') and not s.get('interrupted')))
+                        if s.get('interrupted'):bot.clear()
                         if player and player.stdin and not player.stdin.is_closing():player.stdin.close()
                         if player:
                             try:await asyncio.wait_for(player.wait(),15)
@@ -227,6 +326,7 @@ class Live:
                         if self.state.get('voice_envelope'):self.state['voice_envelope'].clear()
                         if fallback:
                             speaking=True;await local.say(fallback[:1200]);speaking=False
+                        await persist(completed=bool(s.get('turnComplete') and not s.get('interrupted')))
                         audio_played=False
                         if queued_music is not None and s.get('turnComplete') and not s.get('interrupted'):
                             result=await local.music.act({'action':'play','query':queued_music});queued_music=None
@@ -236,6 +336,7 @@ class Live:
                         if after_turn:return after_turn
                         waiting_since=0.;speaking=False; self.state['face']='listen';self.state['emotion']='normal';last_activity=time.monotonic()
             tasks=[asyncio.create_task(record()),asyncio.create_task(receive())]
+            if buffered:tasks.append(asyncio.create_task(capture()))
             try:
                 done,pending=await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
                 for t in done:
@@ -250,7 +351,11 @@ class Live:
                 for t in tasks:t.cancel()
                 await asyncio.gather(*tasks,return_exceptions=True)
                 await stop_player()
-                await terminate(mic)
+                if cut:
+                    self.resume=(mic,tuple(barge.recent))
+                else:
+                    await terminate(mic)
+                if barge:barge.close()
                 if reconnect and replay:
                     # Only complete text turns are transferable. Keep partial audio private.
                     self.state['pending_prompt']=replay

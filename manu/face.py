@@ -27,7 +27,7 @@ class Envelope:
 
 class Face:
     def __init__(self,rng=None):
-        self.rng=rng or random.Random();self.x=self.y=0.;self.tx=self.ty=0.;self.nextlook=0.;self.nextblink=0.;self.blink_at=-10.;self.second_blink=False;self.h=28.;self.w=31.;self.energy=0.;self.last=None;self.bars=deque(maxlen=23)
+        self.rng=rng or random.Random();self.shift=self.x=self.y=0.;self.tx=self.ty=0.;self.nextlook=0.;self.nextblink=0.;self.blink_at=-10.;self.second_blink=False;self.h=28.;self.w=31.;self.energy=0.;self.last=None;self.bars=deque(maxlen=23)
     def update(self,now,mode,emotion='normal',level=0,expressiveness=80,speed=100,blink_rate=100):
         delta=.04 if self.last is None else min(.2,max(.005,now-self.last));self.last=now
         speed=max(.4,min(2.,speed/100));express=max(0,min(1,expressiveness/100));rate=max(.25,blink_rate/100)
@@ -39,6 +39,7 @@ class Face:
             self.second_blink=self.nextblink-now<.4
         alpha=1-math.exp(-delta*11*speed);self.energy+=(max(0,min(1,level))-self.energy)*(1-math.exp(-delta*19))
         tx,ty=self.tx,self.ty
+        if mode=='listen':tx,ty=tx*.15,ty*.1
         if mode=='think':tx,ty=8*express,-6*express
         if mode in ('sleep','muted'):tx=ty=0
         self.x+=(tx-self.x)*alpha;self.y+=(ty-self.y)*alpha
@@ -66,8 +67,9 @@ class Face:
         shift=-6 if mode=='talk' else 5 if mode=='think' else 0
         if mode=='talk':
             hh=min(hh,36)
+        self.shift+=(shift-self.shift)*alpha
         return {'thinking':mode=='think','brow':round(2*math.sin(now*4)),
-                'levels':tuple(self.bars),'x':self.x,'y':self.y+shift,'width':max(20,self.w),'left_h':max(3,hh*(.12 if wink else 1)), 'right_h':hh,'tilt':tilt,'smile':emotion in ('happy','laugh') and mode not in ('sleep','muted') and b>.55,'energy':self.energy}
+                'levels':tuple(self.bars),'x':self.x,'y':self.y+self.shift,'width':max(20,self.w),'left_h':max(3,hh*(.12 if wink else 1)), 'right_h':hh,'tilt':tilt,'smile':emotion in ('happy','laugh') and mode not in ('sleep','muted') and b>.55,'energy':self.energy}
 
 def draw_face(draw,f,style='rounded'):
     for i,cx in enumerate((40,88)):
