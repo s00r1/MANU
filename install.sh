@@ -47,6 +47,10 @@ for model in vosk-model-small-fr-0.22 vosk-model-spk-0.4; do
 done
 # Copy the new program only once dependencies and models have been installed.
 cp -r manu /opt/manu/
+install -m 644 scripts/bootcheck.py /opt/manu/bootcheck.py
+(cd /opt/manu && venv/bin/python -B -c 'import manu.main')
+python3 /opt/manu/bootcheck.py --snapshot
+sync
 # Activer I2C0 et le codec analogique H3 pour le jack du NanoHat.
 OLD_ENV_HASH=$(sha256sum /boot/armbianEnv.txt | cut -d' ' -f1)
 cp -an /boot/armbianEnv.txt /boot/armbianEnv.txt.manu-backup
@@ -87,6 +91,7 @@ fi
 install -m 644 manu.service /etc/systemd/system/manu.service
 systemctl daemon-reload
 systemctl enable manu.service
+sync
 # NTP quand disponible ; les réglages manuels sont préservés lors d’une mise à jour.
 if ! grep -q '"clock_mode": "manual"' /var/lib/manu/settings.json; then timedatectl set-ntp true || true; fi
 printf '\nInstallation MANU terminée. Connecter micro, haut-parleur et dongle compatible AP.\n'

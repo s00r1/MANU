@@ -7,7 +7,7 @@
 NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 [![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
-![Version](https://img.shields.io/badge/version-0.9.4-20B2AA)
+![Version](https://img.shields.io/badge/version-0.9.5-20B2AA)
 ![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -16,7 +16,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 </div>
 
 > [!IMPORTANT]
-> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.4 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.5 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
 
 ## Parler à MANU
 
@@ -109,7 +109,7 @@ Résultat attendu : **NanoPi NEO**, `armv7l`, Debian 13. Utilise Ethernet pour t
 
 ### Étape 3 — Installer MANU en une commande
 
-Pour installer la v0.9.4 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.4.
+Pour installer la v0.9.5 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.5.
 
 La commande suivante installe la branche par défaut de GitHub. Sa version peut différer de celle de cette archive.
 
@@ -350,6 +350,12 @@ Le mode démo ouvre le portail sur http://127.0.0.1:8080 et affiche son code dan
 
 </div>
 
+## Démarrage automatique
+
+Le service systemd manu.service démarre avec la carte. Avant le lancement, bootcheck.py peut restaurer les modules Python vides ou absents depuis une copie locale de la version installée. Les réglages, profils et clés restent séparés. Si le NanoHat OLED n’est pas encore prêt, le programme réessaie toutes les trois secondes. L’installation synchronise les fichiers sur la carte avant le redémarrage.
+
+Pour contrôler un démarrage, utiliser `systemctl status manu` et `journalctl -b -u manu`. Le message « OLED actif, première image envoyée » confirme le premier transfert à l’écran. Toujours laisser le système terminer son arrêt avant de retirer l’alimentation.
+
 ## Regard animé
 
 Les pupilles suivent la direction du regard sur les deux axes. Elles se dilatent lorsque les yeux s’ouvrent davantage et se recentrent pendant l’écoute. Le mouvement est calculé par le moteur OLED, sans caméra.
@@ -384,7 +390,7 @@ Les annonces, y compris les libellés de rappels à lire, passent par Gemini dan
 
 ### Sortie jack du NanoPi
 
-La version 0.9.4 ajoute 240 ms de silence à chaque extrémité de la lecture vocale. Avec le gain USB au maximum, le retour acoustique de la sortie jack peut dépasser largement le niveau numérique envoyé. MANU tient compte des 500 dernières millisecondes de référence pour éviter de s’interrompre seul. Pendant la lecture, une voix faible ou éloignée peut ne pas suffire pour interrompre MANU. K3 reste disponible.
+La version 0.9.5 ajoute 240 ms de silence à chaque extrémité de la lecture vocale. Avec le gain USB au maximum, le retour acoustique de la sortie jack peut dépasser largement le niveau numérique envoyé. MANU tient compte des 500 dernières millisecondes de référence pour éviter de s’interrompre seul. Pendant la lecture, une voix faible ou éloignée peut ne pas suffire pour interrompre MANU. K3 reste disponible.
 
 ### Reprendre la parole
 

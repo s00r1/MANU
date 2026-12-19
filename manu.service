@@ -4,6 +4,7 @@ After=NetworkManager.service
 [Service]
 Type=simple
 WorkingDirectory=/opt/manu
+ExecStartPre=-/usr/bin/python3 /opt/manu/bootcheck.py
 ExecStart=/opt/manu/venv/bin/python -m manu.main
 Restart=on-failure
 RestartSec=5

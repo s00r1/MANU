@@ -27,6 +27,16 @@ def render_eyes(d,face,state,settings,now,mode,preview=False):
         d.ellipse((64-radius,60-radius,64+radius,60+radius),fill=255)
 
 def eyes(state,c):
+    while True:
+        try:
+            display_loop(state,c)
+        except Exception as exc:
+            state['oled_status']='Écran indisponible, nouvel essai'
+            log.warning('OLED indisponible (%s), nouvel essai',type(exc).__name__)
+        time.sleep(3)
+
+
+def display_loop(state,c):
     try:
         from PIL import Image,ImageDraw
         from luma.core.interface.serial import i2c
@@ -51,7 +61,7 @@ def eyes(state,c):
                     log.info('OLED actif, première image envoyée')
                 previous=pixels
             state['oled_status']='Affichage OK';time.sleep(max(.002,1/max(8,min(25,c.get('oled_fps',20)))-(time.monotonic()-now)))
-        except Exception:previous=None;brightness=None;state['oled_status']='Erreur affichage';log.warning('Erreur affichage OLED');time.sleep(2)
+        except Exception:previous=None;brightness=None;state['oled_status']='Erreur affichage';log.warning('Erreur affichage OLED');return
 
 def buttons(pins,callback,active_low=False):
     # Modern Armbian kernels use the character-device GPIO interface.
