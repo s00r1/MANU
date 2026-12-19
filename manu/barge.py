@@ -13,7 +13,7 @@ class Interruption:
     def __init__(self):
         self.reference=bytearray()
         self.recent=deque(maxlen=6)
-        self.levels=deque(maxlen=3)
+        self.levels=deque(maxlen=5)
         self.count=self.played=0
         self.echo=self.vad=None
         self.floor=55.
@@ -70,13 +70,17 @@ class Interruption:
                 speech+=1
         self.recent.append(bytes(out))
         power=rms(out)
-        if playing:self.played+=1
+        if playing:
+            if not self.played:self.count=0
+            self.played+=1
         threshold=max(115,self.floor*2.7)
         if playing:
             self.levels.append(rms(reference))
-            threshold=max(threshold,220,max(self.levels)*.43)
+            # At full USB gain the jack alone measured over 5x the
+            # digital reference. Include delayed reflections and ALSA buffering.
+            threshold=max(threshold,850,max(self.levels)*8)
         voiced=power>threshold and (speech>=3 or not self.vad)
         if not voiced and not playing:
             self.floor+=.1*(min(power,300)-self.floor)
         self.count=self.count+1 if voiced else 0
-        return self.count>=(4 if playing else 2) and (not playing or self.played>=6)
+        return self.count>=(4 if playing else 2) and (not playing or self.played>=10)

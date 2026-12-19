@@ -7,7 +7,7 @@
 NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 [![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
-![Version](https://img.shields.io/badge/version-0.9.1-20B2AA)
+![Version](https://img.shields.io/badge/version-0.9.2-20B2AA)
 ![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -16,7 +16,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 </div>
 
 > [!IMPORTANT]
-> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.1 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.2 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
 
 ## Parler à MANU
 
@@ -109,7 +109,7 @@ Résultat attendu : **NanoPi NEO**, `armv7l`, Debian 13. Utilise Ethernet pour t
 
 ### Étape 3 — Installer MANU en une commande
 
-Pour installer la v0.9.1 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.1.
+Pour installer la v0.9.2 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.2.
 
 La commande suivante installe la branche par défaut de GitHub. Sa version peut différer de celle de cette archive.
 
@@ -361,6 +361,10 @@ Le point sous les yeux indique que MANU écoute. Pose ta question normalement. E
 Tu peux finir par « réponds » pour écourter la pause dès que le mot apparaît dans la transcription partielle. Par exemple, « Quelle heure est-il, réponds ». Le mot seul sans question en cours ne rejoue aucune ancienne demande. K3 interrompt la discussion. En audio direct, Gemini gère la pause et MANU signale la fin du flux si la transcription reçue se termine par « réponds ».
 
 Les annonces, y compris les libellés de rappels à lire, passent par Gemini dans la voix choisie. En cas de panne, aucune synthèse robotique ne prend le relais. Les anciennes voix locales sont conservées dans les sources pour les essais.
+
+### Sortie jack du NanoPi
+
+La version 0.9.2 ajoute 240 ms de silence à chaque extrémité de la lecture vocale. Avec le gain USB au maximum, le retour acoustique de la sortie jack peut dépasser largement le niveau numérique envoyé. MANU tient compte des 500 dernières millisecondes de référence pour éviter de s’interrompre seul. Pendant la lecture, une voix faible ou éloignée peut ne pas suffire pour interrompre MANU. K3 reste disponible.
 
 ### Reprendre la parole
 

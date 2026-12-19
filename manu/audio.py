@@ -88,3 +88,13 @@ def test_audio(kind,c):
         return 'Test inconnu.'
     except (OSError,subprocess.SubprocessError,ValueError):return 'Échec audio : vérifie le périphérique ALSA, le branchement et les pilotes.'
     finally:_lock.release()
+
+
+def jack_silence(rate):
+    # Allow the H3 analog output to settle and drain at both edges.
+    return bytes(2*round(rate*.24))
+
+
+def jack_clip(pcm,rate):
+    pad=jack_silence(rate)
+    return pad+pcm+pad

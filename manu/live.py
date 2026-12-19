@@ -3,7 +3,7 @@ from .core import KeyPool, shared_pool
 from .endpoint import Endpoint, split_cue
 from .barge import Interruption
 from .local import Speech, Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
-from .audio import normalize_audio, output_audio
+from .audio import normalize_audio, output_audio, jack_silence
 from .alarms import ALARM_TOOL
 from .face import FACE_TOOL, expression
 from .memory import MEMORY_TOOL
@@ -164,7 +164,8 @@ class Live:
                             while not frames.empty():frames.get_nowait()
                             busy=True
                         if frames.empty():frames.put_nowait((sequence,None))
-                        if barge.check(pcm,speaking):
+                        if (not speaking or player is not None) and barge.check(pcm,speaking):
+                            log.info('Interruption vocale pendant %s','lecture' if speaking else 'réflexion')
                             cut=True
                             replay=None
                             bot.clear()
@@ -303,11 +304,13 @@ class Live:
                             if len(raw)<4 or len(raw)%2:continue
                             replay=None
                             metrics.first_audio()
-                            if not player or player.returncode is not None:
-                                player=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000','--buffer-time=100000','--period-time=20000',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+                            opening=not player or player.returncode is not None
+                            if opening:
+                                player=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000','--buffer-time=240000','--period-time=20000',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
                             self.state['speech_player']=player
                             self.state['face']='talk'; speaking=True; audio_played=True; last_activity=time.monotonic()
                             pcm=output_audio(raw,c)
+                            if opening:pcm=jack_silence(24000)+pcm
                             env=self.state.get('voice_envelope')
                             if barge:barge.push(pcm)
                             if env:env.push(pcm)
@@ -317,9 +320,16 @@ class Live:
                         # Some Live turns deliver transcription without PCM. Use local voice only if no audio was received.
                         fallback=''.join(bot).strip() if s.get('turnComplete') and not s.get('interrupted') and not audio_played and not after_turn else ''
                         if s.get('interrupted'):bot.clear()
-                        if player and player.stdin and not player.stdin.is_closing():player.stdin.close()
+                        if player and player.stdin and not player.stdin.is_closing():
+                            tail=jack_silence(24000)
+                            if barge:barge.push(tail)
+                            player.stdin.write(tail)
+                            await asyncio.wait_for(player.stdin.drain(),10)
+                            player.stdin.close()
                         if player:
-                            try:await asyncio.wait_for(player.wait(),15)
+                            try:
+                                code=await asyncio.wait_for(player.wait(),15)
+                                if code:log.warning('Fin de lecture ALSA code %s',code)
                             except asyncio.TimeoutError:await stop_player()
                             if self.state.get('speech_player') is player:self.state.pop('speech_player',None)
                             player=None

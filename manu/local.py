@@ -3,7 +3,7 @@ import asyncio, json, math, re, unicodedata, contextlib, logging, time, io, wave
 from collections import deque
 from pathlib import Path
 from urllib.parse import urlsplit
-from .audio import normalize_audio, output_audio
+from .audio import normalize_audio, output_audio, jack_clip
 from .alarms import Alarms
 from .face import expression
 from .endpoint import split_cue, load_model, Endpoint
@@ -150,6 +150,7 @@ class Local:
                 if not ok:self.state['face']='error'
                 return ok
             with wave.open(io.BytesIO(raw),'rb') as w:rate=w.getframerate();pcm=output_audio(w.readframes(w.getnframes()),c if volume is None else {**c,'volume':volume})
+            pcm=jack_clip(pcm,rate)
             env=self.state.get('voice_envelope')
             q=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r',str(rate),stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
             try:
