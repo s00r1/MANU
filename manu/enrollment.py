@@ -50,13 +50,13 @@ async def enroll(local,initial=None,target=None):
     state['onboarding']=True
     try:
         first=voice_vector(initial or {})
-        known=identify(c['profiles'],first,c['speaker_threshold'])
+        known=identify(c['profiles'],first,c['speaker_threshold'],c.get('speaker_margin',.10))
         if not target and known!='invité':return known
         if not target:
             # Very short wake words do not provide a reliable biometric sample.
             sample=await ask(local,'Bonjour ! Pour savoir à qui je parle, dis-moi quelques mots sur toi.')
             v=voice_vector(sample)
-            known=identify(c['profiles'],v,c['speaker_threshold'])
+            known=identify(c['profiles'],v,c['speaker_threshold'],c.get('speaker_margin',.10))
             if known!='invité':return known
             name=extract_name((await ask(local,'Quel est ton prénom ? Dis seulement ton prénom.')).get('text',''))
             if not name:return 'invité'
@@ -81,7 +81,7 @@ async def enroll(local,initial=None,target=None):
                 await local.say('Je n’ai pas pu enregistrer ta voix avec assez de fiabilité. Tu peux réessayer depuis K1.')
                 return 'invité'
         # Avoid registering another existing voice under a different name.
-        if any(identify(c['profiles'],v,c['speaker_threshold']) not in ('invité',name) for v in vectors):
+        if any(identify(c['profiles'],v,c['speaker_threshold'],c.get('speaker_margin',.10)) not in ('invité',name) for v in vectors):
             await local.say('Cette voix ressemble à un autre profil. Je préfère ne pas créer de doublon.')
             return 'invité'
         with store.lock:

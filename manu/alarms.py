@@ -107,6 +107,9 @@ class Alarms:
         now=self.clock()
         # Avoid an unexpected alarm from days ago after a long power outage.
         with self.store.connect() as c:
+            if not c.execute("SELECT 1 FROM alarms WHERE status='ringing' OR (status='pending' AND due<=?) LIMIT 1",(now,)).fetchone():
+                self.state.update(alarm_active=False,alarm_label='')
+                return []
             for i,daily,h,m,z,days in c.execute("SELECT id,daily,hour,minute,zone,weekdays FROM alarms WHERE status='pending' AND due<?",(now-43200,)).fetchall():
                 if daily:c.execute("UPDATE alarms SET due=? WHERE id=?",(next_daily(h,m,z,now,json.loads(days)),i))
                 else:c.execute("UPDATE alarms SET status='missed' WHERE id=?",(i,))

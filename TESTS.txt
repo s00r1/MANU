@@ -1,4 +1,8 @@
-MANU v0.7.0
-62 tests réussis au commit 1cf9b861f074f3855d4b72f8c62687194449b638.
-https://github.com/s00r1/MANU/actions/runs/49398498325
-Les nouveaux commits déclenchent une nouvelle suite. Aucun test matériel ni appel Gemini réel n'est inclus.
+MANU v0.8.0 — version candidate
+73 tests réussis sous Windows avec Python 3.12.7 et tzdata.
+73 tests réussis sur NanoPi NEO sous Armbian Debian 13.8 avec Python 3.13.5.
+Commandes utilisées depuis les sources
+python -m unittest discover -v
+python -m compileall -q manu
+bash -n install.sh
+Contrôles supplémentaires sur carte dans les notes de version. Aucun appel Gemini réel.

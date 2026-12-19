@@ -12,6 +12,37 @@ async def command(*args):
     p=await asyncio.create_subprocess_exec(*args,stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
     try:return await asyncio.wait_for(p.wait(),45)==0
     except asyncio.TimeoutError:p.kill();await p.wait();return False
+async def connected(iface,ssid):
+    try:
+        p=await asyncio.create_subprocess_exec('iw','dev',iface,'link',stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
+        data,_=await asyncio.wait_for(p.communicate(),5)
+        return p.returncode==0 and any(line.strip()==b'SSID: '+ssid.encode() for line in data.splitlines())
+    except OSError:
+        return False
+    except asyncio.TimeoutError:
+        p.kill()
+        await p.wait()
+        return False
+
+async def join_wifi(iface,config):
+    ssid=config['wifi_ssid']
+    if not ssid or await connected(iface,ssid):
+        return True
+    # Reuse an existing NetworkManager profile even before the first scan.
+    if not config.get('wifi_password') and await command(
+            'nmcli','--wait','15','connection','up','id',ssid,'ifname',iface):
+        if await connected(iface,ssid):
+            return True
+    args=['nmcli','--wait','25','device','wifi','connect',ssid,'ifname',iface]
+    if config.get('wifi_password'):
+        args+=['password',config['wifi_password']]
+    return await command(*args) or await connected(iface,ssid)
+
+
+def needs_setup(config):
+    return not config.get('wifi_ssid') or (
+        not config.get('keys') and not config.get('local_boot',False))
+
 class App:
     def __init__(self,store):self.store=store;self.state={'face':'idle','password':store.ap_password,'muted':False};self.live=None;self.server=None;self.dns=None;self.ap=None;self.iface=None;self.lock=asyncio.Lock();self.state['voice_envelope']=Envelope();self.alarms=Alarms(store,self.state);self.state['music']=Music(store);self.runner=Runner(store,self.state,Local(store,self.state))
     async def stop(self):
@@ -67,11 +98,9 @@ class App:
                 except Exception:log.error('Hotspot indisponible (AP/DNS/port 80)');await self.stop();self.state['face']='error'
             elif k==2:
                 self.state['face']='think'
-                if c['wifi_ssid']:
-                    args=['nmcli','--wait','30','device','wifi','connect',c['wifi_ssid'],'ifname',iface]
-                    if c['wifi_password']:args+=['password',c['wifi_password']]
-                    if not await command(*args):
-                        self.state['message']='Wi-Fi indisponible : K1 pour corriger';log.warning('Wi-Fi indisponible : mode local actif')
+                if not await join_wifi(iface,c):
+                    self.state['message']='Wi-Fi indisponible : K1 pour corriger'
+                    log.warning('Wi-Fi indisponible : mode local actif')
                 self.state['manual_wake']=manual;self.state['muted']=False
                 self.live=asyncio.create_task(Live(self.store,self.state).run())
 async def main():
@@ -82,11 +111,13 @@ async def main():
         threading.Thread(target=eyes,args=(app.state,store.config),daemon=True).start()
         threading.Thread(target=buttons,args=(store.config['gpio'],lambda k:loop.call_soon_threadsafe(lambda:asyncio.create_task(app.action(k))),store.config.get('gpio_active_low',False)),daemon=True).start()
         for sig,k in [(signal.SIGUSR1,1),(signal.SIGUSR2,2),(signal.SIGALRM,3)]:loop.add_signal_handler(sig,lambda k=k:asyncio.create_task(app.action(k)))
-        if not store.config['keys'] or not store.config.get('wifi_ssid'):await app.action(1)
+        if needs_setup(store.config):await app.action(1)
         else:await app.action(2,manual=False)
     alarm_task=None if args.demo else asyncio.create_task(app.alarms.run(app.runner))
     done=asyncio.Event()
-    for sig in (signal.SIGTERM,signal.SIGINT):loop.add_signal_handler(sig,done.set)
+    if os.name!='nt':
+        for sig in (signal.SIGTERM,signal.SIGINT):
+            loop.add_signal_handler(sig,done.set)
     try:await done.wait()
     finally:
         if alarm_task:

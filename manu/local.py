@@ -132,7 +132,7 @@ class Local:
         async def manual():
             self.state.pop('pending_prompt',None);await self.music.stop();sample=await ask(self,'Je suis là, parle-moi !')
             if not sample:return None
-            profile=identify(c['profiles'],voice_vector(sample),c['speaker_threshold'])
+            profile=identify(c['profiles'],voice_vector(sample),c['speaker_threshold'],c.get('speaker_margin',.10))
             if profile=='invité' and c.get('auto_enroll',True):profile=await enroll(self,sample)
             request=sample.get('text','').strip()
             if request:self.state['pending_prompt']=request
@@ -170,7 +170,7 @@ class Local:
                         continue
                 if wake:
                     self.state.pop('pending_prompt',None);await self.music.stop()
-                    self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'])
+                    self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'],c.get('speaker_margin',.10))
                     if self.local_profile=='invité' and c.get('auto_enroll',True) and not self.state.get('alarm_active'):
                         await terminate(mic);mic=None;self.local_profile=await enroll(self,result);r.Reset()
                 if not wake and time.monotonic()<self.local_until and c.get('speaker_guard',True):

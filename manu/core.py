@@ -10,7 +10,7 @@ class Store:
         self.path=Path(path); self.path.mkdir(mode=0o700,parents=True,exist_ok=True); os.chmod(self.path,0o700)
         self.cfgfile=self.path/'settings.json'; self.db=self.path/'memory.sqlite'; self.lock=threading.RLock()
         try:
-            raw=json.loads(self.cfgfile.read_text()) if self.cfgfile.exists() else {}
+            raw=json.loads(self.cfgfile.read_text(encoding='utf-8')) if self.cfgfile.exists() else {}
             if not isinstance(raw,dict):raise ValueError('Configuration invalide')
         except (OSError,ValueError):
             # Preserve the damaged file for recovery rather than silently overwrite it.
@@ -38,7 +38,16 @@ class Store:
         finally:c.close()
     def save(self):
         with self.lock:
-            tmp=self.cfgfile.with_suffix('.tmp'); tmp.write_text(json.dumps(self.config,ensure_ascii=False,indent=2)); os.chmod(tmp,0o600); tmp.replace(self.cfgfile)
+            tmp=self.cfgfile.with_suffix('.tmp')
+            try:
+                with tmp.open('w',encoding='utf-8') as out:
+                    os.chmod(tmp,0o600)
+                    json.dump(self.config,out,ensure_ascii=False,indent=2)
+                    out.flush()
+                    os.fsync(out.fileno())
+                tmp.replace(self.cfgfile)
+            finally:
+                tmp.unlink(missing_ok=True)
     def mark_seen(self,profile):
         if profile=='invité':return
         with self.lock:

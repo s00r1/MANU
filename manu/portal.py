@@ -10,16 +10,20 @@ from .personality import PRESETS, TRAITS, DEFAULT_PERSONALITY, validate_personal
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 E=lambda s:html.escape(str(s),quote=True)
 STYLE='''<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{background:#10141c;color:#e8eef6;font:16px system-ui;max-width:760px;margin:auto;padding:20px}h1{color:#a7eaff}section{background:#1b2330;border:1px solid #334052;padding:18px;border-radius:16px;margin:12px 0}label{display:block;margin:12px 0 4px}input,textarea,select{box-sizing:border-box;width:100%;padding:12px;background:#101722;color:white;border:1px solid #526075;border-radius:8px;font:inherit}button{background:#b3edff;border:0;border-radius:9px;padding:13px;font-weight:bold;margin:10px 0}small{color:#a9b5c5}pre{white-space:pre-wrap;overflow-wrap:anywhere}input[type=checkbox]{width:auto} input[type=range]{padding:0;accent-color:#b3edff} nav{display:flex;flex-wrap:wrap;gap:8px} a{color:#a7eaff} nav a{padding:7px;background:#1b2330;border-radius:6px} h2{scroll-margin-top:82px}nav{position:sticky;top:0;z-index:3;background:#10141c;padding:8px 0;overflow:auto;flex-wrap:nowrap}nav a{white-space:nowrap;flex-shrink:0}details{border:1px solid #334052;padding:12px;border-radius:12px;margin:12px 0}summary{cursor:pointer;font-weight:650;color:#b3edff}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #b3edff;outline-offset:2px} @media(max-width:480px){body{padding:12px}section{padding:13px}} @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}</style>'''
+def same_token(value, expected):
+    return hmac.compare_digest(value.encode('utf-8'), expected.encode('utf-8'))
+
 def create_portal(store,state,host='192.168.77.1',port=80):
     token=secrets.token_urlsafe(24); alarms=Alarms(store,state); attempts={}; attempt_lock=threading.Lock()
     class Handler(BaseHTTPRequestHandler):
+        timeout=15
         def log_message(self,*a):pass
         def reply(self,body,status=200,cookie=False):
             b=('<!doctype html><html lang="fr"><meta charset="utf-8">'+STYLE+'<body>'+body+'</body></html>').encode()
             self.send_response(status);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Length',str(len(b)))
             if cookie:self.send_header('Set-Cookie','manu='+token+'; HttpOnly; SameSite=Strict; Path=/')
             self.end_headers();self.wfile.write(b)
-        def authorized(self):return any(hmac.compare_digest(x.strip(),'manu='+token) for x in self.headers.get('Cookie','').split(';'))
+        def authorized(self):return any(same_token(x.strip(),'manu='+token) for x in self.headers.get('Cookie','').split(';'))
         def do_GET(self):
             if urllib.parse.urlsplit(self.path).path=='/diagnostics':
                 if not self.authorized():return self.reply('Accès refusé',403)
@@ -33,7 +37,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Disposition','attachment; filename=manu-conversations.json');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
             if self.path.split('?')[0]!='/':
                 self.send_response(302);self.send_header('Location',f'http://{host}:{self.server.server_port}/' if self.server.server_port!=80 else f'http://{host}/');self.end_headers();return
-            if not self.authorized():return self.reply('<h1>MANU • Configuration</h1><p>Wi-Fi ouvert : utilise le portail uniquement dans un lieu de confiance. Saisis le code affiché sur son écran pour accéder aux réglages.</p><form method="post" action="/login"><input name="password" type="password" required><button>Ouvrir</button></form>')
+            if not self.authorized():return self.reply('<h1>MANU • Configuration</h1><p>Utilise ce portail dans un lieu de confiance, surtout si le réseau est ouvert. Saisis le code affiché sur son écran pour accéder aux réglages.</p><form method="post" action="/login"><input name="password" type="password" required><button>Ouvrir</button></form>')
             c=store.config
             requested=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('profile',[''])[0]
             selected=requested if requested in c['profiles'] else c['active_profile'];p=c['profiles'][selected]
@@ -115,10 +119,10 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                     history=[t for t in attempts.get(ip,[]) if now-t<60]
                     if len(history)>=5:return self.reply('Trop de tentatives. Réessaie dans une minute.',429)
                     attempts[ip]=history+[now]
-                if hmac.compare_digest(data.get('password',''),store.ap_password):return self.reply('<h1>Connecté</h1><a href="/">Ouvrir les réglages</a><script>location.replace("/")</script>',cookie=True)
+                if same_token(data.get('password',''),store.ap_password):return self.reply('<h1>Connecté</h1><a href="/">Ouvrir les réglages</a><script>location.replace("/")</script>',cookie=True)
                 return self.reply('Code incorrect. <a href="/">Réessayer</a>',403)
             if self.path=='/face-preview':
-                if not self.authorized() or not hmac.compare_digest(data.get('csrf',''),token):return self.reply('Accès refusé',403)
+                if not self.authorized() or not same_token(data.get('csrf',''),token):return self.reply('Accès refusé',403)
                 trial=dict(store.config)
                 for k,low,high in [('eye_speed',40,200),('eye_blink',25,200),('eye_brightness',5,100),('eye_expressiveness',0,100)]:
                     try:trial[k]=max(low,min(high,int(data[k])))
@@ -128,7 +132,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 state['face_preview_config']={k:v for k,v in trial.items() if k.startswith('eye_')};state['face_preview_emotion']=data.get('expression') if data.get('expression') in EXPRESSIONS else 'normal';state['face_preview_until']=time.monotonic()+5
                 return self.reply('Aperçu envoyé')
             if self.path=='/audio-test':
-                if not self.authorized() or not hmac.compare_digest(data.get('csrf',''),token):return self.reply('Accès refusé',403)
+                if not self.authorized() or not same_token(data.get('csrf',''),token):return self.reply('Accès refusé',403)
                 if data.get('kind')=='mic' and state.get('muted'):return self.reply('Micro coupé.',403)
                 trial=dict(store.config)
                 for k,cmd in [('mic','arecord'),('speaker','aplay')]:
@@ -140,7 +144,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 try:msg=test_audio(data.get('kind'),trial).encode()
                 finally:state['audio_test_active']=False
                 self.send_response(200);self.send_header('Content-Type','text/plain; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(msg)));self.end_headers();self.wfile.write(msg);return
-            if self.path!='/save' or not self.authorized() or not hmac.compare_digest(data.get('csrf',''),token):return self.reply('Accès refusé',403)
+            if self.path!='/save' or not self.authorized() or not same_token(data.get('csrf',''),token):return self.reply('Accès refusé',403)
             c=store.config;notices=[]
             with store.lock:
                 old=data.get('selected_profile',c['active_profile']);old=old if old in c['profiles'] else 'invité'

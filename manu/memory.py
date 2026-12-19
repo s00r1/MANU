@@ -1,5 +1,5 @@
 """Bounded, per-person long-term memory retrieval using local SQLite only."""
-import re, unicodedata, time, sqlite3
+import heapq, re, unicodedata, time, sqlite3
 
 def tokens(text, limit=None):
     s=unicodedata.normalize('NFKD',str(text).casefold())
@@ -38,21 +38,26 @@ class Memory:
         if not self.permitted(profile):return []
         terms=tokens(query,12)
         if not terms:return []
+        wanted=set(terms)
+        count=max(1,min(12,int(limit)))
         with self.store.connect() as c:
-            # Scan a bounded window, with Unicode-normalized matching, no FTS extension required on ARM.
             if self.fts:
                 query=' OR '.join('"'+w+'"' for w in terms)
-                rows=c.execute('SELECT m.id,m.role,m.content FROM messages_fts JOIN messages m ON m.id=messages_fts.rowid WHERE messages_fts MATCH ? AND m.profile=? ORDER BY bm25(messages_fts),m.id DESC LIMIT 200',(query,profile)).fetchall()
-            else:rows=c.execute('SELECT id,role,content FROM messages WHERE profile=? ORDER BY id DESC LIMIT 20000',(profile,)).fetchall()
-        ranked=[]
-        for i,role,content in rows:
-            score=len(set(terms)&set(tokens(content)))
-            if score:ranked.append((score,0,i,role,content[:600]))
+                rows=c.execute('SELECT m.id,m.role,m.content FROM messages_fts JOIN messages m ON m.id=messages_fts.rowid WHERE messages_fts MATCH ? AND m.profile=? ORDER BY bm25(messages_fts),m.id DESC LIMIT 200',(query,profile))
+            else:
+                rows=c.execute('SELECT id,role,content FROM messages WHERE profile=? ORDER BY id DESC LIMIT 20000',(profile,))
+            # Keep only the best matches, even on SQLite builds without FTS5.
+            def matches():
+                for i,role,content in rows:
+                    score=len(wanted.intersection(tokens(content)))
+                    if score:
+                        yield score,0,i,role,content[:600]
+            ranked=heapq.nlargest(count,matches())
         for i,content in self.list(profile):
             score=len(set(terms)&set(tokens(content)))
             if score:ranked.append((score,1,i,'souvenir',content))
         ranked.sort(reverse=True)
-        return [{'type':r[3],'texte':r[4]} for r in ranked[:max(1,min(12,int(limit)))]]
+        return [{'type':r[3],'texte':r[4]} for r in ranked[:count]]
     def forget(self,profile,fact_id):
         if not self.permitted(profile):return False
         with self.store.connect() as c:

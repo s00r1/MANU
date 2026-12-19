@@ -7,7 +7,7 @@
 NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 [![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
-![Version](https://img.shields.io/badge/version-0.7.0-20B2AA)
+![Version](https://img.shields.io/badge/version-0.8.0-20B2AA)
 ![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -16,7 +16,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 </div>
 
 > [!IMPORTANT]
-> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.7.0 est une version de développement : tests logiciels automatisés, validation matérielle encore à faire.
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.8.0 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.8.0](docs/RELEASE-v0.8.0.md).
 
 ## Ce que sait faire MANU
 
@@ -101,7 +101,9 @@ Résultat attendu : **NanoPi NEO**, `armv7l`, Debian 13. Utilise Ethernet pour t
 
 ### Étape 3 — Installer MANU en une commande
 
-Sur un système fraîchement préparé, depuis le compte administrateur :
+Pour installer la v0.8.0 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.8.0.
+
+La commande suivante installe la branche par défaut de GitHub. Sa version peut différer de celle de cette archive.
 
 ```bash
 sudo apt update && sudo apt install -y git && git clone https://github.com/s00r1/MANU.git && cd MANU && sudo bash install.sh
@@ -186,7 +188,7 @@ flowchart TD
 | **K2** | Ferme le portail, rejoint le Wi-Fi configuré et lance une conversation sans mot de réveil |
 | **K3** | Interrompt immédiatement la lecture et ferme la conversation, puis revient en veille |
 
-Au premier démarrage sans clé, MANU ouvre automatiquement le mode K1. L'écran OLED affiche le nom du réseau, son code d’administration temporaire et son adresse.
+Par défaut, au premier démarrage sans clé, MANU ouvre automatiquement le mode K1. L'écran OLED affiche le nom du réseau, son code d’administration temporaire et son adresse.
 
 1. Sur ton téléphone, rejoins **MANU-SETUP** sans mot de passe Wi-Fi (par défaut).
 2. Ouvre le portail captif proposé. S'il ne s'affiche pas, reste connecté malgré l'absence d'Internet, puis ouvre [http://192.168.77.1](http://192.168.77.1).
@@ -339,6 +341,10 @@ Le mode démo ouvre le portail sur http://127.0.0.1:8080 et affiche son code dan
 **MANU · Un petit robot, beaucoup de personnalité.**
 
 </div>
+
+## Démarrage local en v0.8.0
+
+Pour garder un réseau Wi-Fi déjà configuré sans clé Gemini, renseigne `wifi_ssid`, `interface` et `"local_boot": true` dans `/var/lib/manu/settings.json` avec le service arrêté. NetworkManager peut conserver seul le secret du réseau. Si le réseau est déjà associé, MANU évite de relancer la connexion. K1 reste disponible pour ajouter une clé. Avec `"open_hotspot": false`, le code OLED sert de mot de passe WPA2 et de code web. K2 revient en mode vocal.
 
 ## Nouveautés 0.6.0 : commandes et caractère
 

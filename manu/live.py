@@ -20,8 +20,8 @@ class Live:
                 try:
                     self.state['conversation_active']=False;self.state.pop('speaker_handoff',None);self.state.pop('room',None);profile=await local.wait()
                 except asyncio.CancelledError:raise
-                except Exception:
-                    self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible');await asyncio.sleep(10);continue
+                except Exception as exc:
+                    self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible (%s)',type(exc).__name__);await asyncio.sleep(10);continue
                 self.state['profile']=profile;local.local_profile=profile;self.state['conversation_active']=True;self.calls=Calls();network_attempts=0;self.unknown_until=0.
                 room=Room(c.get('group_context',True) and c.get('speaker_guard',True),c.get('group_turn_limit',24));self.state['room']=room
                 room.join(profile);await asyncio.to_thread(self.store.mark_seen,profile)
@@ -88,7 +88,13 @@ class Live:
                     self.store.add(profile,'utilisateur',u);self.store.remember(profile,u)
                     # Do not copy collective replies about other participants into private histories.
                     if not group:self.store.add(profile,'Manu',b)
-                await asyncio.to_thread(write)
+                job=asyncio.create_task(asyncio.to_thread(write))
+                try:
+                    await asyncio.shield(job)
+                except asyncio.CancelledError:
+                    # SQLite must finish before profile changes or shutdown.
+                    await job
+                    raise
             async def stop_player():
                 nonlocal player
                 if self.state.get('voice_envelope'):self.state['voice_envelope'].clear()
@@ -111,7 +117,10 @@ class Live:
                     if self.state.get('alarm_active'):return 'alarm'
                     if self.state.get('muted'):return 'muted'
                     if tool_busy or ((speaking or waiting_since) and (guard or not c.get('full_duplex'))):
-                        recognizer.Reset();continue
+                        recognizer.Reset()
+                        # A buffered read may complete without yielding to receive().
+                        await asyncio.sleep(0)
+                        continue
                     chunk=normalize_audio(chunk,c)
                     result=await asyncio.to_thread(local.speech.feed,recognizer,chunk)
                     if result:
@@ -185,7 +194,7 @@ class Live:
                     if s.get('turnComplete') or s.get('interrupted'):
                         if s.get('turnComplete') and self.pool:self.pool.healthy(key)
                         # Some Live turns deliver transcription without PCM. Use local voice only if no audio was received.
-                        fallback=''.join(bot).strip() if s.get('turnComplete') and not audio_played and not after_turn else ''
+                        fallback=''.join(bot).strip() if s.get('turnComplete') and not s.get('interrupted') and not audio_played and not after_turn else ''
                         await persist(completed=bool(s.get('turnComplete') and not s.get('interrupted')))
                         if player and player.stdin and not player.stdin.is_closing():player.stdin.close()
                         if player:

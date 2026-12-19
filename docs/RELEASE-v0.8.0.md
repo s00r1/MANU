@@ -1,0 +1,27 @@
+# MANU v0.8.0 · Version candidate
+
+Cible testée — FriendlyARM NanoPi NEO H3, Armbian Debian 13.8 armv7l, Python 3.13, NanoHat OLED sur I²C0 à 0x3c.
+
+## Utilisation
+
+Le paramètre `"awake_eyes": true` conserve le regard et le clignement pendant la veille vocale. Un point d’exclamation indique une erreur. La coupure du micro conserve les paupières fermées. Le rendu s’exécute dans son propre fil dès le démarrage.
+
+Avec `"local_boot": true` et un SSID déjà configuré, le démarrage sans clé laisse le dongle sur le réseau habituel. K1 active temporairement MANU-SETUP. Si `open_hotspot` vaut false, le code OLED sert à rejoindre ce réseau puis à ouvrir le portail sur http://192.168.77.1. Ajoute la clé Gemini, enregistre puis appuie sur K2. K3 interrompt la conversation. La phrase de réveil par défaut est « wesh Manu ».
+
+## Installation et mise à jour
+
+Extraire l’archive dans un dossier distinct et lancer `sudo bash install.sh` via Ethernet. Le script peut redémarrer la carte. Conserver une copie privée des réglages et de la base SQLite, ainsi que l’ancienne version du programme. Ne pas publier ces fichiers. Aucun changement de schéma n’est requis par la v0.8.0.
+
+Le paquet Debian python3-cbor2 évite la compilation de Rust sur le H3. Le script scripts/vosk_arm.py retire uniquement la demande de pile exécutable de la bibliothèque ARMv7 connue de Vosk 0.3.45, après contrôle de son SHA-256. Une bibliothèque déjà corrigée est laissée intacte. Une autre version demandant une pile exécutable arrête l’installation. Une réinstallation de Vosk peut nécessiter de relancer le script.
+
+Si l’entrée analogique H3 est utilisée et que la capture échoue, vérifier `amixer -c Codec sget Mic1`. Pour activer cette entrée et mémoriser le réglage, exécuter `sudo amixer -c Codec sset Mic1 cap` puis `sudo alsactl store Codec`. Pour un micro USB, sélectionner le matériel dans K1.
+
+## Correctifs et contrôles
+
+- La boucle audio laisse progresser la réception Gemini lorsque les blocs sont déjà en mémoire. La fin de session attend l’écriture SQLite en cours.
+- La reconnaissance applique la même marge de séparation au réveil, à l’inscription et en conversation.
+- Les recherches SQLite sans FTS5 traitent les résultats progressivement. Le planificateur évite de relire les listes de réveils en veille. L’OLED évite les trames identiques.
+- L’association Wi-Fi existante est préservée. Le service peut réutiliser un profil NetworkManager portant le nom du SSID.
+- Le diagnostic audio vérifie la présence de matériel pour le choix automatique. Les réglages sont synchronisés avant remplacement et le portail accepte les saisies accentuées sans exception.
+
+Les contrôles matériels concernent la détection et les flux numériques. La qualité acoustique, le rendu visuel, les pressions physiques et la conversation Gemini restent à confirmer. Les essais ont été réalisés par étapes sur la carte, sans réexécuter une installation complète sur une deuxième carte vierge.

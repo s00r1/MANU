@@ -10,13 +10,15 @@ def eyes(state,c):
     except Exception:
         state['oled_status']='Indisponible : vérifier bus et pilote';log.warning('OLED indisponible : vérifier bus et pilote');return
     state['oled_status']='Initialisé'
-    face=Face();brightness=None
+    face=Face();brightness=None;previous=None
     while True:
         try:
             now=time.monotonic();mode=state.get('face','idle'); im=Image.new('1',(128,64));d=ImageDraw.Draw(im)
             preview=mode=='setup' and now<state.get('face_preview_until',0)
             settings=state.get('face_preview_config',{}) if preview else c
-            if preview:mode='idle'
+            fault=mode=='error'
+            if preview or (mode in ('sleep','error') and c.get('awake_eyes',False)):
+                mode='idle'
             if state.get('alarm_active') and mode!='setup' and not state.get('scenario_active'):mode='alarm'
             contrast=max(0,min(255,round(settings.get('eye_brightness',100)*2.55)))
             if brightness!=contrast:device.contrast(contrast);brightness=contrast
@@ -31,9 +33,16 @@ def eyes(state,c):
                 envelope=state.get('voice_envelope');level=envelope.sample(now) if envelope else 0.
                 frame=face.update(now,mode,emotion,level,settings.get('eye_expressiveness',80),settings.get('eye_speed',100),settings.get('eye_blink',100))
                 draw_face(d,frame,settings.get('eye_style','rounded'))
+                if fault:d.text((0,0),'!',fill=255)
                 if mode=='alarm':d.text((4,0),'REVEIL !',fill=255)
-            device.display(im);state['oled_status']='Affichage OK';time.sleep(1/max(8,min(25,c.get('oled_fps',20))))
-        except Exception:state['oled_status']='Erreur affichage';log.warning('Erreur affichage OLED');time.sleep(2)
+            pixels=im.tobytes()
+            if pixels!=previous:
+                device.display(im)
+                if previous is None:
+                    log.info('OLED actif, première image envoyée')
+                previous=pixels
+            state['oled_status']='Affichage OK';time.sleep(1/max(8,min(25,c.get('oled_fps',20))))
+        except Exception:previous=None;brightness=None;state['oled_status']='Erreur affichage';log.warning('Erreur affichage OLED');time.sleep(2)
 
 def buttons(pins,callback,active_low=False):
     # Modern Armbian kernels use the character-device GPIO interface.
