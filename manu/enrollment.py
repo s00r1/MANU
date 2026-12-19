@@ -2,6 +2,7 @@
 import asyncio,re,math,time,json,logging
 from .local import normalize,cosine,identify,open_mic,terminate
 from .audio import normalize_audio
+from .voice import phrases
 
 log=logging.getLogger('manu')
 # Fast first pass only. A free-form retry accepts names outside this vocabulary.
@@ -114,7 +115,7 @@ async def enroll(local,initial=None,target=None):
             for attempt in range(2):
                 prompt=(f'Phrase {i+1} sur trois. Répète après moi. ' if attempt==0 else
                         'Je n’ai pas pu vérifier ta voix. Répète lentement, sans pause. ')
-                result=await ask(local,prompt+q,phrase=q)
+                result=await ask(local,prompt+q if attempt else phrases[('first','second','third')[i]],phrase=q)
                 vector=voice_vector(result)
                 if vector and (not vectors or min(cosine(vector,x) for x in vectors)>=.55):
                     vectors.append(vector);state['message']=f'Voix {i+1}/3';break
@@ -132,7 +133,7 @@ async def enroll(local,initial=None,target=None):
             p['voiceprints']=vectors;p['voice_consent']=True;p['enrolled_at']=time.time()
             store.save()
         log.info('Profil vocal enregistré avec trois échantillons')
-        await local.say('Profil enregistré. Enchanté, '+name+' !')
+        await local.say(phrases['saved'])
         return name
     finally:
         state['onboarding']=False

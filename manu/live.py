@@ -9,6 +9,8 @@ from .reliability import Calls, classify, retry_delay
 from .turns import route, Metrics, text_turn
 from .enrollment import enroll, enroll_group
 from .room import Room
+from .local import local_answer, wants_enrollment
+from .voice import phrases, greeting
 log=logging.getLogger('manu')
 class Live:
     def __init__(self,store,state):self.store=store; self.state=state; self.pool=None
@@ -18,7 +20,7 @@ class Live:
         try:
             while True:
                 try:
-                    self.state['conversation_active']=False;self.state.pop('speaker_handoff',None);self.state.pop('room',None);profile=await local.wait()
+                    self.state['conversation_active']=False;self.state.pop('greet_on_connect',None);self.state.pop('speaker_handoff',None);self.state.pop('room',None);profile=await local.wait()
                 except asyncio.CancelledError:raise
                 except Exception as exc:
                     self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible (%s)',type(exc).__name__);await asyncio.sleep(10);continue
@@ -28,14 +30,9 @@ class Live:
                 while True:
                     key=self.pool.choose()
                     if not key:
-                        self.state.pop('pending_prompt',None)
-                        if not c.get('keys') and profile!='invité':
-                            self.state['face']='listen'
-                            await local.say('Bonjour '+profile+'. Je suis en mode local. Tu peux demander un minuteur après le mot de réveil.')
-                            local.local_until=0
-                        else:
-                            self.state['face']='error';self.state['message']='Clés indisponibles';local.local_until=time.monotonic()+60
-                            await local.say('Je suis hors connexion. Les réveils et minuteurs restent disponibles.')
+                        request=self.state.pop('pending_prompt','')
+                        local.local_until=0
+                        await local.say(local_answer(request) if not c.get('keys') else phrases['lost'])
                         break
                     try:
                         result=await self.session(key,profile,local)
@@ -44,25 +41,30 @@ class Live:
                             handoff=self.state.pop('speaker_handoff',None)
                             if not handoff:break
                             profile=handoff['profile']
-                            if handoff['kind']=='unknown' and c.get('auto_enroll',True) and time.monotonic()>=self.unknown_until:
+                            if handoff['kind']=='unknown' and wants_enrollment(handoff['text']) and c.get('auto_enroll',True) and time.monotonic()>=self.unknown_until:
                                 profile=await (enroll_group(local,handoff['sample']) if room.enabled and c.get('quick_group_enroll',True) else enroll(local,handoff['sample']))
                                 if profile=='invité':self.unknown_until=time.monotonic()+120
+                                break
                             if room.join(profile):await asyncio.to_thread(self.store.mark_seen,profile)
                             self.state['profile']=profile;local.local_profile=profile;self.state['pending_prompt']=handoff['text']
                             self.calls=Calls();metrics.switches+=1;network_attempts=0
                             continue
-                        await asyncio.sleep(.15)
+                        if result!='reconnect':await asyncio.sleep(.15)
                     except asyncio.CancelledError:raise
                     except Exception as e:
                         failure=classify(e)
                         if failure=='quota':self.pool.quota(key,retry_delay(e))
                         elif failure=='auth':self.pool.disable(key)
                         elif failure=='network' and network_attempts<2 and not self.state.get('alarm_active'):
-                            network_attempts+=1;self.state['face']='think';self.state['message']='Reconnexion réseau';await asyncio.sleep(.5*network_attempts);continue
+                            network_attempts+=1
+                            self.state['face']='think'
+                            self.state['message']='Reconnexion réseau'
+                            if not self.pool.rotate(key):await asyncio.sleep(.4*network_attempts)
+                            continue
                         else:
                             self.state.pop('pending_prompt',None)
-                            self.state['face']='error';self.state['message']='Connexion à rétablir';log.warning('Échec session (%s)',type(e).__name__);local.local_until=time.monotonic()+60;await local.say('Connexion indisponible. Je peux toujours gérer les réveils localement.');break
-                        self.state['face']='think';self.state['message']='Reconnexion';await asyncio.sleep(.25)
+                            self.state['face']='error';self.state['message']='Connexion à rétablir';log.warning('Échec session (%s)',type(e).__name__);local.local_until=time.monotonic()+60;await local.say(phrases['lost']);break
+                        self.state['face']='think';self.state['message']='Reconnexion';await asyncio.sleep(0)
         finally:
             self.state['conversation_active']=False;self.state.pop('room',None);await local.music.stop()
     async def session(self,key,profile,local):
@@ -71,6 +73,7 @@ class Live:
         url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?'+urllib.parse.urlencode({'key':key})
         room=self.state.get('room');group=bool(room and room.group)
         prompt=await asyncio.to_thread(self.store.prompt,profile,not group)
+        prompt+=' Ne propose pas de minuteur, de réveil ou de création de profil spontanément. Réponds directement à la demande.'
         if room and room.enabled:prompt+=room.prompt()
         if group:prompt+='\nDiscussion collective : aucune recherche dans les souvenirs privés. Seules les paroles de ce fil commun sont disponibles ; ne prétends pas connaître le passé individuel.'
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':prompt}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
@@ -84,8 +87,14 @@ class Live:
             pending=self.state.get('pending_prompt')
             if pending:
                 metrics.begin();await ws.send(json.dumps(text_turn(pending)))
-                self.state.pop('pending_prompt',None)
-            recognizer=local.speech.recognizer();mic=await open_mic(c)
+            recognizer=local.speech.recognizer() if guard else local.speech.sleep_recognizer(c['sleep_phrase'])
+            if self.state.pop('greet_on_connect',False) and not pending:
+                await local.say(greeting(c,profile,self.state))
+            self.state['face']='listen' if not pending else 'think'
+            mic=await open_mic(c)
+            self.state.pop('pending_prompt',None)
+            replay=pending or None
+            reconnect=False
             player=None; user=[pending] if pending else []; bot=[]; last_activity=time.monotonic(); speaking=False; after_turn=None; audio_played=False; queued_music=None; waiting_since=time.monotonic() if pending else 0.; tool_busy=False
             async def persist(completed=False):
                 u=' '.join(user);b=''.join(bot);user.clear();bot.clear()
@@ -112,7 +121,7 @@ class Live:
                     if self.state.get('speech_player') is player:self.state.pop('speech_player',None)
                     player=None
             async def record():
-                nonlocal last_activity,waiting_since
+                nonlocal last_activity,waiting_since,replay
                 while True:
                     if self.state.get('alarm_active'):return 'alarm'
                     if self.state.get('muted'):return 'muted'
@@ -129,6 +138,8 @@ class Live:
                         await asyncio.sleep(0)
                         continue
                     chunk=normalize_audio(chunk,c)
+                    if not guard:
+                        await ws.send(json.dumps({'realtimeInput':{'audio':{'data':base64.b64encode(chunk).decode(),'mimeType':'audio/pcm;rate=16000'}}}))
                     result=await asyncio.to_thread(local.speech.feed,recognizer,chunk)
                     if result:
                         text=result.get('text','')
@@ -137,25 +148,27 @@ class Live:
                         if guard:
                             d=route(c['profiles'],profile,result,c['speaker_threshold'],c.get('speaker_margin',.10),c['sleep_phrase'])
                             if d.kind=='sleep':return 'sleep'
-                            if d.kind=='unknown' and profile=='invité' and (not c.get('auto_enroll',True) or time.monotonic()<getattr(self,'unknown_until',0)):
+                            if d.kind=='unknown' and profile=='invité' and (not wants_enrollment(text) or not c.get('auto_enroll',True) or time.monotonic()<getattr(self,'unknown_until',0)):
                                 d=type(d)('send','invité',d.text)
                             if d.kind in ('switch','unknown'):
                                 self.state['speaker_handoff']={'kind':d.kind,'profile':d.profile,'text':d.text,'sample':result}
                                 return 'switch'
                             if d.kind=='send':
+                                replay=d.text
                                 user.append(d.text);metrics.begin();waiting_since=time.monotonic();self.state['face']='think'
                                 await ws.send(json.dumps(text_turn(d.text)))
-                    if not guard:
-                        await ws.send(json.dumps({'realtimeInput':{'audio':{'data':base64.b64encode(chunk).decode(),'mimeType':'audio/pcm;rate=16000'}}}))
             async def receive():
-                nonlocal player,last_activity,speaking,after_turn,audio_played,queued_music,waiting_since,tool_busy
+                nonlocal player,last_activity,speaking,after_turn,audio_played,queued_music,waiting_since,tool_busy,replay
                 while True:
                     msg=json.loads(await ws.recv()); s=msg.get('serverContent',{})
                     if msg.get('error'):raise RuntimeError(str(msg['error']))
                     if msg.get('goAway'):return 'reconnect'
                     if s.get('modelTurn'):last_activity=time.monotonic()
+                    # Never replay a turn after an action, audible output or cancellation.
+                    if msg.get('toolCall') or s.get('interrupted') or s.get('turnComplete'):
+                        replay=None
                     if msg.get('toolCall'):
-                        tool_busy=True;responses=[]
+                        self.state['face']='think';tool_busy=True;responses=[]
                         for call in msg['toolCall'].get('functionCalls',[]):
                             async def dispatch(name,args):
                                 nonlocal after_turn,queued_music
@@ -178,6 +191,7 @@ class Live:
                         tool_busy=False
                     if not guard and s.get('inputTranscription',{}).get('text'):
                         user.append(s['inputTranscription']['text']); last_activity=time.monotonic()
+                        if not speaking:self.state['face']='think'
                     if s.get('outputTranscription',{}).get('text'):
                         text=s['outputTranscription']['text'];bot.append(text); last_activity=time.monotonic()
                         t=normalize(''.join(bot))
@@ -189,6 +203,7 @@ class Live:
                         if data.get('data') and data.get('mimeType','').startswith('audio/'):
                             raw=base64.b64decode(data['data'])
                             if len(raw)<4 or len(raw)%2:continue
+                            replay=None
                             metrics.first_audio()
                             if not player or player.returncode is not None:
                                 player=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000','--buffer-time=100000','--period-time=20000',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
@@ -225,10 +240,19 @@ class Live:
                 done,pending=await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
                 for t in done:
                     result=t.result()
-                    if result:return result
+                    if result:
+                        reconnect=result=='reconnect'
+                        return result
+            except Exception:
+                reconnect=True
+                raise
             finally:
                 for t in tasks:t.cancel()
                 await asyncio.gather(*tasks,return_exceptions=True)
                 await stop_player()
                 await terminate(mic)
-                await persist()
+                if reconnect and replay:
+                    # Only complete text turns are transferable. Keep partial audio private.
+                    self.state['pending_prompt']=replay
+                else:
+                    await persist()

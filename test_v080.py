@@ -288,7 +288,10 @@ class Startup(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(request('/generate_204','HEAD')[0],302)
                 status,_,page=await asyncio.to_thread(request,'/')
                 self.assertEqual(status,200)
-                self.assertIn('action="/save"',page)
+                self.assertIn('action="/api/settings"',page)
+                self.assertNotIn('name="clear_history"',page)
+                status,_,advanced=await asyncio.to_thread(request,'/advanced')
+                self.assertIn('action="/save"',advanced)
                 self.assertNotIn('action="/login"',page)
                 token=re.search('name="csrf" value="([^"]+)"',page)[1]
                 status,_,res=await asyncio.to_thread(request,'/save','POST',dict(csrf=token,open_hotspot='on',name='ManuTest'))

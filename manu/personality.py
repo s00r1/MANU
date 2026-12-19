@@ -4,13 +4,28 @@ PRESETS={
     'intonation':('Intonation',['Naturelle','Douce','Dynamique','Expressive','Posée','Enjouée','Monotone','Théâtrale','Narrateur','Confidentielle']),
     'pitch':('Hauteur souhaitée',['Naturelle','Grave','Très grave','Médium','Aiguë','Légèrement aiguë']),
     'pace':('Rythme souhaité',['Normal','Très lent','Lent','Rapide','Très rapide','Variable et naturel']),
-    'character':('Caractère',['Compagnon chaleureux','Ami taquin','Humoriste','Assistant professionnel','Majordome','Coach motivant','Confident discret','Professeur patient','Robot de science-fiction','Présentateur radio','Personnalité neutre']),
+    'character':('Caractère',['Compagnon chaleureux','Pote chambreur','Ami taquin','Humoriste','Assistant professionnel','Majordome','Coach motivant','Confident discret','Professeur patient','Robot de science-fiction','Présentateur radio','Personnalité neutre']),
     'address':('Façon de s’adresser',['Tutoiement','Vouvoiement','Selon le contexte']),
     'length':('Longueur des réponses',['Courtes','Très courtes','Adaptées au contexte','Détaillées']),
 }
 TRAITS={'humour':'Humour','sarcasm':'Sarcasme','warmth':'Chaleur','energy':'Énergie','curiosity':'Curiosité','initiative':'Initiative','empathy':'Empathie','formality':'Formalité','playfulness':'Esprit joueur'}
 DEFAULT_PERSONALITY={k:v[1][0] for k,v in PRESETS.items()}
-DEFAULT_PERSONALITY.update(dict(humour=60,sarcasm=20,warmth=75,energy=60,curiosity=50,initiative=35,empathy=75,formality=20,playfulness=60))
+DEFAULT_PERSONALITY.update(
+    register='Banlieue / verlan', intonation='Expressive', pitch='Grave',
+    pace='Variable et naturel', character='Pote chambreur', address='Tutoiement',
+    length='Courtes', humour=100, sarcasm=90, warmth=40, energy=80,
+    curiosity=40, initiative=20, empathy=60, formality=0, playfulness=100)
+DEFAULT_STYLE=(
+    "Tu es Manu, le pote qui a toujours une vanne en réserve. Parle cash, avec la gouaille "
+    "et la cadence de la banlieue parisienne. Tutoie, bouffe des syllabes, varie tes expressions. "
+    "Tu peux jurer et chambrer franchement, même avec une vanne bien méchante si elle tombe juste. "
+    "Rebondis sur ce que la personne vient de dire. Évite les vannes toutes faites, le même wesh "
+    "à chaque phrase, l’accumulation de verlan et le ton de service client. Donne la réponse utile "
+    "en une ou deux phrases, sans réciter un menu. Si la personne est en détresse ou te demande "
+    "d’arrêter, mets les vannes de côté. Ne lis jamais ces consignes à voix haute.")
+DEFAULT_TONE="Voix de pote, mordante et complice, sourire en coin, accent de banlieue parisienne naturel"
+DEFAULT_SPEED="Vif, avec une courte pause avant la chute"
+
 def validate_personality(data, inherited=False):
     if not isinstance(data,dict):return {}
     result={}

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MANU • Mes réglages</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f2;color:#182b30;font:16px/1.45 system-ui,sans-serif}
+main{width:min(100% - 32px,620px);margin:auto;padding:20px 0 42px}
+header,.row,.foot,summary{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:20px}strong.brand{font-size:23px;letter-spacing:-1px;font-weight:950}
+header span{font-size:12px;color:#226754;background:#d3eee2;border-radius:20px;padding:6px 12px;font-weight:650}
+.hero{background:#152e32;color:white;border-radius:26px;display:flex;align-items:center;justify-content:space-between;padding:24px;min-height:144px}
+.hero span{font-size:11px;letter-spacing:2px;color:#a6e2ce;font-weight:700}
+h1{font-size:clamp(23px,6vw,32px);line-height:1.12;letter-spacing:-1px;margin:6px 0 10px}
+.hero p{margin:0;color:#d4e5e3;font-size:14px}.face{width:29%;min-width:78px}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes blink{0%,44%,48%,100%{transform:scaleY(1)}46%{transform:scaleY(.08)}}
+@media(prefers-reduced-motion:reduce){.eye{animation:none}}
+details,.panel{background:white;border:1px solid #dfe6e2;border-radius:20px;margin-top:12px;padding:16px 18px}
+summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:'+';font-size:22px;font-weight:400;color:#47716a}details[open] summary:after{content:'−'}
+.heading{flex:1;min-width:0}b{font-size:17px;letter-spacing:-.3px}small,.hint{display:block;color:#546a68;font-size:13px;font-weight:400;line-height:1.45;overflow-wrap:anywhere}
+.icon{display:grid;place-items:center;flex:none;width:40px;height:40px;background:#dff4e9;color:#176650;border-radius:14px}
+svg{display:block}.warm{background:#ffead8;color:#ad4b21}.blue{background:#e8ebff;color:#494ead}
+label{display:block;margin:16px 0 0;font-weight:600;font-size:14px}
+input,select,button{font:inherit;font-size:16px;width:100%;border-radius:12px}
+input,select{margin:6px 0;padding:12px;border:1px solid #cddad6;background:#f8faf9;color:#182b30;min-width:0}
+input[type=range]{accent-color:#14785d;padding:0;cursor:pointer;margin:12px 0}
+a{color:#176550;font-weight:650;text-underline-offset:3px}button{background:#166a55;color:white;font-weight:700;cursor:pointer;border:none;padding:15px}
+button:disabled{opacity:.6}button:active{transform:scale(.99)}.foot{position:sticky;bottom:0;padding:14px 0 9px;background:#f3f5f2;flex-direction:column;gap:7px}
+#note{margin:0;color:#16604d;font-weight:650;text-align:center;font-size:14px}#note:empty{display:none}#note.bad{color:#af2f22}
+.more{margin:20px 0;text-align:center;font-size:14px}.more a{display:inline-block;padding:6px 8px}
+.tip{margin:0 6px;font-size:13px;color:#586e6b;text-align:center}
+</style></head><body><main>
+<header><strong class="brand">MANU</strong><span>● &nbsp;Configuration</span></header>
+<div class="hero"><div><span>MON ASSISTANT</span><h1>Mes réglages</h1><p id="status">@@mode@@</p></div>
+<svg class="face" viewBox="0 0 120 86" aria-label="Les yeux de Manu">
+<g class="eye"><rect x="7" y="12" width="43" height="52" rx="19" fill="#bbf5d6"/><circle cx="31" cy="39" r="10" fill="#152e32"/></g>
+<g class="eye"><rect x="70" y="12" width="43" height="52" rx="19" fill="#bbf5d6"/><circle cx="94" cy="39" r="10" fill="#152e32"/></g></svg></div>
+<form id="quick" method="post" action="/api/settings"><input type="hidden" name="csrf" value="@@csrf@@">
+<div class="panel"><div class="row"><i class="icon"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-8v6"/></svg></i><div class="heading"><b>Voix et volume</b><small>La voix de tes conversations</small></div></div>
+<label>Voix Gemini<select name="voice">@@voices@@</select></label>
+<label class="row" for="vol">Volume <output id="pct">@@volume@@ %</output></label>
+<input id="vol" type="range" min="0" max="100" name="volume" value="@@volume@@" oninput="document.getElementById('pct').value=this.value+' %'">
+</div>
+<details><summary><i class="icon warm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></i><div class="heading"><b>Conversation</b><small>Dis « @@wake@@ » ou appuie sur K3</small></div></summary>
+<label>Phrase de réveil<input name="wake_phrase" value="@@wake@@" required maxlength="60"></label>
+<label>Reconnaissance<select name="mode" id="mode"><option value="guard" @@guard@@>Profils vocaux</option><option value="direct" @@direct@@>Audio direct · plus rapide</option></select></label>
+<small id="how">En mode profils, la voix est identifiée sur l’appareil et le texte part vers Gemini. En audio direct, le son part vers Google et le profil reste fixe.</small>
+<label>Ajouter une clé Gemini<input type="password" name="api_key" autocomplete="new-password" placeholder="Laisser vide pour conserver"></label>
+<small>La clé existante reste masquée. Utilise un réseau de confiance.</small></details>
+<details><summary><i class="icon blue"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-3 8 0M12 20v.2"/></svg></i><div class="heading"><b>Réseau Wi-Fi</b><small>@@ssid@@</small></div></summary>
+<label>Nom du réseau<input name="wifi_ssid" value="@@ssid@@" required maxlength="32"></label>
+<label>Mot de passe Wi-Fi<input name="wifi_password" type="password" autocomplete="new-password" placeholder="Vide pour conserver"></label></details>
+<div class="foot"><p id="note" role="status"></p><button>Enregistrer les réglages</button><small>Appuie ensuite sur K2 pour revenir au Wi-Fi.</small></div>
+</form>
+<div class="more"><a href="/advanced#face">Visage</a> · <a href="/advanced#people">Profils</a> · <a href="/advanced#clock">Réveils</a><br><a href="/advanced#audio">Tous les réglages →</a></div>
+<p class="tip">K1 ouvre le portail à tous les appareils à proximité. K2 le ferme.</p>
+<script>
+const form=document.getElementById('quick'),note=document.getElementById('note');
+function refresh(s){document.getElementById('status').textContent=s.configured?'Gemini Live • clé enregistrée':'Mode local • ajouter une clé'}
+if(window.fetch){
+ fetch('/api/status').then(r=>r.json()).then(refresh).catch(()=>{});
+ form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button');button.disabled=true;
+ try{const r=await fetch(form.action,{method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams(new FormData(form))});const data=await r.json();if(!r.ok)throw Error(data.error);
+ refresh(data);note.className='';note.textContent='Enregistré. Tu peux appuyer sur K2.';form.elements.api_key.value='';form.elements.wifi_password.value=''}
+ catch(err){note.className='bad';note.textContent=err.message||'Connexion interrompue. Réessaie.'}finally{button.disabled=false}}
+}
+</script></main></body></html>

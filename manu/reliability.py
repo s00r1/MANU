@@ -15,7 +15,7 @@ def classify(exc):
     code=getattr(exc,'code',None) or getattr(exc,'status_code',None) or getattr(getattr(exc,'response',None),'status_code',None)
     reason=(str(getattr(exc,'reason','') or '')+' '+str(exc)).lower()
     if code in (429,1013) or any(t in reason for t in ('resource_exhausted','quota','rate limit','too many requests',"'code': 429",'"code": 429')):return 'quota'
-    if code in (401,403) or any(t in reason for t in ('api key not valid','api_key_invalid','permission_denied','unauthenticated')):return 'auth'
+    if code in (401,403) or any(t in reason for t in ('api key not valid','api key expired','api_key_invalid','api_key_expired','api key was reported as leaked','permission_denied','unauthenticated')):return 'auth'
     if code in (1007,1008) or 'invalid_argument' in reason or 'not_found' in reason:return 'config'
     return 'network'
 

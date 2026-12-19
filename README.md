@@ -18,6 +18,14 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 > [!IMPORTANT]
 > Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.8.0 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.8.0](docs/RELEASE-v0.8.0.md).
 
+## Parler à MANU
+
+Dis « Wesh Manu » ou appuie sur K3. Attends la courte salutation avant de poser ta question. K3 interrompt la réponse. Les yeux sont plus étroits en veille, grands ouverts pendant l’écoute et surmontés de sourcils mobiles pendant la réflexion. Sous les yeux, les barres suivent le niveau du son joué. Aucun texte n’est affiché sur l’OLED.
+
+La voix en ligne par défaut est Puck. Le personnage « Pote chambreur » tutoie, parle familièrement et aime les vannes. Dans K1, la page d’accueil regroupe la voix, le volume, la conversation et le réseau. Dans Tous les réglages, ouvre Voix pour changer le ton. Les profils individuels ont priorité sur les valeurs générales.
+
+Le mode Profils vocaux traite localement la parole et transmet du texte. Le mode Audio direct envoie le son à Gemini et garde un profil fixe. L’accueil local est préenregistré. Sans clé active, seules les fonctions locales restent disponibles.
+
 ## Ce que sait faire MANU
 
 | 🎙️ Conversation | 👀 Visage | 🧠 Mémoire |
@@ -152,7 +160,7 @@ Sur le bus I²C0, l'adresse attendue est 0x3c (ou UU si le noyau la réserve). L
 3. Choisis le projet autorisé ou celui proposé par AI Studio, puis clique sur **Créer une clé API** (ou Create API key).
 4. Copie la clé et conserve-la en privé. Ne la publie jamais dans un dépôt, un ticket ou une capture d'écran.
 5. Vérifie que le modèle Live proposé est accessible à ton projet : [Live API](https://ai.google.dev/gemini-api/docs/live-api), [tarifs](https://ai.google.dev/gemini-api/docs/pricing), [quotas](https://aistudio.google.com/rate-limit).
-6. Dans MANU, appuie sur K1, ouvre la rubrique Gemini Live, colle la clé et enregistre.
+6. Dans MANU, appuie sur K1, ouvre Conversation, colle la clé et enregistre.
 
 Modèle par défaut de MANU : `gemini-3.8-live`. Le champ est modifiable si Google remplace le modèle ; il faut utiliser un identifiant **Live natif audio** pris en charge par le projet. Documentation : [gestion des clés](https://ai.google.dev/gemini-api/docs/api-key).
 
@@ -351,7 +359,7 @@ Pour garder un réseau Wi-Fi déjà configuré sans clé Gemini, renseigne `wifi
 - K1 : réseau ouvert par défaut, portail captif direct sans code ; WPA2 facultatif. L'ouverture automatique dépend d'Android/iOS ; sinon ouvrir http://192.168.77.1. Ne pas saisir de secrets sur un réseau ouvert dans un lieu non fiable.
 - K2 : déclenche une discussion locale puis Gemini, sans mot de réveil, après le premier énoncé. Si une inscription est programmée, MANU pose ses questions d'abord.
 - K3 : lance un échange en veille, sinon arrête le son et annule la session active, puis revient à l'écoute locale. La latence physique reste à mesurer.
-- Les voix inconnues déclenchent une question sur le prénom et une demande de consentement. Trois réponses locales sont recueillies et comparées avant inscription. Un nom déjà utilisé n'est pas réattribué automatiquement. Refus, ambiguïté ou échec : mode invité. En mode protégé, la reconnaissance a lieu au réveil, à K2 et avant chaque prise de parole ; elle n'est pas une authentification sûre.
+- Une voix inconnue reste invitée. L’apprentissage est lancé sur demande depuis Personnes ou par une demande explicite, avec consentement. Trois réponses locales sont recueillies et comparées avant inscription. Un nom déjà utilisé n'est pas réattribué automatiquement. Refus, ambiguïté ou échec : mode invité. En mode protégé, la reconnaissance a lieu au réveil, à K2 et avant chaque prise de parole ; elle n'est pas une authentification sûre.
 - Les profils créés dans K1 sont inscrits au prochain K2 avec consentement oral et trois phrases à répéter. Les réglages de chacun héritent des paramètres généraux ou les remplacent : registre, intonation, hauteur souhaitée, rythme, caractère, tutoiement/vouvoiement, longueur, humour, sarcasme, chaleur, énergie, curiosité, initiative, empathie, formalité et esprit joueur. Le choix du timbre repose sur les voix Gemini ; les autres paramètres sont des consignes au modèle.
 
 ## Nouveautés 0.6.0 : conversation multi-interlocuteurs
@@ -370,7 +378,7 @@ La pré-release v0.6.0 est publiée par GitHub Actions uniquement après la réu
 
 MANU conserve un fil commun temporaire des paroles et réponses de la discussion actuelle, même quand les connexions Gemini changent. Il adapte sa voix et son caractère au locuteur identifié, tout en poursuivant le sujet. Dès qu'un autre participant rejoint le fil (y compris une voix ambiguë), les nouvelles sessions collectives ne chargent plus les anciennes conversations ou préférences privées et l'outil de recherche de souvenirs est désactivé. Les paroles personnelles restent sauvegardées dans leur profil ; les réponses collectives ne sont pas recopiées dans la mémoire privée. Le fil commun reste en RAM (4 à 40 tours réglables, texte borné), effacé à la fin de la discussion. Il peut inclure ce que MANU a déjà dit à voix haute avant l'arrivée d'un autre participant. Les noms et les paroles du fil sont transmis à Gemini, pas les empreintes vocales.
 
-Une nouvelle voix suffisamment distincte peut s'inscrire sans interrompre durablement le sujet : prénom, accord explicite, puis au besoin une phrase supplémentaire pour confirmer deux échantillons cohérents. MANU reprend la demande initiale. En cas de doute, l'invité participe sans recevoir les souvenirs privés. Les profils enregistrés apparaissent dans K1 avec leur dernière détection et les paramètres individuels. Le mode groupe et l'inscription rapide sont configurables. Les voix qui parlent en même temps et les phrases trop brèves restent difficiles à distinguer ; aucune identification biométrique n'est garantie.
+Une nouvelle voix suffisamment distincte peut demander explicitement son inscription : prénom, accord explicite, puis au besoin une phrase supplémentaire pour confirmer deux échantillons cohérents. MANU reprend la demande initiale. En cas de doute, l'invité participe sans recevoir les souvenirs privés. Les profils enregistrés apparaissent dans K1 avec leur dernière détection et les paramètres individuels. Le mode groupe et l'inscription rapide sont configurables. Les voix qui parlent en même temps et les phrases trop brèves restent difficiles à distinguer ; aucune identification biométrique n'est garantie.
 
 ## Pré-release 0.7.0
 

@@ -27,7 +27,7 @@ class Envelope:
 
 class Face:
     def __init__(self,rng=None):
-        self.rng=rng or random.Random();self.x=self.y=0.;self.tx=self.ty=0.;self.nextlook=0.;self.nextblink=0.;self.blink_at=-10.;self.second_blink=False;self.h=28.;self.w=31.;self.energy=0.;self.last=None
+        self.rng=rng or random.Random();self.x=self.y=0.;self.tx=self.ty=0.;self.nextlook=0.;self.nextblink=0.;self.blink_at=-10.;self.second_blink=False;self.h=28.;self.w=31.;self.energy=0.;self.last=None;self.bars=deque(maxlen=23)
     def update(self,now,mode,emotion='normal',level=0,expressiveness=80,speed=100,blink_rate=100):
         delta=.04 if self.last is None else min(.2,max(.005,now-self.last));self.last=now
         speed=max(.4,min(2.,speed/100));express=max(0,min(1,expressiveness/100));rate=max(.25,blink_rate/100)
@@ -59,12 +59,24 @@ class Face:
         duration=.20/speed;phase=(now-self.blink_at)/duration
         b=1 if not 0<=phase<=1 or mode in ('sleep','muted') else .09+.91*abs(2*phase-1)**1.5
         hh=max(3,self.h*b);wink=emotion=='wink' and mode not in ('sleep','muted')
-        return {'x':self.x,'y':self.y,'width':max(20,self.w),'left_h':max(3,hh*(.12 if wink else 1)), 'right_h':hh,'tilt':tilt,'smile':emotion in ('happy','laugh') and mode not in ('sleep','muted') and b>.55,'energy':self.energy}
+        if mode=='talk':
+            self.bars.append(min(1.,math.sqrt(max(0.,level))*1.45))
+        else:
+            self.bars.clear()
+        shift=-6 if mode=='talk' else 5 if mode=='think' else 0
+        if mode=='talk':
+            hh=min(hh,36)
+        return {'thinking':mode=='think','brow':round(2*math.sin(now*4)),
+                'levels':tuple(self.bars),'x':self.x,'y':self.y+shift,'width':max(20,self.w),'left_h':max(3,hh*(.12 if wink else 1)), 'right_h':hh,'tilt':tilt,'smile':emotion in ('happy','laugh') and mode not in ('sleep','muted') and b>.55,'energy':self.energy}
 
 def draw_face(draw,f,style='rounded'):
     for i,cx in enumerate((40,88)):
         h=f['left_h'] if i==0 else f['right_h'];w=f['width'];x=cx+f['x'];y=32+f['y'];
         x0,y0,x1,y1=map(round,(x-w/2,y-h/2,x+w/2,y+h/2))
+        if f.get('thinking'):
+            inner=1 if i==0 else -1
+            base=max(5,min(14,y0-7))+inner*f['brow']
+            draw.line((round(x)-inner*12,base-2,round(x)+inner*12,base+2),fill=255,width=3)
         if f['smile']:
             draw.arc((x0,y0,x1,y1+12),180,360,fill=255,width=5);continue
         rad=min(max(1,round(h/2)),9 if style=='rounded' else 3 if style=='square' else 17)
@@ -77,6 +89,12 @@ def draw_face(draw,f,style='rounded'):
         if t and h>12:
             if t>0:draw.polygon([(x0,y0),(x1,y0),(x1,y0+t)],fill=0)
             else:draw.polygon([(x0,y0),(x1,y0),(x0,y0-t)],fill=0)
+
+    # 23 recent RMS measurements, newest on the right, no synthetic movement.
+    for i,level in enumerate(reversed(f.get('levels',()))):
+        x=107-4*i
+        amplitude=round(5*level)
+        draw.rectangle((x,57-amplitude,x+1,57+amplitude),fill=255)
 
 EXPRESSIONS=['normal','happy','laugh','soft','surprise','sad','angry','wink']
 FACE_TOOL={'name':'manu_expression','description':'Anime les yeux de MANU pour sourire, rire, faire un clin d’œil, paraître surpris, doux ou jouer un personnage. Ne pas annoncer une action non confirmée.','parameters':{'type':'OBJECT','properties':{'expression':{'type':'STRING','enum':EXPRESSIONS}},'required':['expression']}}

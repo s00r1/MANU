@@ -4,7 +4,7 @@ Cible testée — FriendlyARM NanoPi NEO H3, Armbian Debian 13.8 armv7l, Python 
 
 ## Utilisation
 
-Le paramètre `"awake_eyes": true` conserve le regard et le clignement pendant la veille vocale. Un point d’exclamation indique une erreur. La coupure du micro conserve les paupières fermées. Le rendu s’exécute dans son propre fil dès le démarrage.
+Le paramètre `"awake_eyes": true` conserve le regard et le clignement pendant la veille vocale. Les sourcils indiquent la réflexion et les barres reflètent le volume des paroles. La coupure du micro conserve les paupières fermées. Le rendu s’exécute dans son propre fil dès le démarrage.
 
 Avec `"local_boot": true` et un SSID déjà configuré, le démarrage sans clé laisse le dongle sur le réseau habituel. K1 active temporairement MANU-SETUP. Par défaut le réseau et le portail sont ouverts sans code. K2 ferme cet accès. Si `open_hotspot` vaut false, le code de /var/lib/manu/k1.code sert à rejoindre ce réseau puis à ouvrir le portail sur http://192.168.77.1. Ajoute la clé Gemini, enregistre puis appuie sur K2. K3 lance une conversation en veille, puis interrompt la parole ou l’écoute en cours au prochain appui. La phrase de réveil par défaut est « wesh Manu ».
 
@@ -34,8 +34,18 @@ Deux pupilles noires suivent le centre des yeux ouverts. Leur diamètre diminue 
 
 ## Inscription et reconnaissance vocale
 
-Dis « Wesh Manu », laisse MANU finir sa question, puis dis « Je m’appelle Pierre » en remplaçant Pierre par ton prénom. Le détecteur utilise une première liste de prénoms courants puis une nouvelle tentative en dictée libre si besoin. MANU prononce le prénom proposé avant de demander ton accord. Si le prénom est incorrect, réponds « non ». Sans accord explicite, aucun nouveau profil n’est enregistré.
+Programme l’apprentissage d’un profil dans Personnes ou demande explicitement « apprends ma voix ». Si MANU te demande ton prénom, dis « Je m’appelle Pierre » en remplaçant Pierre par ton prénom. Le détecteur utilise une première liste de prénoms courants puis une nouvelle tentative en dictée libre si besoin. MANU prononce le prénom proposé avant de demander ton accord. Si le prénom est incorrect, réponds « non ». Sans accord explicite, aucun nouveau profil n’est enregistré.
 
 Après accord, répète chacune des trois phrases en attendant la fin de chaque consigne. La première et la troisième sont identiques pour comparer deux prises. Si une prise est trop courte ou incohérente, MANU la redemande. Attends « Profil enregistré » avant de relancer le réveil.
 
-Une formule de réveil courte peut suffire à activer le micro sans fournir assez de voix pour reconnaître la personne. Dans ce cas, MANU demande une phrase de vérification. La correspondance vocale est nécessaire pour retrouver le profil. Le prénom seul ne permet pas de retrouver une mémoire personnelle. Les tests de profil utilisent des données simulées. La reconnaissance réelle reste à vérifier avec chaque personne.
+Une formule de réveil courte ne suffit pas toujours à identifier la personne. Dans ce cas, MANU répond en invité sans relancer l’inscription. La reconnaissance du profil peut se faire sur la question suivante en mode protégé.
+
+## Voix, interface et continuité
+
+Le personnage par défaut utilise la voix Puck et le registre « Pote chambreur ». Les trois salutations Puck ont été générées avec Gemini Live. Les autres clips locaux de manu/voice_fr ont été synthétisés avec [Piper](https://github.com/rhasspy/piper/releases/tag/2023.11.14-2) et [fr_FR-siwis-low](https://huggingface.co/rhasspy/piper-voices/tree/main/fr/fr_FR/siwis/low). Le [corpus SIWIS](https://datashare.is.ed.ac.uk/handle/10283/2353) est sous [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Les annonces dynamiques locales non préenregistrées utilisent encore eSpeak NG.
+
+Le portail utilise GET /api/status et POST /api/settings. La seconde route accepte les champs de formulaire et un jeton CSRF généré par la page. Les secrets ne figurent pas dans les réponses. Les réglages avancés restent sous /advanced.
+
+En cas de perte de connexion, la même voix et le même profil sont réutilisés. Une question textuelle complète sans audio de réponse ni appel d’outil peut être renvoyée. Après un début de parole ou une action, la question n’est pas rejouée automatiquement. Une coupure peut être perceptible. L’audio direct partiel ne peut pas être repris. Les quotas restent partagés à l’échelle du projet Google.
+
+Les contrôles ont inclus une ouverture de session pour chacune des dix clés, une réponse audio réelle sur une clé secondaire et des coupures simulées. Les clés utilisateur restent exclusivement sur la carte dans le cadre du déploiement, hors du code distribué.

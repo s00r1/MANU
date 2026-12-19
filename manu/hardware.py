@@ -13,6 +13,9 @@ def render_eyes(d,face,state,settings,now,mode,preview=False):
     if preview:emotion=state.get('face_preview_emotion','normal')
     envelope=state.get('voice_envelope');level=envelope.sample(now) if envelope else 0.
     frame=face.update(now,mode,emotion,level,settings.get('eye_expressiveness',80),settings.get('eye_speed',100),settings.get('eye_blink',100))
+    if state.get('face')=='sleep' and mode=='idle' and not preview:
+        for key in ('left_h','right_h'):
+            frame[key]=min(frame[key],18)
     draw_face(d,frame,settings.get('eye_style','rounded'))
 
 def eyes(state,c):

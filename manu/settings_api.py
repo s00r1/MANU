@@ -1,0 +1,76 @@
+"""K1 settings shared by the small HTML form and its local HTTP API."""
+from html import escape
+from pathlib import Path
+import copy
+from .audio import VOICES
+from .core import edit_keys, shared_pool
+from .voice import BANK
+
+TEMPLATE=Path(__file__).with_name('home.html')
+
+
+def status(store,state):
+    c=store.config
+    return {'configured':bool(c['keys']), 'model':c['model'], 'voice':c['voice'],
+            'volume':c['volume'], 'speaker_guard':c.get('speaker_guard',True),
+            'profiles':max(0,len(c['profiles'])-1),
+            'oled':state.get('oled_status','Non vérifié'),
+            'local_voice':(BANK/'ready.wav').exists()}
+
+
+def home(store,state,token):
+    c=store.config
+    labels={'Puck':'Puck · Pote chambreur','Kore':'Kore · Assurée','Aoede':'Aoede · Légère',
+            'Charon':'Charon · Posée','Zephyr':'Zephyr · Claire'}
+    options=''.join('<option value="'+escape(v)+'"'+(' selected' if v==c['voice'] else '')+'>'+
+                    escape(labels.get(v,v))+'</option>' for v in dict.fromkeys([c['voice'],*labels,*VOICES]))
+    import re
+    values={'csrf':token,'ssid':escape(c.get('wifi_ssid',''),quote=True),
+            'volume':str(int(c['volume'])),'voices':options,
+            'mode':'Clé enregistrée' if c['keys'] else 'Clé à ajouter',
+            'guard':'selected' if c.get('speaker_guard',True) else '',
+            'direct':'' if c.get('speaker_guard',True) else 'selected',
+            'wake':escape(c.get('wake_phrase',''),quote=True)}
+    return re.sub(r'@@([a-z]+)@@',lambda m:values[m[1]],TEMPLATE.read_text('utf-8'))
+
+
+def update(store,state,data):
+    with store.lock:
+        c=store.config
+        patch={}
+        if 'volume' in data:
+            try:volume=int(data['volume'])
+            except (TypeError,ValueError):raise ValueError('Volume incorrect.')
+            if not 0<=volume<=100:raise ValueError('Choisis un volume entre 0 et 100.')
+            patch['volume']=volume
+        if 'voice' in data:
+            if data['voice'] not in VOICES:raise ValueError('Voix inconnue.')
+            patch['voice']=data['voice']
+        if 'mode' in data:
+            if data['mode'] not in ('guard','direct'):raise ValueError('Mode inconnu.')
+            patch['speaker_guard']=data['mode']=='guard'
+        for key,limit in [('wifi_ssid',32),('wake_phrase',60)]:
+            if key in data:
+                val=data[key].strip()
+                if not val or len(val.encode())>limit:raise ValueError('Vérifie le réseau et la phrase de réveil.')
+                patch[key]=val
+        if data.get('wifi_password'):
+            patch['wifi_password']=data['wifi_password']
+        elif patch.get('wifi_ssid',c['wifi_ssid'])!=c['wifi_ssid']:
+            patch['wifi_password']=''
+        new=data.get('api_key','').strip()
+        if new:
+            if len(new)<16 or len(new)>512 or any(x.isspace() for x in new):
+                raise ValueError('Vérifie la clé Gemini.')
+            patch['keys']=edit_keys(c['keys'],new)
+            if new not in patch['keys']:raise ValueError('Liste de clés pleine.')
+        old=copy.copy(c)
+        try:
+            c.update(patch)
+            store.save()
+        except Exception:
+            c.clear()
+            c.update(old)
+            raise
+        shared_pool(state,c['keys'])
+    return status(store,state)
