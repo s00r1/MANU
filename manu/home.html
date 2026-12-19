@@ -37,6 +37,8 @@ button:disabled{opacity:.6}button:active{transform:scale(.99)}.foot{position:sti
 <form id="quick" method="post" action="/api/settings"><input type="hidden" name="csrf" value="@@csrf@@">
 <div class="panel"><div class="row"><i class="icon"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-8v6"/></svg></i><div class="heading"><b>Voix et volume</b><small>La voix de tes conversations</small></div></div>
 <label>Voix Gemini<select name="voice">@@voices@@</select></label>
+<label>Style de langage<select name="register">@@registers@@</select></label>
+<small>Avec « Franco-arabe », MANU glisse parfois « salam », « yallah » ou « wallah » dans ses phrases.</small>
 <label class="row" for="vol">Volume <output id="pct">@@volume@@ %</output></label>
 <input id="vol" type="range" min="0" max="100" name="volume" value="@@volume@@" oninput="document.getElementById('pct').value=this.value+' %'">
 </div>

@@ -7,7 +7,7 @@
 NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 [![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
-![Version](https://img.shields.io/badge/version-0.9.0-20B2AA)
+![Version](https://img.shields.io/badge/version-0.9.1-20B2AA)
 ![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -16,7 +16,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 </div>
 
 > [!IMPORTANT]
-> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.0 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.1 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
 
 ## Parler à MANU
 
@@ -109,7 +109,7 @@ Résultat attendu : **NanoPi NEO**, `armv7l`, Debian 13. Utilise Ethernet pour t
 
 ### Étape 3 — Installer MANU en une commande
 
-Pour installer la v0.9.0 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.0.
+Pour installer la v0.9.1 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.1.
 
 La commande suivante installe la branche par défaut de GitHub. Sa version peut différer de celle de cette archive.
 
@@ -349,6 +349,10 @@ Le mode démo ouvre le portail sur http://127.0.0.1:8080 et affiche son code dan
 **MANU · Un petit robot, beaucoup de personnalité.**
 
 </div>
+
+## Style franco-arabe
+
+Dans K1, sélectionne **Style de langage → Franco-arabe** et enregistre. MANU peut alors glisser des expressions comme « salam », « wallah » ou « yallah » selon la situation, en gardant la voix et le caractère choisis. Le registre personnel reste prioritaire sur le réglage général.
 
 ## Quand parler et quand attendre
 

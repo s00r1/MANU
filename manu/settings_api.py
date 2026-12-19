@@ -5,13 +5,18 @@ import copy
 from .audio import VOICES
 from .core import edit_keys, shared_pool
 from .voice import BANK
+from .personality import PRESETS, DEFAULT_PERSONALITY
 
 TEMPLATE=Path(__file__).with_name('home.html')
 
 
+def register(c):
+    return c.get('personality',{}).get('register',DEFAULT_PERSONALITY['register'])
+
+
 def status(store,state):
     c=store.config
-    return {'configured':bool(c['keys']), 'model':c['model'], 'voice':c['voice'],
+    return {'register':register(c),'configured':bool(c['keys']), 'model':c['model'], 'voice':c['voice'],
             'volume':c['volume'], 'speaker_guard':c.get('speaker_guard',True),
             'profiles':max(0,len(c['profiles'])-1),
             'oled':state.get('oled_status','Non vérifié'),
@@ -25,7 +30,9 @@ def home(store,state,token):
     options=''.join('<option value="'+escape(v)+'"'+(' selected' if v==c['voice'] else '')+'>'+
                     escape(labels.get(v,v))+'</option>' for v in dict.fromkeys([c['voice'],*labels,*VOICES]))
     import re
-    values={'csrf':token,'ssid':escape(c.get('wifi_ssid',''),quote=True),
+    registers=''.join('<option'+(' selected' if name==register(c) else '')+'>'+escape(name)+'</option>'
+                      for name in PRESETS['register'][1])
+    values={'registers':registers,'csrf':token,'ssid':escape(c.get('wifi_ssid',''),quote=True),
             'volume':str(int(c['volume'])),'voices':options,
             'mode':'Clé enregistrée' if c['keys'] else 'Clé à ajouter',
             'guard':'selected' if c.get('speaker_guard',True) else '',
@@ -46,6 +53,9 @@ def update(store,state,data):
         if 'voice' in data:
             if data['voice'] not in VOICES:raise ValueError('Voix inconnue.')
             patch['voice']=data['voice']
+        if 'register' in data:
+            if data['register'] not in PRESETS['register'][1]:raise ValueError('Style inconnu.')
+            patch['personality']={**c.get('personality',{}),'register':data['register']}
         if 'mode' in data:
             if data['mode'] not in ('guard','direct'):raise ValueError('Mode inconnu.')
             patch['speaker_guard']=data['mode']=='guard'

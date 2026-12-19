@@ -1,6 +1,6 @@
 """Shared, validated personality presets for the portal and model instructions."""
 PRESETS={
-    'register':('Registre de français',['Courant','Familier','Banlieue / verlan','Soutenu','Professionnel','Très poli','Décontracté','Argot français','Pédagogique','Minimaliste']),
+    'register':('Registre de français',['Courant','Familier','Banlieue / verlan','Franco-arabe','Soutenu','Professionnel','Très poli','Décontracté','Argot français','Pédagogique','Minimaliste']),
     'intonation':('Intonation',['Naturelle','Douce','Dynamique','Expressive','Posée','Enjouée','Monotone','Théâtrale','Narrateur','Confidentielle']),
     'pitch':('Hauteur souhaitée',['Naturelle','Grave','Très grave','Médium','Aiguë','Légèrement aiguë']),
     'pace':('Rythme souhaité',['Normal','Très lent','Lent','Rapide','Très rapide','Variable et naturel']),
@@ -41,3 +41,13 @@ def effective(config,profile):
 def instructions(config,profile):
     p=effective(config,profile)
     return ' ; '.join([f'{label} : {p[k]}' for k,(label,_) in PRESETS.items()]+[f'{label} : {p[k]}/100' for k,label in TRAITS.items()])
+
+def language(config,profile):
+    if effective(config,profile)['register']!='Franco-arabe':
+        return 'Réponds uniquement en français.'
+    return (
+        'Parle principalement en français et glisse naturellement des expressions arabes courantes. '
+        'Par exemple, « salam » pour saluer, « yallah » pour encourager, « saha » pour féliciter, '
+        '« wallah » pour insister avec sincérité ou « inchallah » pour exprimer un espoir. '
+        'Varie selon le contexte, sans en mettre à chaque phrase ni forcer un accent. '
+        'Garde les informations importantes claires en français et les citations intactes.')

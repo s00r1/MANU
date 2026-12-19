@@ -108,3 +108,21 @@ class VoiceTests(unittest.IsolatedAsyncioTestCase):
                     if speaking:player.kill.assert_called_once()
                     await live.release_resume()
                     mic.wait.assert_awaited_once()
+
+class LanguageTests(unittest.TestCase):
+    def test_franco_arabe(self):
+        from manu.settings_api import home, update
+        with tempfile.TemporaryDirectory() as d:
+            store=Store(d)
+            store.config['personality']={'humour':73}
+            self.assertNotIn('wallah',store.prompt('invité'))
+            update(store,{},dict(register='Franco-arabe'))
+            store=Store(d)
+            self.assertIn('selected>Franco-arabe',home(store,{},'token'))
+            self.assertEqual(store.config['personality']['humour'],73)
+            prompt=store.prompt('invité')
+            self.assertIn('wallah',prompt)
+            self.assertNotIn('uniquement en français',prompt)
+            store.config['profiles']['invité']['personality']={'register':'Courant'}
+            self.assertNotIn('wallah',store.prompt('invité'))
+            with self.assertRaises(ValueError):update(store,{},dict(register='autre'))
