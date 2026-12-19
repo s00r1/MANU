@@ -256,3 +256,44 @@ class Startup(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(await enroll(local),'invité')
             self.assertNotIn('Pierre',Store(d).config['profiles'])
             self.assertIn('non enregistré',local.say.await_args.args[0])
+
+    async def test_open_k1_request(self):
+        import asyncio
+        import http.client
+        import re
+        import urllib.parse
+        from manu.portal import create_portal
+        from manu.main import App
+        with tempfile.TemporaryDirectory() as d:
+            store=Store(d)
+            app=App(store)
+            with patch('manu.main.command',AsyncMock(return_value=True)), patch('manu.main.asyncio.sleep',AsyncMock()), patch('manu.main.asyncio.create_subprocess_exec',AsyncMock(return_value=MagicMock(returncode=None))), patch('manu.main.create_portal') as start:
+                await app.action(1)
+                self.assertTrue(start.call_args.kwargs['direct'])
+                self.assertNotIn('wpa_passphrase', (store.path/'hostapd.conf').read_text())
+            server=create_portal(store,app.state,'127.0.0.1',0,direct=True)
+            def request(path,method='GET',fields=None,headers=None):
+                conn=http.client.HTTPConnection('127.0.0.1',server.server_port,timeout=15)
+                try:
+                    conn.request(method,path,urllib.parse.urlencode(fields) if fields else None,headers or {})
+                    reply=conn.getresponse()
+                    return reply.status,reply.getheader('Location'),reply.read().decode()
+                finally:
+                    conn.close()
+            try:
+                for path in ['/generate_204','/hotspot-detect.html','/connecttest.txt','/login','/canonical.html']:
+                    status,loc,_=await asyncio.to_thread(request,path)
+                    self.assertEqual((status,loc),(302,f'http://127.0.0.1:{server.server_port}/'))
+                self.assertEqual(request('/',headers={'Host':'captive.apple.com'})[0],302)
+                self.assertEqual(request('/generate_204','HEAD')[0],302)
+                status,_,page=await asyncio.to_thread(request,'/')
+                self.assertEqual(status,200)
+                self.assertIn('action="/save"',page)
+                self.assertNotIn('action="/login"',page)
+                token=re.search('name="csrf" value="([^"]+)"',page)[1]
+                status,_,res=await asyncio.to_thread(request,'/save','POST',dict(csrf=token,open_hotspot='on',name='ManuTest'))
+                self.assertEqual(status,200)
+                self.assertEqual(Store(d).config['name'],'ManuTest')
+            finally:
+                await asyncio.to_thread(server.shutdown)
+                server.server_close()

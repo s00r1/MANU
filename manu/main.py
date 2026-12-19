@@ -114,7 +114,7 @@ class App:
                     self.dns=await asyncio.create_subprocess_exec('dnsmasq','--no-daemon','--conf-file=/dev/null','--bind-interfaces',f'--interface={iface}','--listen-address=192.168.77.1','--dhcp-range=192.168.77.10,192.168.77.100,255.255.255.0,1h','--address=/#/192.168.77.1','--no-resolv','--dhcp-option=3,192.168.77.1','--dhcp-option=6,192.168.77.1',stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
                     await asyncio.sleep(.5)
                     if self.dns.returncode is not None:raise RuntimeError('DNS')
-                    self.server=create_portal(self.store,self.state);self.state['face']='setup'
+                    self.server=create_portal(self.store,self.state,direct=self.state['open_hotspot']);self.state['face']='setup'
                 except Exception:log.error('Hotspot indisponible (AP/DNS/port 80)');await self.stop();self.state['face']='error'
             elif k==2:
                 self.state['face']='think'

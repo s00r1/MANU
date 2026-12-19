@@ -13,7 +13,7 @@ STYLE='''<meta name="viewport" content="width=device-width, initial-scale=1"><st
 def same_token(value, expected):
     return hmac.compare_digest(value.encode('utf-8'), expected.encode('utf-8'))
 
-def create_portal(store,state,host='192.168.77.1',port=80):
+def create_portal(store,state,host='192.168.77.1',port=80,*,direct=False):
     token=secrets.token_urlsafe(24); alarms=Alarms(store,state); attempts={}; attempt_lock=threading.Lock()
     class Handler(BaseHTTPRequestHandler):
         timeout=15
@@ -23,8 +23,30 @@ def create_portal(store,state,host='192.168.77.1',port=80):
             self.send_response(status);self.send_header('Content-Type','text/html; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Length',str(len(b)))
             if cookie:self.send_header('Set-Cookie','manu='+token+'; HttpOnly; SameSite=Strict; Path=/')
             self.end_headers();self.wfile.write(b)
-        def authorized(self):return any(same_token(x.strip(),'manu='+token) for x in self.headers.get('Cookie','').split(';'))
+        def authorized(self):return direct or any(same_token(x.strip(),'manu='+token) for x in self.headers.get('Cookie','').split(';'))
+        def redirect_home(self):
+            port=self.server.server_port
+            url=f'http://{host}' + (f':{port}' if port!=80 else '') + '/'
+            self.send_response(302)
+            self.send_header('Location',url)
+            self.send_header('Cache-Control','no-store')
+            self.send_header('Content-Length','0')
+            self.end_headers()
+
+        def do_HEAD(self):
+            if self.path!='/' or self.foreign_host():
+                return self.redirect_home()
+            self.send_response(200)
+            self.send_header('Cache-Control','no-store')
+            self.send_header('Content-Type','text/html; charset=utf-8')
+            self.end_headers()
+
+        def foreign_host(self):
+            return direct and self.headers.get('Host',host).split(':')[0]!=host
+
         def do_GET(self):
+            if self.foreign_host():
+                return self.redirect_home()
             if urllib.parse.urlsplit(self.path).path=='/diagnostics':
                 if not self.authorized():return self.reply('Accès refusé',403)
                 return self.reply('<h1>Diagnostic MANU</h1><pre>'+E(json.dumps(report(store,state),ensure_ascii=False,indent=2))+'</pre><a href="/">Retour</a>')
@@ -36,7 +58,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
                 b=json.dumps({'profile':n,'conversations':rows},ensure_ascii=False,indent=2).encode()
                 self.send_response(200);self.send_header('Content-Type','application/json; charset=utf-8');self.send_header('Content-Disposition','attachment; filename=manu-conversations.json');self.send_header('Cache-Control','no-store');self.send_header('X-Content-Type-Options','nosniff');self.send_header('X-Frame-Options','DENY');self.send_header('Content-Length',str(len(b)));self.end_headers();self.wfile.write(b);return
             if self.path.split('?')[0]!='/':
-                self.send_response(302);self.send_header('Location',f'http://{host}:{self.server.server_port}/' if self.server.server_port!=80 else f'http://{host}/');self.end_headers();return
+                return self.redirect_home()
             if not self.authorized():return self.reply('<h1>MANU • Configuration</h1><p>Utilise ce portail dans un lieu de confiance, surtout si le réseau est ouvert. Saisis le code affiché dans le terminal administrateur pour accéder aux réglages.</p><form method="post" action="/login"><input name="password" type="password" required><button>Ouvrir</button></form>')
             c=store.config
             requested=urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query).get('profile',[''])[0]
@@ -65,7 +87,7 @@ def create_portal(store,state,host='192.168.77.1',port=80):
             opts=''.join(f'<option {"selected" if n==selected else ""}>{E(n)}</option>' for n in c['profiles'])
             history='\n'.join(f'{r}: {s}' for r,s in store.history(selected,1000))
             b='<h1>◕ ◕ MANU</h1><p>Configuration locale • Français uniquement</p><p><a href="/diagnostics">Diagnostic matériel et connexion</a></p><nav><a href="#wifi">Wi-Fi</a><a href="#gemini">IA</a><a href="#voice">Voix</a><a href="#people">Personnes</a><a href="#music">Musique</a><a href="#audio">Audio</a><a href="#clock">Heure &amp; réveils</a><a href="#face">Visage</a></nav><form method="post" action="/save"><input type="hidden" name="csrf" value="'+token+'">'
-            b+='<section id="wifi"><h2>Connexion Wi-Fi</h2>'+field('wifi_ssid','Nom du réseau')+field('wifi_password','Mot de passe (vide = conserver)','password','')+field('interface','Interface Wi-Fi')+f'<label><input type="checkbox" name="open_hotspot" {"checked" if c.get("open_hotspot",True) else ""}> Hotspot K1 ouvert (sans mot de passe Wi-Fi, code web obligatoire)</label><small>Un réseau ouvert ne chiffre pas les échanges HTTP : utilise-le en lieu de confiance ou décoche pour activer WPA2 au prochain K1.</small></section>'
+            b+='<section id="wifi"><h2>Connexion Wi-Fi</h2>'+field('wifi_ssid','Nom du réseau')+field('wifi_password','Mot de passe (vide = conserver)','password','')+field('interface','Interface Wi-Fi')+f'<label><input type="checkbox" name="open_hotspot" {"checked" if c.get("open_hotspot",True) else ""}> Hotspot K1 ouvert (sans mot de passe Wi-Fi ni code web)</label><small>Toute personne connectée peut consulter les historiques et modifier les réglages. K2 ferme le portail. Décoche pour activer WPA2 au prochain K1.</small></section>'
             pool=shared_pool(state,c['keys'])
             key_rows=''.join(f'<label><input type="checkbox" name="remove_key_{k["index"]}"> Retirer clé n°{k["index"]} — '+('active' if k['active'] else 'disponible' if k['available'] else 'refusée' if k['retry_seconds'] is None else f'pause {k["retry_seconds"]} s')+'</label>' for k in pool.status())
             b+='<section id="gemini"><h2>Gemini Live • clés API</h2>'+field('model','Identifiant du modèle')+'<p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Créer une clé Gemini dans AI Studio</a> (Internet requis ; à ouvrir avant K1).</p>'+f'<p>{len(c["keys"])} clé(s) enregistrée(s). Elles ne sont jamais affichées.</p>'+key_rows+area('keys','Nouvelles clés : une par ligne (32 maximum)')+'<label>Mode de gestion des clés</label><select name="keys_mode"><option value="append">Ajouter aux clés existantes</option><option value="replace">Remplacer la liste par les nouvelles clés</option></select><label><input type="checkbox" name="remove_keys"> Supprimer toutes les clés</label><small>Reconnexion automatique après quota sur une autre clé autorisée. Les quotas restent partagés au niveau du projet Google.</small>'+f'<label><input type="checkbox" name="search" {"checked" if c["search"] else ""}> Recherche Google (vérifier le tarif du projet)</label></section>'
