@@ -7,7 +7,7 @@
 NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 [![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
-![Version](https://img.shields.io/badge/version-0.9.2-20B2AA)
+![Version](https://img.shields.io/badge/version-0.9.3-20B2AA)
 ![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -16,7 +16,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 </div>
 
 > [!IMPORTANT]
-> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.2 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.3 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
 
 ## Parler à MANU
 
@@ -109,7 +109,7 @@ Résultat attendu : **NanoPi NEO**, `armv7l`, Debian 13. Utilise Ethernet pour t
 
 ### Étape 3 — Installer MANU en une commande
 
-Pour installer la v0.9.2 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.2.
+Pour installer la v0.9.3 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.3.
 
 La commande suivante installe la branche par défaut de GitHub. Sa version peut différer de celle de cette archive.
 
@@ -350,6 +350,14 @@ Le mode démo ouvre le portail sur http://127.0.0.1:8080 et affiche son code dan
 
 </div>
 
+## Radio et réglages à la voix
+
+Dis « mets la radio » ou « mets de la musique française à ton choix ». MANU choisit Chante France. Le catalogue comprend aussi FIP et FIP Rock. Le lecteur mpv doit confirmer le démarrage du flux. Une autre adresse est essayée si le flux principal de Chante France échoue.
+
+Pendant la diffusion, dis « Wesh Manu », attends que le son baisse, puis donne une commande dans les sept secondes. Essaie « baisse le son », « monte le volume », « coupe la radio », « parle plus grave », « parle en anglais » ou « passe en mode franco-arabe ». K3 coupe aussi la radio. Le volume évolue par pas de dix points et reste séparé de celui des réponses.
+
+En conversation, donne la commande directement. Les réglages généraux sont enregistrés. Les préférences individuelles gardent la priorité. La langue et la tonalité concernent les prochaines réponses de MANU. La station garde sa propre voix. Les commandes locales restent en français. La hauteur de voix demandée à Gemini peut varier.
+
 ## Style franco-arabe
 
 Dans K1, sélectionne **Style de langage → Franco-arabe** et enregistre. MANU peut alors glisser des expressions comme « salam », « wallah » ou « yallah » selon la situation, en gardant la voix et le caractère choisis. Le registre personnel reste prioritaire sur le réglage général.
@@ -364,7 +372,7 @@ Les annonces, y compris les libellés de rappels à lire, passent par Gemini dan
 
 ### Sortie jack du NanoPi
 
-La version 0.9.2 ajoute 240 ms de silence à chaque extrémité de la lecture vocale. Avec le gain USB au maximum, le retour acoustique de la sortie jack peut dépasser largement le niveau numérique envoyé. MANU tient compte des 500 dernières millisecondes de référence pour éviter de s’interrompre seul. Pendant la lecture, une voix faible ou éloignée peut ne pas suffire pour interrompre MANU. K3 reste disponible.
+La version 0.9.3 ajoute 240 ms de silence à chaque extrémité de la lecture vocale. Avec le gain USB au maximum, le retour acoustique de la sortie jack peut dépasser largement le niveau numérique envoyé. MANU tient compte des 500 dernières millisecondes de référence pour éviter de s’interrompre seul. Pendant la lecture, une voix faible ou éloignée peut ne pas suffire pour interrompre MANU. K3 reste disponible.
 
 ### Reprendre la parole
 

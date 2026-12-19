@@ -2,6 +2,7 @@ import asyncio, json, base64, time, contextlib, urllib.parse, logging
 from .core import KeyPool, shared_pool
 from .endpoint import Endpoint, split_cue
 from .barge import Interruption
+from .radio import control
 from .local import Speech, Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
 from .audio import normalize_audio, output_audio, jack_silence
 from .alarms import ALARM_TOOL
@@ -85,12 +86,16 @@ class Live:
 
     async def session(self,key,profile,local):
         import websockets
+        initial=self.state.get('pending_prompt','')
+        if initial and not control(normalize(initial)) and await local.music.command(initial)=='playing':
+            self.state.pop('pending_prompt',None)
+            return 'music'
         c=self.store.config; self.state['face']='listen' if self.resume else 'think';guard=c.get('speaker_guard',True);metrics=self.state.setdefault('metrics',Metrics())
         url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?'+urllib.parse.urlencode({'key':key})
         room=self.state.get('room');group=bool(room and room.group)
         prompt=await asyncio.to_thread(self.store.prompt,profile,not group)
         prompt+=' Ne propose pas de minuteur, de réveil ou de création de profil spontanément. Réponds directement à la demande.'
-        prompt+=" Parle en français naturel, avec une intonation stable. Commence par une réponse courte et précise, développe à la demande. Le mot réponds en fin de demande est un signal de fin de parole."
+        prompt+=" Pour une radio à ton choix ou des chansons françaises, lance Chante France via manu_media sans demander de précision. Respecte la langue et le ton demandés. Commence par une réponse courte et précise, développe à la demande. Le mot réponds en fin de demande est un signal de fin de parole."
         if room and room.enabled:prompt+=room.prompt()
         if group:prompt+='\nDiscussion collective : aucune recherche dans les souvenirs privés. Seules les paroles de ce fil commun sont disponibles ; ne prétends pas connaître le passé individuel.'
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':prompt}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
@@ -233,6 +238,11 @@ class Live:
                         if text:last_activity=time.monotonic()
                         if matches(text,c['sleep_phrase']):return 'sleep'
                         if guard:
+                            action=await local.music.command(text)
+                            if action=='playing':return 'music'
+                            if action=='adjusted':
+                                self.state['pending_prompt']='Confirme en quelques mots ce réglage appliqué : '+text
+                                return 'reconnect'
                             d=route(c['profiles'],profile,result,c['speaker_threshold'],c.get('speaker_margin',.10),c['sleep_phrase'])
                             if d.kind=='sleep':return 'sleep'
                             if deferred and d.kind=='send' and d.profile==deferred.profile:
@@ -287,6 +297,10 @@ class Live:
                         tool_busy=False
                     if not guard and s.get('inputTranscription',{}).get('text'):
                         user.append(s['inputTranscription']['text']); last_activity=time.monotonic()
+                        if not speaking and control(normalize(''.join(user))):
+                            if await local.music.adjust(''.join(user))=='adjusted':
+                                self.state['pending_prompt']='Confirme brièvement le nouveau réglage.'
+                                return 'reconnect'
                         if not speaking and not waiting_since and split_cue(''.join(user))[1]:
                             waiting_since=time.monotonic()
                             self.state['face']='think'

@@ -4,7 +4,7 @@ from .personality import instructions, language, DEFAULT_STYLE, DEFAULT_TONE, DE
 from contextlib import contextmanager
 from pathlib import Path
 
-DEFAULT = dict(name='Manu',timezone='Europe/Paris',weather_city='',clock_mode='auto',alarm_volume=75,eye_style='rounded',eye_speed=100,eye_blink=100,eye_expressiveness=80,eye_brightness=100, model='gemini-3.8-live', voice='Puck', style=DEFAULT_STYLE, tone=DEFAULT_TONE, speed=DEFAULT_SPEED, keys=[], wifi_ssid='', wifi_password='', interface='wlan0', mic='default', speaker='default', oled_bus=0, oled_address=60, oled_driver='ssd1306', gpio=[0,2,3], search=False, idle_seconds=60, wake_phrase='wesh manu', personality={}, auto_enroll=True, open_hotspot=True, speaker_guard=True, group_context=True, group_turn_limit=24, quick_group_enroll=True, speaker_margin=.10, response_timeout=45, oled_fps=20, sleep_phrase='ta gueule wesh', speaker_threshold=.72, enroll_profile='', stations={'RTL2':'http://streaming.radio.rtl2.fr/rtl2-1-44-128'}, guest_memory=False, full_duplex=False, volume=70, mic_gain=100, noise_gate=0, music_volume=55,  active_profile='invité', profiles={'invité':{'style':'','tone':'','preferences':''}})
+DEFAULT = dict(name='Manu',timezone='Europe/Paris',weather_city='',clock_mode='auto',alarm_volume=75,eye_style='rounded',eye_speed=100,eye_blink=100,eye_expressiveness=80,eye_brightness=100, model='gemini-3.8-live', voice='Puck', style=DEFAULT_STYLE, tone=DEFAULT_TONE, speed=DEFAULT_SPEED, keys=[], wifi_ssid='', wifi_password='', interface='wlan0', mic='default', speaker='default', oled_bus=0, oled_address=60, oled_driver='ssd1306', gpio=[0,2,3], search=False, idle_seconds=60, wake_phrase='wesh manu', personality={}, auto_enroll=True, open_hotspot=True, speaker_guard=True, group_context=True, group_turn_limit=24, quick_group_enroll=True, speaker_margin=.10, response_timeout=45, oled_fps=20, sleep_phrase='ta gueule wesh', speaker_threshold=.72, enroll_profile='', stations={'RTL2':'https://icecast.rtl2.fr/rtl2-1-44-128'}, guest_memory=False, full_duplex=False, volume=70, mic_gain=100, noise_gate=0, music_volume=55,  active_profile='invité', profiles={'invité':{'style':'','tone':'','preferences':''}})
 class Store:
     def __init__(self, path):
         self.path=Path(path); self.path.mkdir(mode=0o700,parents=True,exist_ok=True); os.chmod(self.path,0o700)
@@ -18,6 +18,8 @@ class Store:
             logging.getLogger('manu').warning('Configuration illisible, mode configuration réinitialisé')
             raw={}
         self.config={**copy.deepcopy(DEFAULT), **raw}
+        from .radio import OLD_RTL, RTL
+        if self.config.get('stations',{}).get('RTL2')==OLD_RTL:self.config['stations']['RTL2']=RTL
         if not isinstance(self.config.get('profiles'),dict):self.config['profiles']=copy.deepcopy(DEFAULT['profiles'])
         if not isinstance(self.config.get('keys'),list):self.config['keys']=[]
         self.ap_password=secrets.token_hex(5)

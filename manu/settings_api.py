@@ -55,7 +55,7 @@ def update(store,state,data):
             patch['voice']=data['voice']
         if 'register' in data:
             if data['register'] not in PRESETS['register'][1]:raise ValueError('Style inconnu.')
-            patch['personality']={**c.get('personality',{}),'register':data['register']}
+            patch['personality']={**c.get('personality',{}),'register':data['register'],**({'language':'Français'} if data['register']!=register(c) else {})}
         if 'mode' in data:
             if data['mode'] not in ('guard','direct'):raise ValueError('Mode inconnu.')
             patch['speaker_guard']=data['mode']=='guard'

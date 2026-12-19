@@ -1,5 +1,6 @@
 """Shared, validated personality presets for the portal and model instructions."""
 PRESETS={
+    'language':('Langue de réponse',['Français','Anglais','Arabe','Espagnol','Italien','Allemand']),
     'register':('Registre de français',['Courant','Familier','Banlieue / verlan','Franco-arabe','Soutenu','Professionnel','Très poli','Décontracté','Argot français','Pédagogique','Minimaliste']),
     'intonation':('Intonation',['Naturelle','Douce','Dynamique','Expressive','Posée','Enjouée','Monotone','Théâtrale','Narrateur','Confidentielle']),
     'pitch':('Hauteur souhaitée',['Naturelle','Grave','Très grave','Médium','Aiguë','Légèrement aiguë']),
@@ -43,6 +44,8 @@ def instructions(config,profile):
     return ' ; '.join([f'{label} : {p[k]}' for k,(label,_) in PRESETS.items()]+[f'{label} : {p[k]}/100' for k,label in TRAITS.items()])
 
 def language(config,profile):
+    lang=effective(config,profile)['language']
+    if lang!='Français':return f'Réponds en {lang.lower()}, même quand la question est en français.'
     if effective(config,profile)['register']!='Franco-arabe':
         return 'Réponds uniquement en français.'
     return (

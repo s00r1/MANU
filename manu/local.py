@@ -6,6 +6,7 @@ from urllib.parse import urlsplit
 from .audio import normalize_audio, output_audio, jack_clip
 from .alarms import Alarms
 from .face import expression
+from .radio import RTL, OLD_RTL, listen, STATIONS, FRENCH, BACKUP, COMMANDS, Channel, control, station_query
 from .endpoint import split_cue, load_model, Endpoint
 from .voice import phrases, cached_audio
 log=logging.getLogger('manu')
@@ -53,6 +54,8 @@ class Speech:
         r=self.cls(self.model,16000);r.SetSpkModel(self.spk);return r
     def sleep_recognizer(self,phrase):
         return self.cls(self.model,16000,json.dumps([phrase,'[unk]'],ensure_ascii=False))
+    def radio_recognizer(self,wake):
+        return self.cls(self.model,16000,json.dumps([*COMMANDS,*WAKE_WORDS,'manu',wake,'[unk]'],ensure_ascii=False))
     def wake_recognizer(self):
         r=self.cls(self.model,16000,json.dumps([*WAKE_WORDS,'[unk]']))
         r.SetSpkModel(self.spk)
@@ -76,10 +79,38 @@ async def terminate(p):
         await p.wait()
 
 class Music:
-    def __init__(self,store):self.store=store; self.proc=None;self.current=None
+    def __init__(self,store):self.store=store; self.proc=None;self.current=None;self.channel=None
     @property
     def playing(self):return self.proc is not None and self.proc.returncode is None
-    async def stop(self):await terminate(self.proc);self.proc=None;self.current=None
+    async def stop(self):
+        channel=self.channel
+        self.proc=self.channel=self.current=None
+        if channel:await channel.close()
+
+    async def adjust(self,text):
+        event=control(normalize(text))
+        if not event:return None
+        kind,value=event
+        c=self.store.config
+        if kind=='stop':
+            if not self.playing:return None
+            await self.stop()
+            return 'stopped'
+        if kind in ('step','volume'):
+            key='music_volume' if self.playing else 'volume'
+            level=max(1,min(100,c[key]+value if kind=='step' else value))
+            if self.playing:
+                try:await asyncio.wait_for(self.channel.volume(level),2)
+                except (OSError,ValueError,asyncio.TimeoutError):return 'failed'
+            c[key]=level
+        else:
+            changes={kind:value}
+            if kind=='register':changes['language']='Français'
+            if kind=='language' and value=='Français':changes['register']='Courant'
+            c['personality']={**c.get('personality',{}),**changes}
+        await asyncio.to_thread(self.store.save)
+        return 'adjusted'
+
     def catalog(self):
         root=self.store.path/'music';root.mkdir(exist_ok=True)
         songs={p.stem:str(p) for p in sorted(root.iterdir()) if p.is_file() and not p.is_symlink() and p.suffix.lower() in {'.mp3','.ogg','.flac','.wav','.m4a','.opus'}}
@@ -88,18 +119,37 @@ class Music:
                 u=urlsplit(url)
                 if u.scheme in ('https','http') and u.hostname and not u.username and not u.password:songs[name]=url
             except ValueError:pass
+        if songs.get('RTL2')==OLD_RTL:songs['RTL2']=RTL
+        for name,url in STATIONS.items():songs.setdefault(name,url)
         return songs
     async def play(self,query=''):
-        songs=self.catalog(); q=normalize(query)
-        if not songs:return False
-        found=[n for n in songs if q and (q in normalize(n) or normalize(n) in q)]
+        songs=self.catalog()
+        q=station_query(normalize(query))
+        found=[n for n in songs if normalize(n)==normalize(q)]
+        if not found:found=[n for n in songs if q and (matches(n,q) or matches(q,n))]
         if q and not found:return False
-        name=found[0] if found else next(iter(songs));await self.stop()
-        self.proc=await asyncio.create_subprocess_exec('mpv','--no-config','--no-video','--really-quiet','--no-ytdl','--ao=alsa','--audio-device=alsa/'+self.store.config['speaker'],'--volume='+str(self.store.config.get('music_volume',55)),'--',songs[name],stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
-        await asyncio.sleep(.35)
-        if self.proc.returncode is not None:self.proc=None;return False
-        self.current=name
-        return True
+        name=found[0] if found else next(iter(songs))
+        urls=[songs[name]]
+        if name==FRENCH and urls[0]==STATIONS[FRENCH]:urls.append(BACKUP)
+        await self.stop()
+        c=self.store.config
+        for url in urls:
+            channel=Channel()
+            try:
+                await asyncio.wait_for(channel.start(url,c['speaker'],c.get('music_volume',55)),9)
+            except asyncio.CancelledError:
+                await channel.close()
+                raise
+            except (OSError,ValueError,asyncio.TimeoutError):
+                await channel.close()
+                log.warning('Flux indisponible')
+                continue
+            self.channel=channel
+            self.proc=channel.proc
+            self.current=name
+            return True
+        return False
+
     async def act(self,args):
         action=args.get('action')
         if action=='list':return {'ok':True,'catalogue':list(self.catalog())[:100]}
@@ -110,7 +160,14 @@ class Music:
         return {'ok':False,'message':'Action média inconnue.'}
     async def command(self,text):
         s=normalize(text)
-        if any(matches(s,p) for p in ('arrête la musique','stop musique','coupe la musique')):await self.stop();return 'stopped'
+        if control(s)==('stop',None):await self.stop();return 'stopped'
+        if control(s):return await self.adjust(s)
+        if re.search(r'\b(dans|demain|reveil|minuteur|alarme|heure|heures|minutes)\b',s):return None
+        s=re.sub(r'^(?:je voudrais|je veux|peux tu|tu peux) (?:ecouter |mettre )?','',s)
+        s=re.sub(r'^(?:met|mettre|mais|mes) ','mets ',s)
+        if re.match(r'^(?:(?:mets|lance|joue) (?:moi )?)?(?:de la |la |une )?(?:radio|musique|chansons?)\b',s):
+            query=re.sub(r'^(?:mets|lance|joue) (?:moi )?','',s)
+            if station_query(query)==FRENCH:return 'playing' if await self.play(FRENCH) else 'missing'
         m=re.match(r'^(?:manu )?(?:joue|mets|lance|jouer) (?:moi )?(?:(?:de la|la|une) )?(?:musique|radio)(?: (.*))?$',s)
         if m:return 'playing' if await self.play(m.group(1) or '') else 'missing'
         for prefix in ('joue ', 'mets ', 'lance '):
@@ -175,6 +232,7 @@ class Local:
         r=self.speech.recognizer();mic=None
         detector=None
         recent=deque(maxlen=100)
+        radio=None;radio_pcm=bytearray();armed_until=0.
         focused=False
         wake_gate=Endpoint()
         if normalize(c['wake_phrase'])=='wesh manu' and isinstance(self.speech,Speech):
@@ -214,7 +272,7 @@ class Local:
                     if profile is not None:return profile
                     r.Reset();continue
                 if mic is None:mic=await open_mic(c)
-                if not self.state.get('scenario_active'):self.state['face']='muted' if self.state.get('muted') else 'enroll' if c.get('enroll_profile') else 'music' if self.music.playing else 'listen' if time.monotonic()<self.local_until else 'sleep'
+                if not self.state.get('scenario_active'):self.state['face']='listen' if armed_until and self.music.playing and not self.state.get('muted') else 'muted' if self.state.get('muted') else 'enroll' if c.get('enroll_profile') else 'music' if self.music.playing else 'listen' if time.monotonic()<self.local_until else 'sleep'
                 if self.state.get('alarm_active') and self.music.playing and not self.state.get('scenario_active'):await self.music.stop()
                 if self.state.get('muted'):
                     await terminate(mic);mic=None;r.Reset()
@@ -226,6 +284,34 @@ class Local:
                     if detector:detector.Reset()
                     recent.clear();wake_gate.reset()
                     continue
+                if self.music.playing and not self.state.get('alarm_active') and isinstance(self.speech,Speech):
+                    if radio is None:
+                        radio=await asyncio.to_thread(self.speech.radio_recognizer,c['wake_phrase'])
+                    radio_pcm.extend(normalize_audio(chunk,c))
+                    if len(radio_pcm)<9600:continue
+                    channel=self.music.channel
+                    try:
+                        if armed_until and time.monotonic()>=armed_until:
+                            armed_until=0.
+                            radio.Reset()
+                            await asyncio.wait_for(channel.volume(c['music_volume']),2)
+                        words=await asyncio.to_thread(listen,radio,bytes(radio_pcm),bool(armed_until),c['wake_phrase'])
+                        radio_pcm.clear()
+                        if not words:continue
+                        if words=='manu':
+                            armed_until=time.monotonic()+7
+                            await asyncio.wait_for(channel.volume(min(9,c['music_volume'])),2)
+                            continue
+                        action=await self.music.adjust(words)
+                        self.state['message']=action
+                        if armed_until and self.music.playing:
+                            await asyncio.wait_for(channel.volume(c['music_volume']),2)
+                        armed_until=0.
+                    except (OSError,ValueError,asyncio.TimeoutError):
+                        log.warning('Canal radio indisponible')
+                    continue
+                if radio is not None:
+                    radio=None;armed_until=0.;radio_pcm.clear();r.Reset()
                 idle=bool(detector and not self.state.get('alarm_active') and
                           not self.music.playing and time.monotonic()>=self.local_until)
                 if focused!=idle:
@@ -271,7 +357,12 @@ class Local:
                             await self.say(response['message']);r.Reset()
                         continue
                 if wake:
-                    self.state.pop('pending_prompt',None);await self.music.stop()
+                    self.state.pop('pending_prompt',None)
+                    request=wake_request(text,wake)
+                    if request and await self.music.adjust(request):
+                        r.Reset()
+                        continue
+                    await self.music.stop()
                     self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'],c.get('speaker_margin',.10))
                     request=wake_request(text,wake)
                     if not request and not self.state.get('alarm_active'):
@@ -295,6 +386,7 @@ class Local:
                     self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'],c.get('speaker_margin',.10))
                 if wake or time.monotonic()<self.local_until:
                     if not normalize(request):continue
+                    if await self.music.adjust(request):continue
                     self.state['face']='think'
                     response=self.alarms.voice(text,self.local_profile)
                     if response:
@@ -322,5 +414,5 @@ class Local:
                         if command:self.state['message']=command
                         continue
                     self.local_until=time.monotonic()+60;continue
-                if self.music.playing and any(matches(text,p) for p in ('arrête la musique','stop musique','coupe la musique')):await self.music.stop()
+                if self.music.playing:await self.music.adjust(text)
         finally:await terminate(mic)
