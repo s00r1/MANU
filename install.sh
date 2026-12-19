@@ -96,4 +96,4 @@ if [[ ! -e /dev/i2c-0 || "$OLD_ENV_HASH" != "$(sha256sum /boot/armbianEnv.txt | 
 else
   systemctl restart manu.service
 fi
-printf 'Après démarrage : K1, Wi-Fi MANU-SETUP, code OLED, puis K2.\n'
+printf 'Après démarrage : K1, Wi-Fi MANU-SETUP, code de /var/lib/manu/k1.code, puis K2.\n'

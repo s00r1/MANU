@@ -1,6 +1,20 @@
 import time, random, math, threading, logging, pathlib
 from .face import Face, draw_face
 log=logging.getLogger('manu')
+def render_eyes(d,face,state,settings,now,mode,preview=False):
+    if preview or mode=='setup' or (mode in ('sleep','error') and settings.get('awake_eyes',False)):
+        mode='idle'
+    elif mode=='enroll':
+        mode='listen'
+    if state.get('alarm_active') and not preview and not state.get('scenario_active'):
+        mode='alarm'
+    emotion=state.get('emotion','normal') if mode=='talk' else 'normal'
+    if state.get('expression_until',0)>now:emotion=state.get('expression_override','normal')
+    if preview:emotion=state.get('face_preview_emotion','normal')
+    envelope=state.get('voice_envelope');level=envelope.sample(now) if envelope else 0.
+    frame=face.update(now,mode,emotion,level,settings.get('eye_expressiveness',80),settings.get('eye_speed',100),settings.get('eye_blink',100))
+    draw_face(d,frame,settings.get('eye_style','rounded'))
+
 def eyes(state,c):
     try:
         from PIL import Image,ImageDraw
@@ -16,25 +30,9 @@ def eyes(state,c):
             now=time.monotonic();mode=state.get('face','idle'); im=Image.new('1',(128,64));d=ImageDraw.Draw(im)
             preview=mode=='setup' and now<state.get('face_preview_until',0)
             settings=state.get('face_preview_config',{}) if preview else c
-            fault=mode=='error'
-            if preview or (mode in ('sleep','error') and c.get('awake_eyes',False)):
-                mode='idle'
-            if state.get('alarm_active') and mode!='setup' and not state.get('scenario_active'):mode='alarm'
             contrast=max(0,min(255,round(settings.get('eye_brightness',100)*2.55)))
             if brightness!=contrast:device.contrast(contrast);brightness=contrast
-            if mode=='setup':
-                d.text((0,0),'MANU / CONFIG',fill=255); d.text((0,16),'MANU-SETUP '+('OPEN' if state.get('open_hotspot',True) else 'WPA'),fill=255); d.text((0,30),'Code web: '+state.get('password',''),fill=255); d.text((0,46),'192.168.77.1',fill=255)
-            elif mode=='enroll':
-                d.text((0,0),'MANU / VOIX',fill=255);d.text((0,18),'Parle 3 fois, 5 sec',fill=255);d.text((0,38),state.get('message','Enregistrement')[:21],fill=255)
-            else:
-                emotion=state.get('emotion','normal') if mode=='talk' else 'normal'
-                if state.get('expression_until',0)>now:emotion=state.get('expression_override','normal')
-                if preview:emotion=state.get('face_preview_emotion','normal')
-                envelope=state.get('voice_envelope');level=envelope.sample(now) if envelope else 0.
-                frame=face.update(now,mode,emotion,level,settings.get('eye_expressiveness',80),settings.get('eye_speed',100),settings.get('eye_blink',100))
-                draw_face(d,frame,settings.get('eye_style','rounded'))
-                if fault:d.text((0,0),'!',fill=255)
-                if mode=='alarm':d.text((4,0),'REVEIL !',fill=255)
+            render_eyes(d,face,state,settings,now,mode,preview)
             pixels=im.tobytes()
             if pixels!=previous:
                 device.display(im)

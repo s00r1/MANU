@@ -227,3 +227,4 @@ settings.json
 *.sqlite*
 hostapd.conf
 demo-data/
+k1.code

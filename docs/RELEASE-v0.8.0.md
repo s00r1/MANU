@@ -6,7 +6,7 @@ Cible testée — FriendlyARM NanoPi NEO H3, Armbian Debian 13.8 armv7l, Python 
 
 Le paramètre `"awake_eyes": true` conserve le regard et le clignement pendant la veille vocale. Un point d’exclamation indique une erreur. La coupure du micro conserve les paupières fermées. Le rendu s’exécute dans son propre fil dès le démarrage.
 
-Avec `"local_boot": true` et un SSID déjà configuré, le démarrage sans clé laisse le dongle sur le réseau habituel. K1 active temporairement MANU-SETUP. Si `open_hotspot` vaut false, le code OLED sert à rejoindre ce réseau puis à ouvrir le portail sur http://192.168.77.1. Ajoute la clé Gemini, enregistre puis appuie sur K2. K3 interrompt la conversation. La phrase de réveil par défaut est « wesh Manu ».
+Avec `"local_boot": true` et un SSID déjà configuré, le démarrage sans clé laisse le dongle sur le réseau habituel. K1 active temporairement MANU-SETUP. Si `open_hotspot` vaut false, le code de /var/lib/manu/k1.code sert à rejoindre ce réseau puis à ouvrir le portail sur http://192.168.77.1. Ajoute la clé Gemini, enregistre puis appuie sur K2. K3 interrompt la conversation. La phrase de réveil par défaut est « wesh Manu ».
 
 ## Installation et mise à jour
 

@@ -143,3 +143,25 @@ class Startup(unittest.IsolatedAsyncioTestCase):
         p.wait = AsyncMock()
         await terminate(p)
         self.assertTrue(p.stdout.at_eof())
+
+    def test_only_eyes_in_all_modes(self):
+        from manu.hardware import render_eyes
+        from manu.face import Face
+        for mode in 'setup enroll alarm error muted sleep talk think music idle listen'.split():
+            with self.subTest(mode=mode):
+                pen = MagicMock()
+                render_eyes(pen,Face(),dict(message='secret',alarm_active=mode=='alarm'),{},10.,mode)
+                pen.text.assert_not_called()
+                self.assertEqual(pen.rounded_rectangle.call_count,2)
+
+    def test_private_setup_code(self):
+        from manu.main import App
+        with tempfile.TemporaryDirectory() as d:
+            store=Store(d)
+            app=App(store)
+            app.prepare_code()
+            first=store.ap_password
+            self.assertEqual((store.path/'k1.code').read_text().strip(),first)
+            app.prepare_code()
+            self.assertNotEqual(first,store.ap_password)
+            self.assertNotIn('password',app.state)

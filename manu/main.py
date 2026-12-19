@@ -44,7 +44,14 @@ def needs_setup(config):
         not config.get('keys') and not config.get('local_boot',False))
 
 class App:
-    def __init__(self,store):self.store=store;self.state={'face':'idle','password':store.ap_password,'muted':False};self.live=None;self.server=None;self.dns=None;self.ap=None;self.iface=None;self.lock=asyncio.Lock();self.state['voice_envelope']=Envelope();self.alarms=Alarms(store,self.state);self.state['music']=Music(store);self.runner=Runner(store,self.state,Local(store,self.state))
+    def __init__(self,store):self.store=store;self.state={'face':'idle','muted':False};self.live=None;self.server=None;self.dns=None;self.ap=None;self.iface=None;self.lock=asyncio.Lock();self.state['voice_envelope']=Envelope();self.alarms=Alarms(store,self.state);self.state['music']=Music(store);self.runner=Runner(store,self.state,Local(store,self.state))
+    def prepare_code(self):
+        code=secrets.token_hex(5)
+        path=self.store.path/'k1.code'
+        with os.fdopen(os.open(path,os.O_WRONLY|os.O_CREAT|os.O_TRUNC,0o600),'w') as out:
+            out.write(code+'\n')
+        self.store.ap_password=code
+
     async def stop(self):
         if self.live:
             self.live.cancel();await asyncio.gather(self.live,return_exceptions=True);self.live=None
@@ -53,6 +60,7 @@ class App:
             if p and p.returncode is None:p.terminate();await p.wait()
         self.dns=self.ap=None
         if self.iface:
+            self.prepare_code()
             await command('ip','addr','del','192.168.77.1/24','dev',self.iface)
             await command('nmcli','device','set',self.iface,'managed','yes');self.iface=None
     async def action(self,k,manual=True):
@@ -79,7 +87,7 @@ class App:
             if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,15}',iface):self.state['face']='error';return
             if k==1:
                 self.state['face']='think';self.iface=iface;self.state['manual_wake']=False
-                self.store.ap_password=secrets.token_hex(5);self.state['password']=self.store.ap_password;self.state['open_hotspot']=c.get('open_hotspot',True)
+                self.state['open_hotspot']=c.get('open_hotspot',True)
                 # The dedicated interface is taken offline only during setup.
                 await command('nmcli','device','disconnect',iface);await command('nmcli','device','set',iface,'managed','no')
                 await command('ip','link','set',iface,'up');await command('ip','addr','add','192.168.77.1/24','dev',iface)
@@ -108,6 +116,7 @@ async def main():
     if args.demo:
         print('Portail de test : http://127.0.0.1:8080 ; code :',store.ap_password,flush=True);app.server=create_portal(store,app.state,'127.0.0.1',8080)
     else:
+        app.prepare_code()
         threading.Thread(target=eyes,args=(app.state,store.config),daemon=True).start()
         threading.Thread(target=buttons,args=(store.config['gpio'],lambda k:loop.call_soon_threadsafe(lambda:asyncio.create_task(app.action(k))),store.config.get('gpio_active_low',False)),daemon=True).start()
         for sig,k in [(signal.SIGUSR1,1),(signal.SIGUSR2,2),(signal.SIGALRM,3)]:loop.add_signal_handler(sig,lambda k=k:asyncio.create_task(app.action(k)))
