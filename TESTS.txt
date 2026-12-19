@@ -1,6 +1,6 @@
 MANU v0.8.0 — version candidate
-96 tests réussis sous Windows avec Python 3.12.7 et tzdata.
-96 tests réussis sur NanoPi NEO sous Armbian Debian 13.8 avec Python 3.13.5.
+97 tests réussis sous Windows avec Python 3.12.7 et tzdata.
+97 tests réussis sur NanoPi NEO sous Armbian Debian 13.8 avec Python 3.13.5.
 Commandes utilisées depuis les sources
 python -m unittest discover -v
 python -m compileall -q manu

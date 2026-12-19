@@ -16,7 +16,15 @@ def render_eyes(d,face,state,settings,now,mode,preview=False):
     if state.get('face')=='sleep' and mode=='idle' and not preview:
         for key in ('left_h','right_h'):
             frame[key]=min(frame[key],18)
+    listening=mode=='listen' and not state.get('muted') and not state.get('alarm_audio')
+    if listening:
+        # Keep two clear rows above the indicator even during a downward glance.
+        frame['y']=min(frame['y'],23-max(frame['left_h'],frame['right_h'])/2)
     draw_face(d,frame,settings.get('eye_style','rounded'))
+    if listening:
+        # A monochrome LED effect: 3 to 5 pixels across, never fully off.
+        radius=2 if math.cos(now*math.tau/1.6)>0 else 1
+        d.ellipse((64-radius,60-radius,64+radius,60+radius),fill=255)
 
 def eyes(state,c):
     try:

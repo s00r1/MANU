@@ -83,15 +83,15 @@ class Live:
             await ws.send(json.dumps({'setup':setup})); ack=json.loads(await asyncio.wait_for(ws.recv(),20))
             if 'setupComplete' not in ack:raise RuntimeError('Setup rejected '+str(ack.get('error',{})))
             # Keep backoff until a complete turn succeeds, not merely a handshake.
-            self.state['face']='muted' if self.state.get('muted') else 'listen'; self.state['message']='En ligne'
+            self.state['face']='muted' if self.state.get('muted') else 'think'; self.state['message']='En ligne'
             pending=self.state.get('pending_prompt')
             if pending:
                 metrics.begin();await ws.send(json.dumps(text_turn(pending)))
             recognizer=local.speech.recognizer() if guard else local.speech.sleep_recognizer(c['sleep_phrase'])
             if self.state.pop('greet_on_connect',False) and not pending:
                 await local.say(greeting(c,profile,self.state))
-            self.state['face']='listen' if not pending else 'think'
             mic=await open_mic(c)
+            self.state['face']='muted' if self.state.get('muted') else 'think' if pending else 'listen'
             self.state.pop('pending_prompt',None)
             replay=pending or None
             reconnect=False

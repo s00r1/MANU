@@ -20,7 +20,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 ## Parler à MANU
 
-Dis « Wesh Manu » ou appuie sur K3. Attends la courte salutation avant de poser ta question. K3 interrompt la réponse. Les yeux sont plus étroits en veille, grands ouverts pendant l’écoute et surmontés de sourcils mobiles pendant la réflexion. Sous les yeux, les barres suivent le niveau du son joué. Aucun texte n’est affiché sur l’OLED.
+Dis « Wesh Manu » ou appuie sur K3. Attends la courte salutation avant de poser ta question. K3 interrompt la réponse. Les yeux sont plus étroits en veille, grands ouverts pendant l’écoute et surmontés de sourcils mobiles pendant la réflexion. Un point blanc pulse sous les yeux quand MANU attend ta réponse. Sous les yeux, les barres suivent le niveau du son joué. Aucun texte n’est affiché sur l’OLED.
 
 La voix en ligne par défaut est Puck. Le personnage « Pote chambreur » tutoie, parle familièrement et aime les vannes. Dans K1, la page d’accueil regroupe la voix, le volume, la conversation et le réseau. Dans Tous les réglages, ouvre Voix pour changer le ton. Les profils individuels ont priorité sur les valeurs générales.
 

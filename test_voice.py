@@ -129,3 +129,16 @@ class VoiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(effective(DEFAULT,'invité')['character'],'Pote chambreur')
         self.assertEqual(len({greeting(DEFAULT,'invité',state) for i in range(3)}),3)
         self.assertEqual(greeting(dict(DEFAULT,voice='Kore'),'invité',state),phrases['ready'])
+
+    def test_listening_indicator(self):
+        from manu.hardware import render_eyes
+        for mode,extra in [('sleep',{}),('idle',{}),('think',{}),('talk',{}),
+                           ('setup',{}),('listen',{'muted':True}),('listen',{'alarm_active':True})]:
+            pen=MagicMock()
+            render_eyes(pen,Face(),extra,{},1,mode)
+            self.assertFalse(any(call.kwargs['fill']==255 for call in pen.ellipse.call_args_list))
+        for mode in ('listen','enroll'):
+            for t,box in [(0,(62,58,66,62)),(.8,(63,59,65,61))]:
+                pen=MagicMock()
+                render_eyes(pen,Face(),{}, {},t,mode)
+                pen.ellipse.assert_any_call(box,fill=255)

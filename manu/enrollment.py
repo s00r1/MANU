@@ -43,7 +43,7 @@ def matching_name(profiles,name):
 
 async def ask(local,prompt,seconds=25,phrase=None):
     """Stop recording during prompt; capture only the answer locally."""
-    local.state['face']='enroll';local.state['message']=prompt
+    local.state['face']='think';local.state['message']=prompt
     # Prepare the decoder before speaking so the first syllable is not lost.
     def prepare():
         if not phrase:return local.speech.recognizer()
@@ -53,8 +53,9 @@ async def ask(local,prompt,seconds=25,phrase=None):
         r.SetSpkModel(local.speech.spk)
         return r
     r=await asyncio.to_thread(prepare)
-    await local.say(prompt);local.state['face']='enroll'
+    await local.say(prompt)
     mic=await open_mic(local.store.config)
+    local.state['face']='enroll'
     until=time.monotonic()+seconds
     try:
         while time.monotonic()<until:
@@ -64,7 +65,9 @@ async def ask(local,prompt,seconds=25,phrase=None):
                 log.info('Réponse locale reçue, voix exploitable=%s',bool(voice_vector(result)))
                 return result
     except (asyncio.TimeoutError,asyncio.IncompleteReadError):pass
-    finally:await terminate(mic)
+    finally:
+        local.state['face']='think'
+        await terminate(mic)
     log.info('Aucune réponse vocale exploitable dans le délai')
     return {}
 

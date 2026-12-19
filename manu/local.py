@@ -242,7 +242,7 @@ class Local:
                     recent.clear()
                     if not wake:continue
                 if wake:
-                    self.state['face']='listen'
+                    self.state['face']='think'
                     log.info('Réveil vocal détecté')
                 if self.state.get('alarm_active') and re.search(r'\b(?:arrete|stop|coupe|eteins|encore|reporte|repete|rappelle)\b',normalize(text)):
                     response=self.alarms.voice(text,self.local_profile)
@@ -262,7 +262,6 @@ class Local:
                             self.state['greet_on_connect']=True
                             return self.local_profile
                         await self.say(phrases['ready'])
-                        self.state['face']='listen'
                         self.local_until=time.monotonic()+14
                         continue
                 request=wake_request(text,wake) if wake else text
