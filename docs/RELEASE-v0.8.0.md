@@ -25,3 +25,9 @@ Si l’entrée analogique H3 est utilisée et que la capture échoue, vérifier 
 - Le diagnostic audio vérifie la présence de matériel pour le choix automatique. Les réglages sont synchronisés avant remplacement et le portail accepte les saisies accentuées sans exception.
 
 Les contrôles matériels concernent la détection et les flux numériques. La qualité acoustique, le rendu visuel, les pressions physiques et la conversation Gemini restent à confirmer. Les essais ont été réalisés par étapes sur la carte, sans réexécuter une installation complète sur une deuxième carte vierge.
+
+## Réveil vocal et pupilles
+
+Pendant la veille, avec la phrase par défaut, le détecteur Vosk local utilise une grammaire dédiée à « Wesh Manu », « Salut Manu » et « Bonjour Manu ». Prononcer la formule puis faire une courte pause. Le mode de reconnaissance générale reste utilisé pour les réponses et les phrases personnalisées. La détection du réveil ne constitue pas une authentification. Le journal signale le réveil sans enregistrer le texte prononcé.
+
+Deux pupilles noires suivent le centre des yeux ouverts. Leur diamètre diminue pendant les clignements. Le sourire conserve ses arcs. La fermeture du processus micro vide le tampon audio pour éviter un blocage à la transition vers la réponse.

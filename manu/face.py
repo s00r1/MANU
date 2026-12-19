@@ -69,6 +69,10 @@ def draw_face(draw,f,style='rounded'):
             draw.arc((x0,y0,x1,y1+12),180,360,fill=255,width=5);continue
         rad=min(max(1,round(h/2)),9 if style=='rounded' else 3 if style=='square' else 17)
         draw.rounded_rectangle((x0,y0,x1,y1),radius=rad,fill=255)
+        if h>=11:
+            radius=min(6,round(w*.2),int((h-5)/2))
+            px,py=round(x),round(y)
+            draw.ellipse((px-radius,py-radius,px+radius,py+radius),fill=0)
         t=round(f['tilt']*(1 if i==0 else -1))
         if t and h>12:
             if t>0:draw.polygon([(x0,y0),(x1,y0),(x1,y0+t)],fill=0)

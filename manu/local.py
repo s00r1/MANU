@@ -1,5 +1,6 @@
 """Local French speech recognition, opt-in speaker enrollment and media."""
 import asyncio, json, math, re, unicodedata, contextlib, logging, time, io, wave
+from collections import deque
 from pathlib import Path
 from urllib.parse import urlsplit
 from .audio import normalize_audio, output_audio
@@ -35,12 +36,24 @@ def identify(profiles, vector, threshold=.72, margin=.10):
     if not scores or scores[0][0]<threshold or (len(scores)>1 and scores[0][0]-scores[1][0]<margin):return 'invité'
     return scores[0][1]
 
+WAKE_WORDS=('wesh manu','salut manu','bonjour manu')
+
+def wake_match(text,phrase):
+    options=WAKE_WORDS if normalize(phrase)=='wesh manu' else (phrase,)
+    return next((key for key in options if matches(text,key)),None)
+
+
 class Speech:
     def __init__(self, path):
         from vosk import Model, SpkModel, KaldiRecognizer, SetLogLevel
         SetLogLevel(-1); self.model=Model(str(Path(path)/'vosk-model-small-fr-0.22'));self.spk=SpkModel(str(Path(path)/'vosk-model-spk-0.4')); self.cls=KaldiRecognizer
     def recognizer(self):
         r=self.cls(self.model,16000);r.SetSpkModel(self.spk);return r
+    def wake_recognizer(self):
+        r=self.cls(self.model,16000,json.dumps([*WAKE_WORDS,'[unk]']))
+        r.SetSpkModel(self.spk)
+        return r
+
     @staticmethod
     def feed(r,chunk):
         if r.AcceptWaveform(chunk):return json.loads(r.Result())
@@ -53,6 +66,9 @@ async def terminate(p):
     if p:
         if p.returncode is None:
             with contextlib.suppress(ProcessLookupError):p.kill()
+        # A full stdout pipe can prevent wait() from completing after kill().
+        if isinstance(p.stdout,asyncio.StreamReader):
+            await p.stdout.read()
         await p.wait()
 
 class Music:
@@ -128,6 +144,11 @@ class Local:
             self.speech=await asyncio.to_thread(Speech,self.store.path/'models');self.state['speech_engine']=self.speech
         from .enrollment import enroll, voice_vector, ask
         r=self.speech.recognizer();mic=None
+        detector=None
+        recent=deque(maxlen=100)
+        focused=False
+        if normalize(c['wake_phrase'])=='wesh manu' and isinstance(self.speech,Speech):
+            detector=self.speech.wake_recognizer()
         # Guided enrolment and manual K2 work without a wake-word.
         async def manual():
             self.state.pop('pending_prompt',None);await self.music.stop();sample=await ask(self,'Je suis là, parle-moi !')
@@ -156,11 +177,41 @@ class Local:
                     while self.state.get('muted'):await asyncio.sleep(.2)
                     mic=await open_mic(c);continue
                 chunk=await asyncio.wait_for(mic.stdout.readexactly(3200),5)
-                if self.state.get('muted') or self.state.get('alarm_audio'):r.Reset();continue
-                result=await asyncio.to_thread(self.speech.feed,r,normalize_audio(chunk,c))
-                if not result:continue
-                text=result.get('text',''); vector=result.get('spk'); n=c.get('enroll_profile')
-                wake=matches(text,c['wake_phrase'])
+                if self.state.get('muted') or self.state.get('alarm_audio'):
+                    r.Reset()
+                    if detector:detector.Reset()
+                    recent.clear()
+                    continue
+                idle=bool(detector and not self.state.get('alarm_active') and
+                          not self.music.playing and time.monotonic()>=self.local_until)
+                if focused!=idle:
+                    focused=idle
+                    recent.clear()
+                    r.Reset()
+                    if detector:detector.Reset()
+                pcm=normalize_audio(chunk,c)
+                if idle:recent.append(pcm)
+                result=await asyncio.to_thread(self.speech.feed,detector if idle else r,pcm)
+                if result is None:continue
+                text=result.get('text','')
+                wake=wake_match(text,c['wake_phrase'])
+                if idle:
+                    # Only replay a possible command, never send grammar placeholders.
+                    if wake and '[unk]' in text.split(wake,1)[-1]:
+                        def decode_request(audio):
+                            r.Reset()
+                            r.AcceptWaveform(audio)
+                            return json.loads(r.FinalResult())
+                        full=await asyncio.to_thread(decode_request,b''.join(recent))
+                        key=wake_match(full.get('text',''),c['wake_phrase'])
+                        if key:
+                            result,text,wake=full,full['text'],key
+                        else:text=wake
+                    recent.clear()
+                    if not wake:continue
+                if wake:
+                    self.state['face']='listen'
+                    log.info('Réveil vocal détecté')
                 if self.state.get('alarm_active') and re.search(r'\b(?:arrete|stop|coupe|eteins|encore|reporte|repete|rappelle)\b',normalize(text)):
                     response=self.alarms.voice(text,self.local_profile)
                     if response:
@@ -184,7 +235,7 @@ class Local:
                         if matches(text,phrase):expression(self.state,emotion);break
                     else:
                         if wake or (time.monotonic()<self.local_until and self.alarms.is_complex(text)):
-                            request=wake_request(text,c['wake_phrase'])
+                            request=wake_request(text,wake or c['wake_phrase'])
                             if request:self.state['pending_prompt']=request
                             else:self.state.pop('pending_prompt',None)
                             return self.local_profile

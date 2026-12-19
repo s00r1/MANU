@@ -223,7 +223,5 @@ class Live:
                 for t in tasks:t.cancel()
                 await asyncio.gather(*tasks,return_exceptions=True)
                 await stop_player()
-                if mic.returncode is None:
-                    with contextlib.suppress(ProcessLookupError):mic.kill()
-                await mic.wait()
+                await terminate(mic)
                 await persist()

@@ -113,3 +113,33 @@ class Startup(unittest.IsolatedAsyncioTestCase):
              patch('manu.main.command',AsyncMock()) as cmd:
             self.assertTrue(await join_wifi('wlan0',dict(wifi_ssid='home')))
             cmd.assert_not_awaited()
+
+    def test_wake_aliases(self):
+        from manu.local import wake_match
+        for key in ('wesh manu','salut manu','bonjour manu'):
+            self.assertEqual(wake_match(key+' salut','Wesh Manu'),key)
+        self.assertIsNone(wake_match('manuel','wesh manu'))
+        self.assertIsNone(wake_match('salut manu','robot'))
+        self.assertIsNone(wake_match('[unk]','wesh manu'))
+
+    def test_pupils(self):
+        from manu.face import draw_face
+        draw = MagicMock()
+        frame = dict(left_h=30,right_h=30,width=31,x=2,y=-1,smile=False,tilt=0)
+        draw_face(draw,frame)
+        self.assertEqual([c.args[0] for c in draw.ellipse.call_args_list],
+                         [(36,25,48,37),(84,25,96,37)])
+        draw.reset_mock()
+        draw_face(draw,dict(frame,left_h=4,right_h=4))
+        draw.ellipse.assert_not_called()
+
+    async def test_mic_shutdown_drains_pipe(self):
+        import asyncio
+        from manu.local import terminate
+        p = MagicMock(returncode=0)
+        p.stdout = asyncio.StreamReader()
+        p.stdout.feed_data(bytes(150000))
+        p.stdout.feed_eof()
+        p.wait = AsyncMock()
+        await terminate(p)
+        self.assertTrue(p.stdout.at_eof())
