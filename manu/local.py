@@ -229,7 +229,19 @@ class Local:
                     self.state.pop('pending_prompt',None);await self.music.stop()
                     self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'],c.get('speaker_margin',.10))
                     if self.local_profile=='invité' and c.get('auto_enroll',True) and not self.state.get('alarm_active'):
-                        await terminate(mic);mic=None;self.local_profile=await enroll(self,result);r.Reset()
+                        await terminate(mic)
+                        mic=None
+                        registered_before=set(c["profiles"])
+                        self.local_profile=await enroll(self,result)
+                        r.Reset()
+                        if detector:detector.Reset()
+                        if not c.get('keys') and not wake_request(text,wake):
+                            if self.local_profile!='invité':
+                                await asyncio.to_thread(self.store.mark_seen,self.local_profile)
+                                if self.local_profile in registered_before:
+                                    await self.say('Bonjour '+self.local_profile+'. Je peux gérer tes minuteurs en mode local.')
+                            self.local_until=0
+                            continue
                 if not wake and time.monotonic()<self.local_until and c.get('speaker_guard',True):
                     self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'],c.get('speaker_margin',.10))
                 if wake or time.monotonic()<self.local_until:

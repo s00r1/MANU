@@ -1,19 +1,30 @@
 """Local, opt-in enrolment. Unknown voices never inherit another person's memory."""
-import asyncio,re,math,time
+import asyncio,re,math,time,json,logging
 from .local import normalize,cosine,identify,open_mic,terminate
 from .audio import normalize_audio
 
-QUESTIONS=(
-    'Pour commencer, raconte-moi en quelques phrases ce que tu aimes faire pendant ton temps libre.',
-    'Décris-moi un plat, un film ou une musique que tu apprécies, avec quelques détails.',
-    'Pour finir, raconte-moi comment se déroule une journée habituelle pour toi.'
+log=logging.getLogger('manu')
+# Fast first pass only. A free-form retry accepts names outside this vocabulary.
+NAME_HINTS=["je m'appelle","mon prénom est","je suis",*["pierre","paul","marie","jean","alice","luc","claire","thomas","julie","louis","sophie","nicolas","pauline","maxime","hugo","emma","michel","lucas","marc","david"]]
+PHRASES=(
+    'bonjour manu tu peux apprendre à reconnaître ma voix',
+    'je parle tranquillement pour apprendre à reconnaître ma voix',
+    'bonjour manu tu peux apprendre à reconnaître ma voix',
 )
+INTRO=re.compile(r"^(?:(?:bonjour|salut|wesh)(?: manu)?[ ,]+)?(?:je m['’ ]?appell?e?|mon (?:pré)?nom (?:est|c['’ ]est)|moi c['’ ]est|c['’ ]est|je suis)\s+",re.I)
+
+def introduced_name(text):
+    text=str(text).strip()
+    if not INTRO.match(text):return ''
+    value=INTRO.sub('',text,count=1)
+    return extract_name(re.split(r"[,.;!?]|\s+(?:et|je|j['’]ai|pour)\b",value,maxsplit=1,flags=re.I)[0])
+
 def extract_name(text):
     text=str(text).strip().lower()
-    text=re.sub(r"^(?:je m['’ ]appelle|mon nom est|moi c['’ ]est|c['’ ]est|je suis)\s*",'',text,flags=re.I)
+    text=INTRO.sub('',text,count=1)
     text=re.sub(r"^[\s,.:;!?]+|[\s,.:;!?]+$",'',text)
     if not 1<=len(text)<=60 or not re.fullmatch(r"[a-zà-öø-ÿ]+(?:[ '-][a-zà-öø-ÿ]+){0,3}",text):return ''
-    if normalize(text) in ('non','oui','invite','je ne sais pas','pas maintenant','annuler','stop','personne','manu'):return ''
+    if normalize(text) in ('non','oui','invite','je ne sais pas','pas maintenant','annuler','stop','personne','manu','bonjour','salut','wesh manu','pardon','merci'):return ''
     return text.title()
 
 def consent(text):
@@ -29,19 +40,31 @@ def voice_vector(result):
 def matching_name(profiles,name):
     return next((n for n in profiles if normalize(n)==normalize(name)),None)
 
-async def ask(local,prompt,seconds=25):
+async def ask(local,prompt,seconds=25,phrase=None):
     """Stop recording during prompt; capture only the answer locally."""
     local.state['face']='enroll';local.state['message']=prompt
+    # Prepare the decoder before speaking so the first syllable is not lost.
+    def prepare():
+        if not phrase:return local.speech.recognizer()
+        choices=phrase if isinstance(phrase,list) else [phrase]
+        grammar=json.dumps([*choices,'[unk]'],ensure_ascii=False)
+        r=local.speech.cls(local.speech.model,16000,grammar)
+        r.SetSpkModel(local.speech.spk)
+        return r
+    r=await asyncio.to_thread(prepare)
     await local.say(prompt);local.state['face']='enroll'
-    r=local.speech.recognizer();mic=await open_mic(local.store.config)
+    mic=await open_mic(local.store.config)
     until=time.monotonic()+seconds
     try:
         while time.monotonic()<until:
             chunk=await asyncio.wait_for(mic.stdout.readexactly(3200),min(5,max(.05,until-time.monotonic())))
             result=await asyncio.to_thread(local.speech.feed,r,normalize_audio(chunk,local.store.config))
-            if result and result.get('text','').strip():return result
+            if result and (result.get('text','').strip() or (phrase and voice_vector(result))):
+                log.info('Réponse locale reçue, voix exploitable=%s',bool(voice_vector(result)))
+                return result
     except (asyncio.TimeoutError,asyncio.IncompleteReadError):pass
     finally:await terminate(mic)
+    log.info('Aucune réponse vocale exploitable dans le délai')
     return {}
 
 async def enroll(local,initial=None,target=None):
@@ -53,32 +76,50 @@ async def enroll(local,initial=None,target=None):
         known=identify(c['profiles'],first,c['speaker_threshold'],c.get('speaker_margin',.10))
         if not target and known!='invité':return known
         if not target:
-            # Very short wake words do not provide a reliable biometric sample.
-            sample=await ask(local,'Bonjour ! Pour savoir à qui je parle, dis-moi quelques mots sur toi.')
+            registered=any(p.get('voice_consent') and p.get('voiceprints')
+                           for p in c['profiles'].values())
+            if registered:
+                sample=await ask(local,'Pour vérifier ta voix, répète après moi. '+PHRASES[0],phrase=PHRASES[0])
+            else:
+                sample=initial or {}
+                if not introduced_name(sample.get('text','')):
+                    sample=await ask(local,'Bonjour ! Présente-toi en disant je m’appelle, puis ton prénom.',phrase=NAME_HINTS)
             v=voice_vector(sample)
             known=identify(c['profiles'],v,c['speaker_threshold'],c.get('speaker_margin',.10))
             if known!='invité':return known
-            name=extract_name((await ask(local,'Quel est ton prénom ? Dis seulement ton prénom.')).get('text',''))
-            if not name:return 'invité'
+            name=introduced_name(sample.get('text',''))
+            if not name and sample.get('text','').strip().lower() in NAME_HINTS[3:]:
+                name=extract_name(sample['text'])
+            if not name:
+                answer=await ask(local,'Quel est ton prénom ? Dis seulement ton prénom.')
+                name=extract_name(answer.get('text',''))
+            if not name:
+                await local.say('Je n’ai pas compris le prénom. Aucun profil enregistré. Dis wesh Manu pour réessayer.')
+                return 'invité'
             if matching_name(c['profiles'],name):
                 await local.say('Ce prénom existe déjà. Je ne peux pas associer cette voix sans vérification. Tu peux continuer en invité ou utiliser les réglages K1.')
                 return 'invité'
         else:
             name=target
             if name not in c['profiles'] or name=='invité':return 'invité'
-        answer=await ask(local,'Est-ce que tu acceptes que je mémorise localement ton empreinte vocale, ton prénom et tes conversations pour te reconnaître ? Les discussions avec mon intelligence sont envoyées à Gemini. Réponds oui ou non.')
+        answer=await ask(local,'J’ai compris '+name+'. Si le prénom est faux, dis non. Acceptes-tu que je garde ton prénom, ton empreinte vocale et tes conversations sur cet appareil ? Les échanges en ligne sont envoyés à Gemini. Dis oui ou non.')
+        if not answer.get('text','').strip():
+            await local.say('Je n’ai pas entendu ton accord. Je n’ai rien enregistré.')
+            return 'invité'
         if not consent(answer.get('text','')):
             await local.say('D’accord, tu peux discuter avec moi en invité, sans inscription.')
             return 'invité'
         vectors=[]
-        for i,q in enumerate(QUESTIONS):
+        for i,q in enumerate(PHRASES):
             for attempt in range(2):
-                result=await ask(local,q if attempt==0 else 'Je n’ai pas assez bien entendu. Réponds à la même question en parlant quelques secondes de plus.')
+                prompt=(f'Phrase {i+1} sur trois. Répète après moi. ' if attempt==0 else
+                        'Je n’ai pas pu vérifier ta voix. Répète lentement, sans pause. ')
+                result=await ask(local,prompt+q,phrase=q)
                 vector=voice_vector(result)
                 if vector and (not vectors or min(cosine(vector,x) for x in vectors)>=.55):
                     vectors.append(vector);state['message']=f'Voix {i+1}/3';break
             else:
-                await local.say('Je n’ai pas pu enregistrer ta voix avec assez de fiabilité. Tu peux réessayer depuis K1.')
+                await local.say('Les échantillons ne sont pas assez fiables. Profil non enregistré. Tu peux recommencer en disant wesh Manu.')
                 return 'invité'
         # Avoid registering another existing voice under a different name.
         if any(identify(c['profiles'],v,c['speaker_threshold'],c.get('speaker_margin',.10)) not in ('invité',name) for v in vectors):
@@ -90,7 +131,8 @@ async def enroll(local,initial=None,target=None):
             p=c['profiles'].setdefault(name,{'style':'','tone':'','preferences':''})
             p['voiceprints']=vectors;p['voice_consent']=True;p['enrolled_at']=time.time()
             store.save()
-        await local.say('Enchanté, '+name+' ! Je me souviendrai de toi.')
+        log.info('Profil vocal enregistré avec trois échantillons')
+        await local.say('Profil enregistré. Enchanté, '+name+' !')
         return name
     finally:
         state['onboarding']=False

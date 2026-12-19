@@ -31,3 +31,11 @@ Les contrôles matériels concernent la détection et les flux numériques. La q
 Pendant la veille, avec la phrase par défaut, le détecteur Vosk local utilise une grammaire dédiée à « Wesh Manu », « Salut Manu » et « Bonjour Manu ». Prononcer la formule puis faire une courte pause. Le mode de reconnaissance générale reste utilisé pour les réponses et les phrases personnalisées. La détection du réveil ne constitue pas une authentification. Le journal signale le réveil sans enregistrer le texte prononcé.
 
 Deux pupilles noires suivent le centre des yeux ouverts. Leur diamètre diminue pendant les clignements. Le sourire conserve ses arcs. La fermeture du processus micro vide le tampon audio pour éviter un blocage à la transition vers la réponse.
+
+## Inscription et reconnaissance vocale
+
+Dis « Wesh Manu », laisse MANU finir sa question, puis dis « Je m’appelle Pierre » en remplaçant Pierre par ton prénom. Le détecteur utilise une première liste de prénoms courants puis une nouvelle tentative en dictée libre si besoin. MANU prononce le prénom proposé avant de demander ton accord. Si le prénom est incorrect, réponds « non ». Sans accord explicite, aucun nouveau profil n’est enregistré.
+
+Après accord, répète chacune des trois phrases en attendant la fin de chaque consigne. La première et la troisième sont identiques pour comparer deux prises. Si une prise est trop courte ou incohérente, MANU la redemande. Attends « Profil enregistré » avant de relancer le réveil.
+
+Une formule de réveil courte peut suffire à activer le micro sans fournir assez de voix pour reconnaître la personne. Dans ce cas, MANU demande une phrase de vérification. La correspondance vocale est nécessaire pour retrouver le profil. Le prénom seul ne permet pas de retrouver une mémoire personnelle. Les tests de profil utilisent des données simulées. La reconnaissance réelle reste à vérifier avec chaque personne.

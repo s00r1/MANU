@@ -29,7 +29,14 @@ class Live:
                     key=self.pool.choose()
                     if not key:
                         self.state.pop('pending_prompt',None)
-                        self.state['face']='error';self.state['message']='Clés indisponibles';local.local_until=time.monotonic()+60;await local.say('Je suis hors connexion. Les réveils et minuteurs restent disponibles.');break
+                        if not c.get('keys') and profile!='invité':
+                            self.state['face']='listen'
+                            await local.say('Bonjour '+profile+'. Je suis en mode local. Tu peux demander un minuteur après le mot de réveil.')
+                            local.local_until=0
+                        else:
+                            self.state['face']='error';self.state['message']='Clés indisponibles';local.local_until=time.monotonic()+60
+                            await local.say('Je suis hors connexion. Les réveils et minuteurs restent disponibles.')
+                        break
                     try:
                         result=await self.session(key,profile,local)
                         if result in ('sleep','music','muted','alarm'):break

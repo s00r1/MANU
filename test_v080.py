@@ -210,3 +210,49 @@ class Startup(unittest.IsolatedAsyncioTestCase):
             self.assertIsNone(app.live)
             self.assertFalse(app.state['manual_wake'])
             app.server.shutdown.assert_not_called()
+
+    def test_spoken_introduction(self):
+        from manu.enrollment import introduced_name
+        for line in ["je m'appelle Pierre", 'je m appelle pierre', 'Je m’appel Pierre',
+                     'Bonjour, je m’appelle Pierre et je joue du piano', 'Mon prénom est Pierre']:
+            self.assertEqual(introduced_name(line),'Pierre')
+        self.assertEqual(introduced_name('je parle plusieurs secondes'),'')
+
+    async def test_first_introduction_and_second_wake(self):
+        from manu.enrollment import enroll
+        with tempfile.TemporaryDirectory() as d:
+            local=Local(Store(d),{})
+            local.say=AsyncMock(return_value=True)
+            v=dict(spk_frames=130,spk=[1.,0.],text='bonjour manu')
+            replies=[dict(text="je m’appelle pierre"),dict(text='oui'),v,v,v]
+            with patch('manu.enrollment.ask',AsyncMock(side_effect=replies)) as ask:
+                self.assertEqual(await enroll(local,dict(text='wesh manu')),'Pierre')
+                self.assertIn('Pierre',ask.await_args_list[1].args[1])
+                self.assertEqual(ask.await_count,5)
+            reopened=Local(Store(d),{})
+            self.assertEqual(len(reopened.store.config['profiles']['Pierre']['voiceprints']),3)
+            with patch('manu.enrollment.ask',AsyncMock(return_value=v)) as ask:
+                self.assertEqual(await enroll(reopened,dict(text='wesh manu')),'Pierre')
+                self.assertEqual(ask.await_count,1)
+
+    async def test_introduction_without_agreement(self):
+        from manu.enrollment import enroll
+        for answer in [{},dict(text='non'),dict(text='oui mais non')]:
+            with tempfile.TemporaryDirectory() as d:
+                local=Local(Store(d),{})
+                local.say=AsyncMock(return_value=True)
+                with patch('manu.enrollment.ask',AsyncMock(side_effect=[dict(text='Pierre'),answer])):
+                    self.assertEqual(await enroll(local),'invité')
+                self.assertNotIn('Pierre',Store(d).config['profiles'])
+                local.say.assert_awaited()
+
+    async def test_short_samples_do_not_save(self):
+        from manu.enrollment import enroll
+        with tempfile.TemporaryDirectory() as d:
+            local=Local(Store(d),{})
+            local.say=AsyncMock(return_value=True)
+            v=dict(spk_frames=15,spk=[1.,0.])
+            with patch('manu.enrollment.ask',AsyncMock(side_effect=[dict(text='Pierre'),dict(text='oui'),v,v])):
+                self.assertEqual(await enroll(local),'invité')
+            self.assertNotIn('Pierre',Store(d).config['profiles'])
+            self.assertIn('non enregistré',local.say.await_args.args[0])
