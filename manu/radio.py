@@ -10,6 +10,13 @@ RTL='https://icecast.rtl2.fr/rtl2-1-44-128'
 STATIONS={FRENCH:'https://chantefrance.ice.infomaniak.ch/chantefrance-128.mp3',
           'FIP':'https://icecast.radiofrance.fr/fip-midfi.mp3',
           'FIP Rock':'https://icecast.radiofrance.fr/fiprock-midfi.mp3'}
+RAP_FR={
+    'Générations Rap FR':'https://generationfm-rap.ice.infomaniak.ch/generationfm-rap-high.mp3',
+    'Skyrock 100 % français':'https://icecast.skyrock.net/s/francais_aac_128k',
+    'Générations Rap FR Gold':'https://gene-wr06.ice.infomaniak.ch/gene-wr06.mp3',
+    'Skyrock':'https://icecast.skyrock.net/s/natio_mp3_128k',
+}
+STATIONS.update(RAP_FR)
 BACKUP='https://chantefrance.ice.infomaniak.ch/chantefrance-96.aac'
 
 def station_query(q):
@@ -24,6 +31,14 @@ def control(s):
     s=re.sub(r'^(?:(?:wesh |salut |bonjour )?manu |peux tu |tu peux |s il te plait )+','',s)
     s=s.replace('la tonalite en','la tonalite').replace('la tonalite plus','la tonalite').replace('tonalite en','tonalite')
     s=re.sub(r' (?:s il te plait|merci|manu)$','',s)
+    voice=re.fullmatch(r'(baisse|baisser|diminue|reduis|monte|monter|augmente|mets|met|regle)(?: moi)?(?: un peu)? (?:ta voix|ton volume|ton son|le (?:son|volume) de ta voix|le volume de ta parole)(?: un peu)?(?: (a|de) (\d{1,3})(?: pour cent)?)?',s)
+    if voice:
+        if voice[2]=='a':return 'voice_volume',min(100,int(voice[3]))
+        if voice[1] in ('met','mets','regle'):return None
+        sign=-1 if voice[1] in ('baisse','baisser','diminue','reduis') else 1
+        return 'voice_step',sign*int(voice[3] or 10)
+    if s in ('parle moins fort','parle plus bas','tu parles trop fort','moins fort quand tu parles'):return 'voice_step',-10
+    if s in ('parle plus fort','parle plus haut'):return 'voice_step',10
     if re.fullmatch(r'(?:arrete|arreter|coupe|stop|stoppe|eteins|enleve)(?: moi)?(?: la| le)?(?: radio| musique| son| poste| lecture)?',s):
         return 'stop',None
     m=re.fullmatch(r'(monte|augmente|hausse|mets|met|baisse|diminue|descends|reduit|reduis)(?: moi)?(?: un peu)?(?: le| la)? (?:son|volume|musique|radio)(?: de la radio| de la musique| de ta voix)?(?: un peu)?(?: (?:a|de) (\d{1,3})(?: pour cent)?)?',s)
@@ -47,7 +62,7 @@ def control(s):
         if target in options:return key,options[target]
     return None
 
-COMMANDS=['coupe la radio','arrête la radio','stop la radio','coupe la musique','arrête la musique','stop musique',
+COMMANDS=['baisse ta voix','monte ta voix','baisse ton volume','augmente ton volume','parle plus bas','coupe la radio','arrête la radio','stop la radio','coupe la musique','arrête la musique','stop musique',
           'monte le son','baisse le son','monte le volume','baisse le volume','augmente le volume','diminue le volume',
           'plus fort','moins fort','parle plus fort','parle moins fort','parle plus grave','parle plus aigu',
           'prends une voix plus grave','prends une voix plus douce','prends un ton calme','parle normalement',
@@ -56,12 +71,14 @@ COMMANDS=['coupe la radio','arrête la radio','stop la radio','coupe la musique'
 
 class Channel:
     """Private mpv socket. Wait for decoded playback and acknowledge volume changes."""
-    async def start(self,url,device,volume):
+    async def start(self,url,device,volume,remote=False):
+        self.lock=asyncio.Lock()
         client,child=socket.socketpair()
         try:
             self.proc=await asyncio.create_subprocess_exec(
                 'mpv','--no-config','--no-video','--really-quiet','--no-ytdl','--ao=alsa',
                 '--audio-device=alsa/'+device,'--volume='+str(volume),'--network-timeout=6',
+                *(['--access-references=no','--demuxer-lavf-o=protocol_whitelist=[http,https,tcp,tls,crypto,httpproxy]'] if remote else []),
                 '--input-ipc-client=fd://'+str(child.fileno()),'--',url,
                 pass_fds=(child.fileno(),),stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
             self.reader,self.writer=await asyncio.open_connection(sock=client)
@@ -79,6 +96,9 @@ class Channel:
         raise ConnectionError('Flux arrêté')
 
     async def volume(self,value):
+        async with self.lock:await self._volume(value)
+
+    async def _volume(self,value):
         self.writer.write((json.dumps({'command':['set_property','volume',value],'request_id':1})+'\n').encode())
         await self.writer.drain()
         reply=await self.until(lambda msg:msg.get('request_id')==1)

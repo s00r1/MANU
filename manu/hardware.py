@@ -15,7 +15,7 @@ def render_eyes(d,face,state,settings,now,mode,preview=False):
     frame=face.update(now,mode,emotion,level,settings.get('eye_expressiveness',80),settings.get('eye_speed',100),settings.get('eye_blink',100))
     if state.get('face')=='sleep' and mode=='idle' and not preview:
         for key in ('left_h','right_h'):
-            frame[key]=min(frame[key],18)
+            frame[key]=min(frame[key],23 if not state.get('expression_override') or now>=state.get('expression_until',0) else 44)
     listening=mode=='listen' and not state.get('muted') and not state.get('alarm_audio')
     if listening:
         # Keep two clear rows above the indicator even during a downward glance.

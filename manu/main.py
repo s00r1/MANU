@@ -65,6 +65,10 @@ class App:
             await command('nmcli','device','set',self.iface,'managed','yes');self.iface=None
     async def action(self,k,manual=True):
         async with self.lock:
+            music=self.state['music']
+            if manual and not self.server and k in (1,2) and (music.playing or music.tuning):
+                if music.playing:await music.change_volume(-10 if k==1 else 10)
+                return
             if k==3:
                 state=self.state
                 player=state.get('speech_player')

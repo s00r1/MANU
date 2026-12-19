@@ -15,6 +15,10 @@ from .room import Room
 from .local import local_answer, wants_enrollment
 from .voice import phrases, greeting
 log=logging.getLogger('manu')
+VOLUME_TOOL={'name':'manu_voice_volume',
+    'description':'Règle le volume de la voix de MANU à la demande explicite de la personne. Donne soit level pour une valeur absolue soit delta pour une variation signée de 10 points par défaut.',
+    'parameters':{'type':'OBJECT','properties':{'level':{'type':'INTEGER'},'delta':{'type':'INTEGER'}}}}
+
 class Live:
     def __init__(self,store,state):self.store=store; self.state=state; self.pool=None;self.resume=None
     async def run(self):
@@ -87,7 +91,10 @@ class Live:
     async def session(self,key,profile,local):
         import websockets
         initial=self.state.get('pending_prompt','')
-        if initial and not control(normalize(initial)) and await local.music.command(initial)=='playing':
+        action=await local.music.command(initial) if initial and not control(normalize(initial)) else None
+        if action=='propose':
+            self.state['pending_prompt']='Dis seulement cette proposition, attends la réponse sans lancer de radio. '+local.music.suggest()
+        if action=='playing':
             self.state.pop('pending_prompt',None)
             return 'music'
         c=self.store.config; self.state['face']='listen' if self.resume else 'think';guard=c.get('speaker_guard',True);metrics=self.state.setdefault('metrics',Metrics())
@@ -95,11 +102,11 @@ class Live:
         room=self.state.get('room');group=bool(room and room.group)
         prompt=await asyncio.to_thread(self.store.prompt,profile,not group)
         prompt+=' Ne propose pas de minuteur, de réveil ou de création de profil spontanément. Réponds directement à la demande.'
-        prompt+=" Pour une radio à ton choix ou des chansons françaises, lance Chante France via manu_media sans demander de précision. Respecte la langue et le ton demandés. Commence par une réponse courte et précise, développe à la demande. Le mot réponds en fin de demande est un signal de fin de parole."
+        prompt+=" Tu peux régler le volume de ta voix. À la demande explicite, appelle manu_voice_volume puis confirme le niveau retourné. Si le réglage est déjà fait, confirme simplement sans rappeler cet outil. Pour une radio sans critères, lance Chante France. Pour toute autre demande de radio mondiale, appelle manu_media play avec les critères exacts countrycode, tag, language ou name. Ne demande pas de nom de station si un style ou un pays suffit. Respecte les pays et les langues comme deux critères distincts. Respecte la langue et le ton demandés. Commence par une réponse courte et précise, développe à la demande. Le mot réponds en fin de demande est un signal de fin de parole."
         if room and room.enabled:prompt+=room.prompt()
         if group:prompt+='\nDiscussion collective : aucune recherche dans les souvenirs privés. Seules les paroles de ce fil commun sont disponibles ; ne prétends pas connaître le passé individuel.'
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':prompt}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
-        setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEDIA_TOOL]+([] if group else [MEMORY_TOOL])}]
+        setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEDIA_TOOL,VOLUME_TOOL]+([] if group else [MEMORY_TOOL])}]
         if c['search']:setup['tools'].append({'googleSearch':{}})
         async with websockets.connect(url,open_timeout=12,close_timeout=1,max_size=4*1024*1024) as ws:
             await ws.send(json.dumps({'setup':setup})); ack=json.loads(await asyncio.wait_for(ws.recv(),20))
@@ -240,6 +247,20 @@ class Live:
                         if guard:
                             action=await local.music.command(text)
                             if action=='playing':return 'music'
+                            if action in ('propose','declined'):
+                                question=local.music.suggest() if action=='propose' else 'D’accord, on laisse tomber.'
+                                waiting_since=time.monotonic()
+                                self.state['face']='think'
+                                await ws.send(json.dumps(text_turn('Dis seulement ceci sans appeler d’outil et attends ma réponse. '+question)))
+                                continue
+                            if action=='voice':
+                                notice=f"Volume vocal déjà réglé à {c['volume']} %. Confirme uniquement le niveau obtenu."
+                                replay=notice
+                                metrics.begin()
+                                waiting_since=time.monotonic()
+                                self.state['face']='think'
+                                await ws.send(json.dumps(text_turn(notice)))
+                                continue
                             if action=='adjusted':
                                 self.state['pending_prompt']='Confirme en quelques mots ce réglage appliqué : '+text
                                 return 'reconnect'
@@ -278,6 +299,9 @@ class Live:
                         for call in msg['toolCall'].get('functionCalls',[]):
                             async def dispatch(name,args):
                                 nonlocal after_turn,queued_music
+                                if name=='manu_voice_volume':
+                                    if ('level' in args)==('delta' in args):return {'ok':False}
+                                    return await local.music.voice_volume(args.get('level',args.get('delta')),'level' in args)
                                 if name=='manu_alarm':return local.alarms.act(profile,args)
                                 if name=='manu_expression':return expression(self.state,args.get('expression'))
                                 if name=='manu_memory':
@@ -285,7 +309,7 @@ class Live:
                                     return await asyncio.to_thread(self.store.memory.act,profile,args)
                                 if name=='manu_media':
                                     if args.get('action')=='play':
-                                        queued_music=str(args.get('query',''))[:150]
+                                        queued_music=dict(args)
                                         return {'ok':True,'pending':True,'message':'Lecture demandée, vérification après la réponse vocale. Ne dis pas qu’elle a déjà démarré.'}
                                     if args.get('action')=='stop':queued_music=None
                                     return await local.music.act(args)
@@ -297,7 +321,8 @@ class Live:
                         tool_busy=False
                     if not guard and s.get('inputTranscription',{}).get('text'):
                         user.append(s['inputTranscription']['text']); last_activity=time.monotonic()
-                        if not speaking and control(normalize(''.join(user))):
+                        event=control(normalize(''.join(user)))
+                        if not speaking and event and event[0] not in ('step','volume','voice_step','voice_volume'):
                             if await local.music.adjust(''.join(user))=='adjusted':
                                 self.state['pending_prompt']='Confirme brièvement le nouveau réglage.'
                                 return 'reconnect'
@@ -353,9 +378,11 @@ class Live:
                         await persist(completed=bool(s.get('turnComplete') and not s.get('interrupted')))
                         audio_played=False
                         if queued_music is not None and s.get('turnComplete') and not s.get('interrupted'):
-                            result=await local.music.act({'action':'play','query':queued_music});queued_music=None
+                            result=await local.music.act(queued_music);queued_music=None
                             if result.get('playing'):return 'music'
+                            speaking=True
                             await local.say(result['message'])
+                            speaking=False
                         elif s.get('interrupted'):queued_music=None
                         if after_turn:return after_turn
                         waiting_since=0.;speaking=False; self.state['face']='listen';self.state['emotion']='normal';last_activity=time.monotonic()

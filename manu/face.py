@@ -27,6 +27,8 @@ class Envelope:
 
 class Face:
     def __init__(self,rng=None):
+        self.pupil_x=self.pupil_y=0.
+        self.aperture=5.5
         self.rng=rng or random.Random();self.shift=self.x=self.y=0.;self.tx=self.ty=0.;self.nextlook=0.;self.nextblink=0.;self.blink_at=-10.;self.second_blink=False;self.h=28.;self.w=31.;self.energy=0.;self.last=None;self.bars=deque(maxlen=23)
     def update(self,now,mode,emotion='normal',level=0,expressiveness=80,speed=100,blink_rate=100):
         delta=.04 if self.last is None else min(.2,max(.005,now-self.last));self.last=now
@@ -68,8 +70,32 @@ class Face:
         if mode=='talk':
             hh=min(hh,36)
         self.shift+=(shift-self.shift)*alpha
-        return {'thinking':mode=='think','brow':round(2*math.sin(now*4)),
+        # Follow the gaze, not the layout shifts for brows and the waveform.
+        follow=1-math.exp(-delta*16*speed)
+        self.pupil_x+=(self.x*.58-self.pupil_x)*follow
+        self.pupil_y+=(self.y*.82-self.pupil_y)*follow
+        # The iris moves more slowly than the lids. A blink only clips the pupil.
+        target=max(3.5,min(8.5,5.6+(self.h-31)*.17))
+        self.aperture+=(target-self.aperture)*(1-math.exp(-delta*6))
+        return {'pupil_x':self.pupil_x,'pupil_y':self.pupil_y,'radius':self.aperture,
+                'thinking':mode=='think','brow':round(2*math.sin(now*4)),
                 'levels':tuple(self.bars),'x':self.x,'y':self.y+self.shift,'width':max(20,self.w),'left_h':max(3,hh*(.12 if wink else 1)), 'right_h':hh,'tilt':tilt,'smile':emotion in ('happy','laugh') and mode not in ('sleep','muted') and b>.55,'energy':self.energy}
+
+def pupil_box(f,x,y,w,h):
+    if h<11:return None
+    r=min(round(f.get('radius',6)),int((w-6)/2),int((h-6)/2))
+    if r<2:return None
+    dx=f.get('pupil_x',0.)
+    dy=f.get('pupil_y',0.)
+    # Constrain the centre to an ellipse inset from the curved lids.
+    rx=max(0,w/2-r-2.5)
+    ry=max(0,h/2-r-2.5)
+    if not rx:dx=0
+    if not ry:dy=0
+    scale=max(1.,math.hypot(dx/(rx or 1),dy/(ry or 1)))
+    px,py=round(x+dx/scale),round(y+dy/scale)
+    return (px-r,py-r,px+r,py+r)
+
 
 def draw_face(draw,f,style='rounded'):
     for i,cx in enumerate((40,88)):
@@ -83,10 +109,8 @@ def draw_face(draw,f,style='rounded'):
             draw.arc((x0,y0,x1,y1+12),180,360,fill=255,width=5);continue
         rad=min(max(1,round(h/2)),9 if style=='rounded' else 3 if style=='square' else 17)
         draw.rounded_rectangle((x0,y0,x1,y1),radius=rad,fill=255)
-        if h>=11:
-            radius=min(6,round(w*.2),int((h-5)/2))
-            px,py=round(x),round(y)
-            draw.ellipse((px-radius,py-radius,px+radius,py+radius),fill=0)
+        box=pupil_box(f,x,y,w,h)
+        if box:draw.ellipse(box,fill=0)
         t=round(f['tilt']*(1 if i==0 else -1))
         if t and h>12:
             if t>0:draw.polygon([(x0,y0),(x1,y0),(x1,y0+t)],fill=0)
