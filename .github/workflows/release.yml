@@ -1,0 +1,50 @@
+name: Publication MANU
+on:
+  push:
+    tags: ['v1.0.0']
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: sudo apt-get install -y libsonic0 poppler-utils
+      - name: Vérifier le code et les quatre pages A4
+        run: |
+          set -euo pipefail
+          test "v$(python -c 'from manu import __version__;print(__version__)')" = "$GITHUB_REF_NAME"
+          bash -n install.sh
+          python -m compileall -q manu
+          python -m unittest discover
+          pdfinfo "docs/MODE D'EMPLOIS.pdf" > "$RUNNER_TEMP/guide.info"
+          grep -Eq '^Pages: +4$' "$RUNNER_TEMP/guide.info"
+          grep -F '(A4)' "$RUNNER_TEMP/guide.info"
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Préparer les fichiers
+        run: |
+          set -euo pipefail
+          cp "docs/MODE D'EMPLOIS.pdf" MANU-Mode-emploi-v1.0.0.pdf
+          git archive --format=zip --prefix=MANU-v1.0.0/ -o MANU-v1.0.0.zip HEAD
+          unzip -tq MANU-v1.0.0.zip
+          sha256sum MANU-v1.0.0.zip MANU-Mode-emploi-v1.0.0.pdf > SHA256SUMS.txt
+      - name: Publier la version stable
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
+            --title "MANU 1.0.0" --notes-file docs/RELEASE-v1.0.0.md \
+            MANU-Mode-emploi-v1.0.0.pdf MANU-v1.0.0.zip SHA256SUMS.txt

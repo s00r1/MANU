@@ -18,13 +18,22 @@ class Store:
             logging.getLogger('manu').warning('Configuration illisible, mode configuration réinitialisé')
             raw={}
         self.config={**copy.deepcopy(DEFAULT), **raw}
+        # Recover independently from malformed settings instead of losing valid keys or Wi-Fi.
+        from .personality import validate_personality
+        self.config['personality']=validate_personality(self.config.get('personality'))
+        rates=self.config.get('speech_rates')
+        self.config['speech_rates']={k:v for k,v in rates.items() if isinstance(k,str) and type(v) is int and 70<=v<=140} if isinstance(rates,dict) else {}
+        for key in ('profiles','stations'):
+            if not isinstance(self.config[key],dict):
+                self.config[key]=copy.deepcopy(DEFAULT[key])
+        self.config['profiles']={k:v for k,v in self.config['profiles'].items() if isinstance(v,dict)}
+        self.config['stations']={k:v for k,v in self.config['stations'].items() if isinstance(v,str)}
         from .radio import OLD_RTL, RTL
         if self.config.get('stations',{}).get('RTL2')==OLD_RTL:self.config['stations']['RTL2']=RTL
-        if not isinstance(self.config.get('profiles'),dict):self.config['profiles']=copy.deepcopy(DEFAULT['profiles'])
         if not isinstance(self.config.get('keys'),list):self.config['keys']=[]
         self.ap_password=secrets.token_hex(5)
         self.config['profiles'].setdefault('invité',{'style':'','tone':'','preferences':''})
-        if self.config['active_profile'] not in self.config['profiles']:self.config['active_profile']='invité'
+        if not isinstance(self.config['active_profile'],str) or self.config['active_profile'] not in self.config['profiles']:self.config['active_profile']='invité'
         with self.connect() as c:
             c.execute('PRAGMA journal_mode=WAL')
             c.execute('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, profile TEXT, role TEXT, content TEXT, created REAL)')

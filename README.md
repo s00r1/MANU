@@ -1,7 +1,7 @@
 ![MANU · Un regard, une voix, trois boutons](docs/manu.svg)
 
 <p align="center">
-  <a href="docs/MODE%20D%27EMPLOIS.pdf"><b>Mode d’emplois · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.0/MANU-Mode-emploi-v1.0.0.pdf"><b>Télécharger le mode d’emploi · PDF A4</b></a>　·　
   <a href="#installation">Installation</a>　·　
   <a href="#voix">Voix et débit</a>　·　
   <a href="#aide">Dépannage</a>　·　
@@ -9,10 +9,14 @@
 </p>
 
 <p align="center">
-  <img alt="Version 0.10.0" src="https://img.shields.io/badge/MANU-0.10.0-006D67">
+  <img alt="Version 1.0.0" src="https://img.shields.io/badge/MANU-1.0.0-006D67">
   <img alt="Processeur Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Tests Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
+
+### [MANU 1.0.0 · Version stable](https://github.com/s00r1/MANU/releases/tag/v1.0.0)
+
+[**Télécharger le guide utilisateur (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.0/MANU-Mode-emploi-v1.0.0.pdf) · [Le consulter en ligne](docs/MODE%20D%27EMPLOIS.pdf) · [Télécharger MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.0/MANU-v1.0.0.zip)
 
 **« Wesh Manu, demain à huit heures, donne-moi la météo à Nantes puis lance la radio. »**
 
@@ -31,7 +35,7 @@ Le réveil et les commandes locales utilisent Vosk sur la carte. La conversation
 | **K2** | Quitter les réglages, rejoindre le Wi-Fi et ouvrir l’écoute | Volume +10 points |
 | **K3** | En veille, commencer à parler. En activité, arrêter la conversation ou l’alarme | Arrêter la radio |
 
-**Pour parler**, dis « Wesh Manu » ou appuie sur K3. Attends le point d’écoute. Une pause naturelle suffit. Si nécessaire, termine par « réponds ». Pour couper court, dis **« Manu stop »**. En cas d’écho ou de bruit, K3 agit directement sur l’appareil.
+**Pour parler**, dis « Wesh Manu » ou appuie sur K3. Attends le point d’écoute. Une pause naturelle suffit. Si nécessaire, termine par « réponds ». Pour couper court, dis **« Stop Manu »** ou **« Manu stop »**. Une phrase d’arrêt personnalisée dans K1 remplace ces deux formulations. Après une réponse courte de ta part, MANU attend environ une seconde de silence. Cette attente peut atteindre 2,2 secondes en fin de phrase incomplète. Le mode Audio direct utilise la [détection de fin de parole de Gemini](https://aistudio.google.com/docs/live-api/capabilities). En cas d’écho ou de bruit, K3 agit directement sur l’appareil.
 
 ### Quelques demandes à essayer
 

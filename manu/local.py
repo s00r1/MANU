@@ -62,7 +62,7 @@ class Speech:
     def sleep_recognizer(self,phrase):
         return self.cls(self.model,16000,json.dumps([phrase,'[unk]'],ensure_ascii=False))
     def radio_recognizer(self,wake,stop_phrase=priority.DEFAULT):
-        return self.cls(self.model,16000,json.dumps([*COMMANDS,*WAKE_WORDS,'manu',wake,priority.tokens(stop_phrase),'[unk]'],ensure_ascii=False))
+        return self.cls(self.model,16000,json.dumps([*COMMANDS,*WAKE_WORDS,'manu',wake,*priority.stop_phrases(stop_phrase),'[unk]'],ensure_ascii=False))
     def wake_recognizer(self):
         r=self.cls(self.model,16000,json.dumps([*WAKE_WORDS,'[unk]']))
         r.SetSpkModel(self.spk)
@@ -529,8 +529,8 @@ class Local:
                             await self.say(local_answer(request))
                             self.local_until=0
                             continue
-                        if wake or (time.monotonic()<self.local_until and self.alarms.is_complex(text)):
-                            request=wake_request(text,wake or c['wake_phrase'])
+                        if wake or (time.monotonic()<self.local_until and c.get("keys")):
+                            request=wake_request(text,wake) if wake else text
                             request=split_cue(request)[0]
                             if request:self.state['pending_prompt']=request
                             else:self.state.pop('pending_prompt',None)

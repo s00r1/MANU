@@ -108,8 +108,11 @@ class Live:
             if mic is not self.monitor:await terminate(mic)
 
     async def session(self,key,profile,local):
-        import websockets
         initial=self.state.get('pending_prompt','')
+        if priority.matches_stop(initial,self.store.config.get('stop_phrase',priority.DEFAULT)):
+            self.state.pop('pending_prompt',None)
+            if self.state.get('request_stop'):self.state['request_stop']()
+            return 'sleep'
         target=languages.request(initial)
         if target:self.state['spoken_language']=target
         action=await local.music.command(initial) if initial and not target and not control(normalize(initial)) else None
@@ -136,9 +139,13 @@ class Live:
         if self.state.get('spoken_language'):
             prompt+=' Langue active de la conversation : '+style['language']+'.'
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':prompt}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
+        if not guard:
+            setup['realtimeInputConfig']={'automaticActivityDetection':{
+                'endOfSpeechSensitivity':'END_SENSITIVITY_LOW','silenceDurationMs':1500}}
         setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEDIA_TOOL,VOLUME_TOOL]+([] if group else [MEMORY_TOOL])}]
         if c.get('free_search',True):setup['tools'][0]['functionDeclarations'].append(internet.TOOL)
         if c['search']:setup['tools'].append({'googleSearch':{}})
+        import websockets
         async with websockets.connect(url,open_timeout=12,close_timeout=1,max_size=4*1024*1024) as ws:
             await ws.send(json.dumps({'setup':setup})); ack=json.loads(await asyncio.wait_for(ws.recv(),20))
             if 'setupComplete' not in ack:raise RuntimeError('Setup rejected '+str(ack.get('error',{})))
@@ -220,11 +227,11 @@ class Live:
                         barge.clear()
                         busy=False
                     sequence+=1
-                    meter.accept(pcm)
+                    meter.accept(normalize_audio(pcm,c))
                     if meter.active:
                         last_activity=time.monotonic()
                         if meter.quiet>=meter.delay():
-                            self.state['face']='think'
+                            # Only the transcript endpoint can commit the turn.
                             meter.reset()
                         elif not meter.quiet:
                             newest_voice=sequence
@@ -280,8 +287,9 @@ class Live:
                             return 'sleep'
                         if matches(text,c['sleep_phrase']):return 'sleep'
                         if guard:
-                            target=languages.request(text)
-                            action=None if target else await local.music.command(text)
+                            # Do not trigger device actions from an incomplete clause.
+                            continuing=deferred or (buffered and newest_voice>sequence)
+                            action=None if continuing or languages.request(text) else await local.music.command(text)
                             if action=='playing':return 'music'
                             if action in ('propose','declined'):
                                 question=local.music.suggest() if action=='propose' else 'D’accord, on laisse tomber.'
@@ -369,6 +377,9 @@ class Live:
                         tool_busy=False
                     if not guard and s.get('inputTranscription',{}).get('text'):
                         user.append(s['inputTranscription']['text']); last_activity=time.monotonic()
+                        if priority.matches_stop(''.join(user),c.get('stop_phrase',priority.DEFAULT)):
+                            if self.state.get('request_stop'):self.state['request_stop']()
+                            return 'sleep'
                         event=control(normalize(''.join(user)))
                         if not speaking and event and event[0] not in ('step','volume','voice_step','voice_volume','language'):
                             if await local.music.adjust(''.join(user))=='adjusted':

@@ -27,12 +27,20 @@ class Endpoint:
         self.active = False
         self.quiet = self.frames = self.pauses = 0
         self.partial = ""
+        self.segments = []
+        self.speaker = {}
+        self.voiced_frames = self.chunk_frames = 0
 
     def accept(self, pcm):
         samples = array('h', pcm)[::5]
         power = (sum(x*x for x in samples)/max(1,len(samples)))**.5
-        voiced = power > max(95, self.floor*2.6)
-        if not voiced:
+        # Keep soft syllables after a clear onset. Do not teach the noise
+        # estimator that a softly spoken word is background noise.
+        voiced = power > (max(72, self.floor*1.65) if self.active else max(95, self.floor*2.6))
+        if voiced:
+            self.voiced_frames += 1
+            self.partial = ""
+        if not voiced and not self.active:
             self.floor += .08*(power-self.floor)
         if not self.active:
             if not voiced:
@@ -45,14 +53,25 @@ class Endpoint:
             self.pauses+=1
         self.quiet = 0 if voiced else self.quiet+1
         self.frames += 1
+        self.chunk_frames += 1
         return pcm
 
     def delay(self):
         if split_cue(self.partial)[1]:
             return 2
         if re.search(r"\b(et|ou|mais|parce que|donc|avec|de|euh|alors|que|pour|un|une|le|la|les)$",self.partial,re.I):
-            return 14
-        return 11 if self.pauses else 8
+            return 22 if self.voiced_frames>=25 else 16
+        if self.voiced_frames>=50 or self.pauses>=2:
+            return 19
+        if self.voiced_frames>=20 or self.pauses:
+            return 15
+        return 10
+
+    def remember(self, result):
+        words=result.get('text','').strip()
+        if words:self.segments.append(words)
+        if result.get('spk_frames',0)>self.speaker.get('spk_frames',0):
+            self.speaker={k:result[k] for k in ('spk','spk_frames') if k in result}
 
     def decode(self, recognizer, pcm):
         data = self.accept(pcm)
@@ -61,12 +80,22 @@ class Endpoint:
         # The application owns the endpoint. Keep a little silence between
         # clauses but do not spend CPU decoding a long silent tail.
         if self.quiet<=3:
-            recognizer.AcceptWaveform(data)
+            if recognizer.AcceptWaveform(data):
+                self.remember(json.loads(recognizer.Result()))
+                self.chunk_frames=0
         if self.quiet in (2,3):
             self.partial=json.loads(recognizer.PartialResult()).get('partial','')
-        if self.quiet < self.delay() and self.frames < 300:
+        if self.quiet < self.delay():
+            # Bound Vosk decoder work without treating a chunk as a complete turn.
+            if self.chunk_frames>=300 and not self.quiet:
+                self.remember(json.loads(recognizer.FinalResult()))
+                recognizer.Reset()
+                self.chunk_frames=0
             return None
         result=json.loads(recognizer.FinalResult())
+        self.remember(result)
+        result.update(self.speaker)
+        result['text']=' '.join(self.segments)
         self.reset()
         text, forced = split_cue(result.get('text',''))
         result['text'] = text

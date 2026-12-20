@@ -103,6 +103,9 @@ class App:
                 if self.live:
                     self.live.cancel();await asyncio.gather(self.live,return_exceptions=True);self.live=None
                 await self.state['music'].stop()
+                # Session teardown may have queued another prompt during cancellation.
+                for field in ('pending_prompt','speaker_handoff','spoken_language','greet_on_connect','manual_active'):
+                    self.state.pop(field,None)
                 self.state['muted']=False;self.state['conversation_active']=False;self.state['face']='sleep'
                 self.live=asyncio.create_task(Live(self.store,self.state).run())
                 return

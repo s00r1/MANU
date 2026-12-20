@@ -20,14 +20,14 @@ class EndTests(unittest.TestCase):
         self.r.FinalResult.return_value = '{"text":"bonjour","spk_frames":105}'
 
     def test_adaptive_delay(self):
-        self.assertEqual(self.end.delay(),8)
+        self.assertEqual(self.end.delay(),10)
         self.end.partial='je voudrais une'
-        self.assertEqual(self.end.delay(),14)
+        self.assertEqual(self.end.delay(),16)
         self.end.partial='paris réponds'
         self.assertEqual(self.end.delay(),2)
 
     def test_auto(self):
-        for frame in [sound]*10+[silence]*4+[sound]+[silence]*10:
+        for frame in [sound]*10+[silence]*4+[sound]+[silence]*14:
             self.assertIsNone(self.end.decode(self.r,frame))
         self.assertEqual(self.end.decode(self.r,silence)['text'],'bonjour')
         self.assertFalse(self.end.active)

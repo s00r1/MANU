@@ -23,6 +23,62 @@ def number(text):
     if words and all(w in _NUM for w in words):return sum(_NUM[w] for w in words)
     raise ValueError('nombre non reconnu')
 
+MONTHS='janvier fevrier mars avril mai juin juillet aout septembre octobre novembre decembre'.split()
+DAYS='lundi mardi mercredi jeudi vendredi samedi dimanche'.split()
+CALENDAR=re.compile(r'\b(?:'+'|'.join(MONTHS+DAYS)+r'|apres demain|semaine prochaine|mois prochain|le \d{1,2} \d{1,2})\b')
+
+
+def calendar_date(s,today):
+    """Resolve unambiguous French dates. Leave other calendars for the model."""
+    if len(set(DAYS).intersection(s.split()))>1:
+        raise ValueError('Précise un seul jour ou une répétition.')
+    if 'apres demain' in s:
+        return today+dt.timedelta(days=2)
+    if 'demain' in s:
+        return today+dt.timedelta(days=1)
+    if re.search(r'\b(?:aujourd hui|ce soir)\b',s):
+        return today
+    match=re.search(r'\b(?:le )?(\d{1,2}) ('+'|'.join(MONTHS)+r') (\d{4})\b',s)
+    if match:
+        date=dt.date(int(match[3]),MONTHS.index(match[2])+1,int(match[1]))
+        if any(day in s.split() and date.weekday()!=i for i,day in enumerate(DAYS)):
+            raise ValueError('Le jour et la date ne correspondent pas.')
+        return date
+    if not any(month in s.split() for month in MONTHS) and 'semaine' not in s:
+        days=[i for i,day in enumerate(DAYS) if day in s.split()]
+        if len(days)==1 and not re.search(r'\b(?:chaque|tous|prochain|le \d+)\b',s):
+            return today+dt.timedelta(days=(days[0]-today.weekday())%7)
+    return None
+
+
+def duration(rest):
+    """Return seconds and leftover words. Never discard half of a duration."""
+    rest=re.sub(r'^une demi heure\b','trente minutes',rest)
+    compact=re.match(r'^(\d+)h(\d{1,2})?\b',rest)
+    seconds=0
+    if compact:
+        seconds=int(compact[1])*3600+int(compact[2] or 0)*60
+        rest=rest[compact.end():].strip()
+    while rest:
+        m=re.match(r'^(?:et )?([a-z0-9 ]+?) (heures?|minutes?|secondes?)\b',rest)
+        if not m:break
+        scale=3600 if m[2].startswith('heure') else 60 if m[2].startswith('minute') else 1
+        seconds+=number(m[1])*scale
+        rest=rest[m.end():].strip()
+        fraction=re.match(r'^et (?:un |une )?(demie?|quart)\b',rest)
+        if fraction and scale>1:
+            seconds+=number(fraction[1])*scale//60
+            rest=rest[fraction.end():].strip()
+    return seconds,rest
+
+
+def reminder_label(s,anchor,tail):
+    before=re.search(r'\brappelle moi (?:de |d )?(.+)',s[:anchor].strip())
+    if before and not CALENDAR.search(before[1]) and before[1] not in ('demain','aujourd hui','apres demain'):
+        return re.sub(r' (?:demain|aujourd hui|ce soir)$','',before[1]).capitalize()
+    return re.sub(r'^(?:pour )?(?:me dire |me rappeler )?(?:que je dois |de |d )?', '',tail).strip().capitalize() or 'Rappel'
+
+
 def local_timestamp(value,zone):
     """Reject non-existent DST times; use first occurrence of ambiguous times."""
     if value.tzinfo is not None:raise ValueError('heure locale attendue')
@@ -59,7 +115,7 @@ class Alarms:
     def create(self,owner,label,*,seconds=None,hour=None,minute=0,date=None,daily=False,actions=None,weekdays=None):
         if weekdays is not None and (not isinstance(weekdays,list) or any(type(d)!=int or not 0<=d<=6 for d in weekdays)):raise ValueError('Jours : lundi=0, dimanche=6.')
         weekdays=sorted(set(weekdays or []));daily=bool(daily or weekdays)
-        actions=validate_actions(actions);zone=self.zone;now=self.clock();label=str(label or 'Réveil').strip()[:100] or 'Réveil'
+        actions=validate_actions(actions);zone=self.zone;now=self.clock();label=str(label or 'Réveil').strip()[:500] or 'Réveil'
         if seconds is not None:
             if isinstance(seconds,bool) or not isinstance(seconds,(int,float)) or not math.isfinite(seconds) or not 1<=seconds<=366*86400:raise ValueError('durée de 1 seconde à 366 jours')
             if daily:raise ValueError('une durée relative ne peut pas être quotidienne')
@@ -74,7 +130,10 @@ class Alarms:
         with self.store.connect() as c:
             if c.execute("SELECT count(*) FROM alarms WHERE status IN ('pending','ringing')").fetchone()[0]>=100:raise ValueError('100 alarmes actives maximum')
             i=c.execute('INSERT INTO alarms(owner,label,due,daily,hour,minute,zone,actions,weekdays) VALUES(?,?,?,?,?,?,?,?,?)',(owner,label,due,int(daily),hour,minute,zone,json.dumps(actions,ensure_ascii=False),json.dumps(weekdays))).lastrowid
-        return {'id':i,'due':due,'message':f'{label} programmé pour le {self.describe(due)}'+(' (jours sélectionnés).' if weekdays else ' (tous les jours).' if daily else '.')+(f' {len(actions)} actions prévues.' if actions else '')}
+        when=self.describe(due)
+        if seconds is not None and seconds%60:
+            when=dt.datetime.fromtimestamp(due,ZoneInfo(zone)).strftime('%d/%m/%Y à %H:%M:%S')
+        return {'id':i,'due':due,'message':f'{label} programmé pour le {when}'+(' (jours sélectionnés).' if weekdays else ' (tous les jours).' if daily else '.')+(f' {len(actions)} actions prévues.' if actions else '')}
     def list(self,owner=None,active=True):
         sql='SELECT id,owner,label,due,daily,hour,minute,zone,status,started,actions,result,weekdays FROM alarms WHERE 1=1';args=[]
         if owner is not None:sql+=' AND owner=?';args.append(owner)
@@ -124,6 +183,7 @@ class Alarms:
         try:
             action=args.get('action')
             if action=='set_relative':return {'ok':True,**self.create(owner,args.get('label','Minuteur'),seconds=args.get('seconds'),actions=args.get('actions'))}
+            if action=='set_absolute' and args.get('date') and not isinstance(args['date'],str):raise ValueError('Date invalide.')
             if action=='set_absolute':return {'ok':True,**self.create(owner,args.get('label','Réveil'),hour=args.get('hour'),minute=args.get('minute',0),date=args.get('date'),daily=args.get('daily') is True,actions=args.get('actions'),weekdays=args.get('weekdays'))}
             if action=='list':return {'ok':True,'message':'; '.join(f"n°{a['id']} : {a['label']}, {self.describe(a['due'])}" for a in self.list(owner)) or 'Aucun réveil programmé.'}
             if action=='cancel':return {'ok':True,'message':self.cancel(owner,args.get('alarm_id'))}
@@ -191,42 +251,60 @@ class Alarms:
         actions=[a for _,_,a in sorted(hits,key=lambda x:x[0])]
         return self.act(owner,{**schedule,'label':'Scénario','actions':actions})
     def voice(self,text,owner):
-        s=clean(text)
+        s=clean(re.sub(r'\b(\d{1,2})\s*:\s*(\d{2})\b',r'\1h\2',text))
+        if re.search(r'\b(?:pourquoi|comment|combien|quand|exemple|que se passe|est ce que mon)\b',s):
+            return None
         if re.search(r'\b(?:jours ouvres|jours ouvrables|du lundi au vendredi|tous les lundis|chaque lundi|week end|les week ends|tous les samedis|tous les dimanches)\b',s):return None # Gemini interprets recurrence; do not program the wrong date offline.
-        if self.is_complex(text):return self.simple_scenario(text,owner)
+        if re.search(r'\b(?:pas|jamais|aucun|aucune)\b',s.split('rappelle moi de ')[0]) and re.search(r'\b(?:reveil|reveille|alarme|minuteur|chrono|rappelle|rappel|alerte)\b',s):
+            return {'ok':False,'message':'Je ne modifie aucune alarme.'}
+        if self.is_complex(text):
+            if CALENDAR.search(s):return None
+            return self.simple_scenario(text,owner)
         if re.search(r'\b(?:arrete|stop|coupe|eteins) (?:le |la |mon )?(?:reveil|alarme|sonnerie)\b',s):return self.act(owner,{'action':'stop'})
         if re.search(r'\b(?:encore|reporte|repete|rappelle)\b',s) and self.state.get('alarm_active'):
             m=re.search(r'(?:dans |encore )([a-z0-9 ]+?) minutes?',s)
             try:return self.act(owner,{'action':'snooze','minutes':number(m[1]) if m else 5})
             except ValueError:return {'ok':False,'message':'Je n’ai pas compris la durée.'}
-        if re.search(r'\b(?:quelle heure|quel jour|quelle date)\b',s):return self.act(owner,{'action':'clock'})
+        if re.fullmatch(r'(?:(?:wesh |bonjour |salut )?manu )?(?:quelle heure|quel jour|quelle date)(?: est il| est on| sommes nous| est ce)?(?: s il te plait)?',s):return self.act(owner,{'action':'clock'})
         if re.search(r'\b(?:liste|quels|mes) (?:les |des )?(?:reveils|alarmes|minuteurs|rappels)\b',s):return self.act(owner,{'action':'list'})
         if re.search(r'\b(?:annule|supprime) (?:le |mon |un )?(?:reveil|alarme|minuteur|rappel)\b',s):
             m=re.search(r'(?:numero|n) (\d+)',s);return self.act(owner,{'action':'cancel','alarm_id':int(m[1]) if m else None})
         if not re.search(r'\b(?:reveil|reveille|alarme|minuteur|chrono|chronometre|rappelle|rappel|alerte)\b',s):return None
+        title='Minuteur' if any(x in s for x in ('minuteur','chrono')) else 'Rappel' if re.search(r'\brapp(?:el|elle)\b',s) else 'Réveil'
         try:
-            # Prefer the last duration anchor, so a reminder can contain “de”.
-            m=re.search(r'\bdans (.+)$',s) or re.search(r'\b(?:minuteur|chrono|chronometre) (?:de|pour) (.+)$',s)
-            title='Minuteur' if any(x in s for x in ('minuteur','chrono')) else 'Rappel' if re.search(r'\brapp(?:el|elle)\b',s) else 'Réveil'
-            if title=='Rappel':
-                label=re.search(r'\brappelle moi (?:de |d )?(.+?)(?= dans | a |$)',s)
-                if label:title=label[1].strip().capitalize()[:100] or title
+            anchors=list(re.finditer(r'\bdans ',s))
+            m=anchors[-1] if anchors else re.search(r'\b(?:minuteur|chrono|chronometre) (?:de|d|pour) ',s)
             if m:
-                rest=m[1];total=0;found=False
-                for part,unit in re.findall(r'([a-z0-9 ]+?) (heures?|minutes?|secondes?)(?:\s|$)',rest):
-                    total+=number(part.strip().removeprefix('et '))*(3600 if unit.startswith('heure') else 60 if unit.startswith('minute') else 1);found=True
-                if found:return self.act(owner,{'action':'set_relative','seconds':total,'label':title})
-            m=re.search(r'\ba (.+)$',s)
-            if m:
-                val=re.split(r' (?:demain|tous les jours|chaque jour|ce soir|aujourd hui|du matin|du soir)\b',m[1],maxsplit=1)[0].strip()
-                t=re.fullmatch(r'(.+?) (?:heures?|h)(?: (.+))?',val)
-                htext=t[1] if t else val;mitext=t[2] if t else None
-                h=12 if htext=='midi' else 0 if htext=='minuit' else number(htext);mi=number(mitext.removeprefix('et ')) if mitext else 0
+                total,tail=duration(s[m.end():])
+                if not total or re.match(r'^(?:et|puis|\d+)\b',tail):return None
+                if title=='Rappel':title=reminder_label(s,m.start(),tail)
+                elif tail not in ('','merci','s il te plait'):return None
+                return self.act(owner,{'action':'set_relative','seconds':total,'label':title})
+            # Find the time, not the preposition in e.g. « téléphoner à Paul ».
+            for m in reversed(list(re.finditer(r'\ba ',s))):
+                clock=s[m.end():]
+                parts=re.split(r' (?:demain|tous les jours|chaque jour|ce soir|aujourd hui|du matin|du soir|pour me dire|pour me rappeler|de|d|que je dois)\b',clock,maxsplit=1)
+                val=parts[0].strip()
+                short=re.fullmatch(r'(\d{1,2})h(\d{1,2})?',val)
+                t=short or re.fullmatch(r'(.+?) (?:heures?|h)(?: (.+))?',val)
+                htext=t[1] if t else val
+                mitext=t[2] if t else None
+                try:
+                    h=12 if htext=='midi' else 0 if htext=='minuit' else number(htext)
+                    mi=number(mitext.removeprefix('et ')) if mitext else 0
+                except ValueError:continue
                 if ('ce soir' in s or 'du soir' in s) and 1<=h<12:h+=12
-                date=(self.now().date()+dt.timedelta(days=1)).isoformat() if 'demain' in s else self.now().date().isoformat() if 'ce soir' in s or 'aujourd hui' in s else None
-                return self.act(owner,{'action':'set_absolute','hour':h,'minute':mi,'date':date,'daily':'tous les jours' in s or 'chaque jour' in s,'label':title})
-        except ValueError:pass
+                date=calendar_date(s,self.now().date())
+                if CALENDAR.search(s) and not date:return None
+                if title=='Rappel':
+                    tail=re.sub(r'^(?:demain|aujourd hui|ce soir)\b','',clock[len(val):].strip()).strip()
+                    title=reminder_label(s,m.start(),tail)
+                return self.act(owner,{'action':'set_absolute','hour':h,'minute':mi,'date':date.isoformat() if date else None,'daily':'tous les jours' in s or 'chaque jour' in s,'label':title})
+        except ValueError:
+            return {'ok':False,'message':'Vérifie la date, l’heure ou la durée demandée.'}
+        if self.store.config.get('keys'):return None
         return {'ok':False,'message':'Précise une heure, par exemple demain à sept heures, ou une durée, par exemple dans dix minutes.'}
+
     def recover(self):
         """An interrupted execution is recorded, not silently repeated after a restart."""
         now=self.clock()

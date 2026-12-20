@@ -1,5 +1,14 @@
 # Historique de MANU
 
+## [v1.0.0](docs/RELEASE-v1.0.0.md) · Première version stable
+
+- [Mode d’emploi à télécharger](https://github.com/s00r1/MANU/releases/download/v1.0.0/MANU-Mode-emploi-v1.0.0.pdf) et archive accompagnée de sommes de contrôle.
+- Arrêt vocal dans les deux ordres par défaut. Les longues phrases peuvent dépasser 30 secondes et les sourcils attendent la fin de la transcription locale.
+- Correction des réveils datés, des jours de semaine, des fractions d’heure et du contenu des rappels.
+- Protection contre certaines créations intempestives de minuteurs et contre les réponses locales erronées aux questions d’heure étrangère.
+- Transmission des questions de suivi à Gemini après une commande locale, lorsque la conversation en ligne est disponible.
+- Récupération des réglages partiellement endommagés et validation de la phrase de réveil.
+
 ## v0.10.0 · Débit de parole et langues
 
 - Le curseur K1 règle la vitesse de 70 à 140 %. Les sept paramètres de parole déterminent la valeur initiale. Chaque combinaison mémorise son propre réglage.

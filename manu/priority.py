@@ -15,6 +15,7 @@ def tokens(text):
 
 def validate(phrase,wake):
     if not isinstance(phrase,str) or not isinstance(wake,str):raise ValueError('Phrase invalide.')
+    if not tokens(wake):raise ValueError('Choisis une phrase de réveil prononçable.')
     value=tokens(phrase)
     if not value or len(phrase)>60 or len(value.split())>7:
         raise ValueError('Choisis une phrase d’arrêt courte, de 1 à 7 mots.')
@@ -24,12 +25,20 @@ def validate(phrase,wake):
     return phrase.strip()
 
 
+def stop_phrases(phrase):
+    value=tokens(phrase or '')
+    if value in ('manu stop','stop manu'):
+        return ('manu stop','stop manu')
+    return (value,) if value else ()
+
+
 def matches_stop(text,phrase):
-    return bool(phrase) and ' '+tokens(phrase)+' ' in ' '+tokens(text)+' '
+    words=' '+tokens(text)+' '
+    return any(' '+option+' ' in words for option in stop_phrases(phrase))
 
 
 def recognizer(speech,phrase):
-    grammar=[tokens(phrase),'[unk]','wesh manu','bonjour manu','salut manu']
+    grammar=[*stop_phrases(phrase),'[unk]','wesh manu','bonjour manu','salut manu']
     return speech.cls(speech.model,16000,json.dumps(grammar,ensure_ascii=False))
 
 
