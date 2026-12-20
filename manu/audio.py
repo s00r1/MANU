@@ -1,5 +1,6 @@
 """ALSA enumeration, bounded PCM gain and private audio diagnostics."""
 from array import array
+from functools import lru_cache
 import sys, math, subprocess, re, threading
 from pathlib import Path
 
@@ -95,6 +96,20 @@ def jack_silence(rate):
     return bytes(2*round(rate*.24))
 
 
-def jack_clip(pcm,rate):
-    pad=jack_silence(rate)
-    return pad+pcm+pad
+@lru_cache(maxsize=8)
+def jack_lead(rate,volume=70):
+    # The external speaker sometimes stays silent for ~760 ms after opening.
+    # Keep both tones in the same PCM stream as speech, once per player.
+    amplitude=min(1280,max(0,int(volume))*128)
+    signal=array('h')
+    for frequency,duration in ((440,.25),(660,.3375)):
+        count=round(rate*duration)
+        for i in range(count):
+            ramp=min(1.,i*24000/(rate*440),(count-i)*24000/(rate*1900))
+            signal.append(round(amplitude*math.sin(math.tau*frequency*i/rate)*ramp))
+    if sys.byteorder!='little':signal.byteswap()
+    return jack_silence(rate)+signal.tobytes()+bytes(2*round(rate*.08))
+
+
+def jack_clip(pcm,rate,volume=70):
+    return jack_lead(rate,volume)+pcm+jack_silence(rate)

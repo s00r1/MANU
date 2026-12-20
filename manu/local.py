@@ -308,7 +308,7 @@ class Local:
                 if not ok:self.state['face']='error'
                 return ok
             with wave.open(io.BytesIO(raw),'rb') as w:rate=w.getframerate();pcm=output_audio(w.readframes(w.getnframes()),c if volume is None else {**c,'volume':volume})
-            pcm=jack_clip(pcm,rate)
+            pcm=jack_clip(pcm,rate,c['volume'] if volume is None else volume)
             env=self.state.get('voice_envelope')
             q=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r',str(rate),stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
             try:

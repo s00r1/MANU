@@ -7,7 +7,7 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from .radio import control
 from .local import Speech, Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
-from .audio import normalize_audio, output_audio, jack_silence
+from .audio import normalize_audio, output_audio, jack_silence, jack_lead
 from .alarms import ALARM_TOOL
 from .face import FACE_TOOL, expression
 from .memory import MEMORY_TOOL
@@ -381,7 +381,7 @@ class Live:
                             self.state['speech_player']=player
                             self.state['face']='talk'; speaking=True; audio_played=True; last_activity=time.monotonic()
                             pcm=output_audio(raw,c)
-                            if opening:pcm=jack_silence(24000)+pcm
+                            if opening:pcm=jack_lead(24000,c['volume'])+pcm
                             env=self.state.get('voice_envelope')
                             if barge:barge.push(pcm)
                             if env:env.push(pcm)

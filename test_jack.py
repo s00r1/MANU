@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from manu.audio import jack_clip, jack_silence
+from manu.audio import jack_clip, jack_silence, jack_lead
 from manu.barge import Interruption
 
 
@@ -10,7 +10,12 @@ class JackTests(unittest.TestCase):
             pcm=b'\x11\x03'*rate
             silence=jack_silence(rate)
             self.assertEqual(len(silence),2*int(.24*rate))
-            self.assertEqual(jack_clip(pcm,rate),silence+pcm+silence)
+            lead=jack_lead(rate)
+            self.assertTrue(lead.startswith(silence))
+            self.assertTrue(any(lead))
+            self.assertEqual(len(lead),round(rate*.9075)*2)
+            self.assertEqual(jack_clip(pcm,rate),lead+pcm+silence)
+            self.assertFalse(any(jack_lead(rate,0)))
 
     def test_loud_return_and_new_speech(self):
         with patch('manu.barge.ct.CDLL',side_effect=OSError):
