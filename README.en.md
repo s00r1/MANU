@@ -1,16 +1,80 @@
 [Français](README.md) · [العربية](README.ar.md) · [English](README.en.md) · [Deutsch](README.de.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [한국어](README.ko.md) · [Türkçe](README.tr.md) · [Русский](README.ru.md)
 
-# MANU 1.0.1 · User guide
+![MANU · One look, one voice, three buttons](docs/manu.svg)
 
-MANU is a voice companion with animated eyes for the NanoPi NEO v1 H3 and NanoHat OLED. Vosk handles French commands locally. Gemini Live provides online conversation.
+<p align="center">
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-EN-v1.0.1.pdf"><b>Download the user guide · A4 PDF</b></a>　·　
+  <a href="#installation">Installation</a>　·　
+  <a href="#voix">Voice and speed</a>　·　
+  <a href="#aide">Troubleshooting</a>　·　
+  <a href="LICENSE">MIT</a>
+</p>
 
-[**Download · PDF**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-EN-v1.0.1.pdf)　·　[ZIP](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip)　·　[GitHub Releases](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+<p align="center">
+  <img alt="Version 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="Allwinner H3 processor" src="https://img.shields.io/badge/ARMv7-H3-163751">
+  <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python tests" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
+</p>
 
-Print four single-sided A4 sheets in portrait at 100%. Fold along the two dotted lines on each sheet.
+### MANU 1.0.1 · QR code setup
 
-## Install or update
+[**Download the user guide (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-EN-v1.0.1.pdf) · [Read online](docs/guides/MANU-Guide-EN-v1.0.1.pdf) · [Download MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [All guides (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [Release 1.0.1](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
 
-Start with Armbian Debian 13 Minimal (armv7l), Ethernet and a microSD card of at least 16 GB. Run these commands on the board. The installer may reboot it.
+**“Wesh Manu, tomorrow at eight, give me the weather in Nantes and then turn on the radio.”**
+
+MANU is a French-speaking voice companion for the **NanoPi NEO v1 H3**. The NanoHat OLED gives it expressive eyes. A dot pulses while it listens, eyebrows rise when it thinks and a waveform follows its voice. Once you set up the board, your phone can stay in your pocket.
+
+Vosk handles wake phrases and local commands on the board. Online conversation and speech synthesis use Gemini Live and require internet access and a compatible key.
+
+> **Already set up MANU?** Start with [the three buttons](#boutons). Giving MANU as a gift? Print the [pocket guide](docs/guides/MANU-Guide-EN-v1.0.1.pdf) single-sided on portrait A4 at 100%. Fold each sheet along both dotted lines without cutting. Panel 16 includes the repository QR code and full address. Read the 16 panels from left to right with each sheet unfolded.
+
+<a id="boutons"></a>
+## Your three controls
+
+| Button | Everyday use | While the radio is playing |
+|:---:|---|---|
+| **K1** | End the conversation and open settings | Volume −10 points |
+| **K2** | Close settings, reconnect to Wi-Fi and start listening | Volume +10 points |
+| **K3** | Start a conversation from standby or stop an active conversation or alarm | Stop the radio |
+
+**To speak**, say “Wesh Manu” or press K3. Wait for the listening dot. A natural pause is enough. Finish with “réponds” if needed. To stop, say **“Stop Manu”** or **“Manu stop”**. A custom stop phrase in K1 replaces both. MANU waits about a second after a short reply and up to 2.2 seconds for an unfinished sentence. Audio direct uses [Gemini’s end-of-speech detection](https://aistudio.google.com/docs/live-api/capabilities). In a noisy or echoing room, K3 acts directly on the device.
+
+### Things to try
+
+| Topic | Ask MANU… |
+|---|---|
+| Conversation | “Explain tides as if I were ten.” |
+| Personal memory | “Remember that my favourite station is FIP.” |
+| Timer | “Set a timer for eight minutes.” |
+| Dated reminder | “On 20 December 2027 at 11:25, remind me to get back to the visits file.” |
+| Alarm | “Wake me at seven tomorrow.” Then “Five more minutes.” |
+| Search | “Find the latest FC Nantes news. When were the articles published?” |
+| Weather | “Will it rain in Marseille on Sunday morning?” |
+| World radio | “Play French rap radio” or “Find jazz in Japan.” |
+| Voice | “Lower your voice.” “Speak English.” “Switch to Franco-Arabic mode.” |
+| Eyes | “Give me a wink.” |
+
+During radio playback, say “Wesh Manu”, wait for the volume to drop and give your command within seven seconds. “Baisse le son” lowers the active source. “Baisse ta voix” lowers MANU’s replies. If a stream is unavailable, try a suggested station or a different genre.
+
+<a id="installation"></a>
+## Install on a new board
+
+### 1 · Gather the hardware
+
+| Component | Target configuration |
+|---|---|
+| Board | First-generation FriendlyELEC NanoPi NEO, Allwinner H3, 32-bit ARM |
+| System | Armbian Debian 13 Trixie Minimal, `armv7l` architecture |
+| Display | NanoHat OLED with SSD1306 on I²C0 and K1, K2, K3 buttons |
+| Audio | USB microphone and powered speaker on the 3.5 mm jack, or compatible ALSA devices |
+| Network | Ethernet for installation and a Linux Wi-Fi adapter supporting `nl80211` access point mode |
+| Other | Stable power supply, microSD card of 16 GB or more, phone with a browser |
+
+Download the [NanoPi NEO H3](https://armbian.com/boards/nanopineo) image and follow the [Armbian getting started guide](https://docs.armbian.com/User-Guide_Getting-Started/). Fit the NanoHat with the power off. Connect Ethernet, microphone and adapter, then power up. Complete the Armbian setup via console or SSH.
+
+### 2 · Install the software
+
+Check that `uname -m` reports `armv7l` and `cat /etc/os-release` shows Debian 13. The script also checks the board model. It may reboot the NanoPi to enable I²C and the analogue codec.
 
 ```bash
 sudo apt-get update
@@ -20,111 +84,124 @@ cd MANU
 sudo bash install.sh
 ```
 
-To update an existing checkout, back up your data and music, run git pull --ff-only and repeat the last command. Check the service and audio devices below. Never share keys or private logs.
+The script installs dependencies, creates the Python environment in `/opt/manu/venv`, downloads Vosk models and enables [manu.service](manu.service). After booting, check `systemctl is-active manu`.
+
+### 3 · Connect from your phone
+
+1. Before going offline, get a [Gemini key from Google AI Studio](https://aistudio.google.com/apikey). Check your account’s Live model quotas and terms.
+2. Stop the radio and press **K1**. A QR code replaces the eyes once the portal is ready. Scan it with your phone, confirm **MANU-SETUP** and stay connected without internet. You can also select it in Wi-Fi settings.
+3. The NanoPi generates both codes offline. If you see a network list, select **MANU-SETUP**. Once connected, open the portal notification or scan the second QR code. Alternatively enter **[http://192.168.77.1](http://192.168.77.1)** in your browser.
+4. Enter your Wi-Fi details. Open **Conversation**, add the key and select **Enregistrer les réglages**.
+5. Press **K2**. The QR code disappears and the eyes return. MANU joins your Wi-Fi. Try “Quelle heure est-il?”
+
+> [!WARNING]
+> The nearby setup portal is open by default without a password or code. Anyone in range can read history and change settings. Use it somewhere private and close it with K2 when done. Never publish keys, backups or configuration files.
+
+<a id="voix"></a>
+## A voice at your pace
+
+In **K1 → Voix et volume**, choose the language style and character first. **Vitesse de parole** follows your choices. Adjust it from **70 to 140%** in 1% steps. Save before switching combinations.
+
+| French preset | Intonation | Character | Suggested speed¹ |
+|---|---|---|---:|
+| Banlieue / verlan | Expressive | Pote chambreur | 109 % |
+| Pédagogique | Posée | Professeur patient | 78 % |
+| Sportif | Dynamique | Commentateur sportif | 122 % |
+
+¹ With “Très marqué” intensity, “Grave” pitch and “Variable et naturel” rhythm. Language, register, intensity, pitch, rhythm, intonation and character form a combination. Set the first one to 95% and the other two keep their speeds. Select the same seven choices to restore 95%.
+
+**100%** keeps the original duration. [The audio engine](manu/tempo.py) uses libsonic to change duration while preserving pitch. It processes replies, announcements and greetings. Radio and alarm tones keep their speed. Gemini’s pauses and diction vary between replies.
+
+### Switch languages by voice
+
+> **You** · Speak Arabic.<br>
+> **You** · Now speak Moroccan Arabic.<br>
+> **You** · How are you today?<br>
+> **You** · Switch back to French.
+
+The switch lasts for the current conversation. Set **Langue de réponse** in K1 for the starting language. You can ask for a variety outside the menu, though vocabulary and regional accuracy may vary. “Translate this word into English” requests a single translation. **Franco-arabe** keeps French as its base.
+
+- **Asking questions in French** · Keep Profils vocaux. MANU transcribes French and can reply in your chosen language.
+- **Speaking another language too** · Under Conversation choose Audio direct, save and press K2. Microphone audio goes to Gemini and local speaker identification pauses during the exchange.
+
+### Advanced settings
+
+- **Personnalité** · 24 registers, 22 intonations and 23 characters. Adjust humour, sarcasm, warmth, energy, curiosity, initiative, empathy, formality and playfulness.
+- **Personnes** · Enrol voices with consent. Profile choices override global settings. Personal memories stay separate from the group conversation. Speaker identification can be wrong.
+- **Conversation** · Change wake and stop phrases. Profils vocaux identifies the speaker locally and sends text. Audio direct sends audio to Gemini. Local commands remain in French.
+- **Audio et matériel** · Test the mic and speaker. Adjust gain, noise gate and volumes. The jack needs a powered speaker. A USB cable may supply power only.
+- **Visage** · Preview the eyes and adjust shape, expression, blinking and brightness.
+- **Musique** · Set up stations and local files. Searches by name, language, genre and country depend on Radio Browser and stream availability.
+- **Heure et réveils** · Check time zone, clock, date, repeats and actions. Combine up to 12 steps with announcements, weather, news, music, pauses and stop. Verify each schedule after confirmation.
+- **Diagnostic** · Inspect devices, network, storage and service status. Spare keys can take over on errors. Shared quotas still apply.
+
+## What works locally
+
+| On the NanoPi | With internet |
+|---|---|
+| OLED eyes, buttons and K1 portal | Gemini Live conversation and voice |
+| Wake detection and local commands | Search, news and weather |
+| Clock, alarm triggering and tones | Announcements generated at trigger time |
+| Playing files on the board | Finding and streaming radio stations |
+
+Built-in public searches need no extra key. Providers receive relevant search terms. Coverage, dates and availability vary. Ask for sources and verify important facts. Keep a separate alarm for critical deadlines.
+
+<a id="aide"></a>
+## Troubleshooting
+
+| Symptom | First check |
+|---|---|
+| No portal | Stop the radio with K3, press K1, join MANU-SETUP and open the HTTP address in panel 02. |
+| No wake response | Try K3, test the USB mic and check the wake phrase and gain. |
+| Cut-off reply | Move the mic away from the speaker. Lower gain if echo causes interruptions. |
+| Missing first word | Check speaker standby. MANU inserts about 908 ms of silence when opening the jack. |
+| Unexpected speed | Check the active profile and all seven choices. Run `dpkg -s libsonic0` on the board. |
+| Black screen | Check the service, then disconnect power before checking assembly. Test the bus using `i2cdetect -y 0`. |
+| No online conversation | Check Wi-Fi, system date, key and Live model availability. |
+
+<details>
+<summary><b>Diagnostic commands on the board</b></summary>
 
 ```bash
-systemctl is-active manu
 systemctl is-enabled manu
+systemctl status manu --no-pager
+sudo journalctl -u manu -b -n 50 --no-pager
 arecord -l
 aplay -l
-sudo journalctl -u manu -b -n 50 --no-pager
+nmcli device status
+timedatectl
 ```
 
-## 01 · Meet MANU
+Review logs and redact private data before sharing. The service restarts automatically after failure. [The boot check](scripts/bootcheck.py) verifies the installed copy before launch.
 
-1. With power off, fit the NanoHat. Connect a USB mic and a Wi-Fi adapter with access point support. Plug a powered speaker into the audio jack.
-2. Power on and wait for the eyes. On first use, follow panel 02. Otherwise wait for Wi-Fi.
-3. Say “Wesh Manu” or press K3. Wait for the listening dot, ask your question and pause.
+</details>
 
-## 02 · Connect to Wi-Fi
+## Update and contribute
 
-1. Get a compatible Gemini key at aistudio.google.com/apikey before pressing K1. Stop the radio first.
-2. Scan the screen’s QR code or join MANU-SETUP manually. Accept the connection without Internet. If no page opens, scan the new QR code or visit http://192.168.77.1.
-3. Enter your Wi-Fi name and password. Add the key under Conversation. Save and press K2. The eyes return while Wi-Fi reconnects.
+In the cloned folder on the board, with Ethernet available, run `git pull --ff-only` then `sudo bash install.sh`. If `settings.json` exists, the script backs up settings in `/var/backups/manu`. Models and music are excluded. Keep a private copy of your media.
 
-## 03 · Three buttons
+| Path | Purpose |
+|---|---|
+| [main.py](manu/main.py) · [local.py](manu/local.py) | Startup, buttons and local recognition |
+| [live.py](manu/live.py) · [tempo.py](manu/tempo.py) | Conversation, interruptions and audio streaming |
+| [languages.py](manu/languages.py) · [styles.py](manu/styles.py) · [personality.py](manu/personality.py) | Voice instructions, styles and preference inheritance |
+| [home.html](manu/home.html) · [portal.py](manu/portal.py) | Mobile portal and advanced settings |
+| [internet.py](manu/internet.py) · [radio.py](manu/radio.py) | Search and media |
+| [alarms.py](manu/alarms.py) · [scenarios.py](manu/scenarios.py) | Scheduling and action sequences |
+| `/var/lib/manu` | Private data, models and music |
 
-1. K1 opens settings. While the radio plays, it lowers the radio volume by 10 points.
-2. K2 exits setup and starts listening. While the radio plays, it raises the volume by 10 points.
-3. K3 starts a conversation from standby or stops speech, thinking, radio or an alarm. Use K2 to leave settings.
+To test on Linux, install `libsonic0` and run these checks from the repository root.
 
-## 04 · Read the eyes
+```bash
+bash -n install.sh
+python3 -m compileall -q manu
+python3 -m unittest discover -v
+```
 
-1. A pulsing dot means MANU is listening. Pause naturally. End with “réponds” to request an immediate answer.
-2. Raised eyebrows mean MANU is thinking. Bars under the eyes follow its voice. Use K3 if it cannot hear you.
-3. “Stop Manu” or “Manu stop” ends the conversation. A custom stop phrase in Conversation replaces both.
+The [test suite](.github/workflows/tests.yml) checks speed memory and the duration and pitch of processed signals, among other things. Also test the microphone, jack and display on the device.
 
-## 05 · Choose a voice
+---
 
-1. In K1 → Voix et volume, choose a Gemini voice and response language. Read the example under the style menu.
-2. Try Banlieue / verlan for French slang or Franco-arabe for French with Arabic expressions. Adjust intensity, character and intonation.
-3. Set pitch, pace and answer length under Rythme et façon de parler. Advanced controls include humour and sarcasm. Save, then press K2.
+**MANU** · Project by [s00r1](https://github.com/s00r1) · [MIT licence](LICENSE) · [Changelog](CHANGELOG.md)
 
-## 06 · Speech speed
-
-1. Language, register, intensity, character, intonation, pitch and rhythm set the suggested speed.
-2. Move Vitesse de parole from 70 to 140%. At 100% the generated audio plays at its original speed. Try 90% for explanations.
-3. Save before switching styles. Each combination remembers its own speed. Personal settings take priority. Radio speed stays unchanged.
-
-## 07 · Voice profiles
-
-1. Under Conversation choose Profils vocaux. With consent, start training under Personnes and follow the prompts in a quiet room.
-2. If identification fails, MANU may use the guest profile. Turn off music and speak alone. Retrain if necessary.
-3. Set individual voices and preferences. Manage history and memories in advanced settings. In groups, take turns.
-
-## 08 · Sound and display
-
-1. Under Audio et matériel, select the USB mic and jack or USB output. Start quietly. The microphone test plays back a short recording.
-2. Move the speaker away from the mic. Reduce gain if MANU interrupts itself. Increase it gradually if your voice is too faint.
-3. Adjust voice, alarm and radio volumes separately. Under Visage preview eye shape, brightness, blinking and expression.
-
-## 09 · Alarms and reminders
-
-1. Check the time zone under Heure et réveils. Try “Mets un minuteur de huit minutes” for an eight-minute timer.
-2. In direct audio, try “Remind me on 20 December 2027 at 11:25 to review the file.” Verify the date, message and repeat settings.
-3. K3 stops the alarm. “Encore cinq minutes” snoozes it. Keep power on and use a backup for critical reminders.
-
-## 10 · Radio and music
-
-1. Request a station, genre, country or language. Try “Mets une radio de jazz au Japon”. Manage favourites and local files under Musique.
-2. If a stream fails, accept an alternative. Say “Wesh Manu”, wait for the volume to drop, then say “coupe la radio”, or press K3.
-3. “Baisse ta voix” lowers MANU’s voice. “Baisse le son” lowers the active source. Use K1 and K2 during playback.
-
-## 11 · Online searches
-
-1. Include the location and time period. In direct audio ask “Will it rain in Nantes on Saturday?” or ask about your team.
-2. Ask for dates and sources. Coverage varies and results may be outdated or incorrect.
-3. Try “Tomorrow at eight, give me the weather, then the news and start RTL2.” Check the schedule. Live data is retrieved when it runs.
-
-## 12 · Troubleshooting
-
-1. No answer? Try K3 and the audio tests. Check Wi-Fi, key and quota under Diagnostic. Repeat panel 02 if the network changed.
-2. Black screen? Check power. Disconnect power before reseating the NanoHat. Ask the installer to check the service and I²C bus.
-3. MANU-SETUP is open by default. Nearby people can access settings and history. Close it with K2 and avoid sharing sensitive information.
-
-## 13 · Switch languages
-
-1. Say “Parle en anglais” to switch to English and “Reviens au français” to switch back. Set Langue de réponse in K1 for future conversations.
-2. Ask for British English or Moroccan Arabic. Dialect accuracy depends on Gemini.
-3. To translate once, ask “Translate good evening into Italian.” That does not request a permanent switch.
-
-## 14 · Speak English
-
-1. Profils vocaux recognises speakers and transcribes French locally. Gemini receives text and can reply in another language.
-2. To speak English, use K1 → Conversation → Reconnaissance → Audio direct. Save and press K2. Audio goes to Gemini and local speaker identification pauses.
-3. Local commands remain French. If a dialect is unclear, try the standard language. Use K3 if voice control fails.
-
-## 15 · Build a routine
-
-1. In Heure et réveils, choose the time, days, repeat pattern and alarm volume.
-2. Combine up to 12 steps including a chime, message, weather, pause, joke, news, question, music and playback stop.
-3. Test it two minutes ahead. Check the spoken message. Online speech needs Internet and a valid key. K3 stops an active alarm.
-
-## 16 · Project and support
-
-1. After K2, scan this code or type the address below to open the project and download updates.
-2. For help, include the version and button sequence. Remove passwords, keys and private conversations.
-
-[https://github.com/s00r1/MANU](https://github.com/s00r1/MANU)
-
-[MIT](LICENSE) · [CHANGELOG](CHANGELOG.md)
+The repository licence covers project code and documentation. Dependencies, downloaded models, external services and radio streams retain their own terms.

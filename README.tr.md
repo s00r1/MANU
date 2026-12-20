@@ -1,16 +1,80 @@
 [Français](README.md) · [العربية](README.ar.md) · [English](README.en.md) · [Deutsch](README.de.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [한국어](README.ko.md) · [Türkçe](README.tr.md) · [Русский](README.ru.md)
 
-# MANU 1.0.1 · Kullanım kılavuzu
+![MANU · Bir bakış, bir ses, üç düğme](docs/manu.svg)
 
-MANU, NanoPi NEO v1 H3 ve NanoHat OLED için hareketli gözleri olan bir sesli asistandır. Vosk, Fransızca komutları cihazda tanır. Çevrimiçi görüşmeleri Gemini Live sağlar.
+<p align="center">
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-TR-v1.0.1.pdf"><b>Kılavuzu indir · A4 PDF</b></a>　·　
+  <a href="#installation">Kurulum</a>　·　
+  <a href="#voix">Ses ve konuşma hızı</a>　·　
+  <a href="#aide">Sorun giderme</a>　·　
+  <a href="LICENSE">MIT</a>
+</p>
 
-[**İndir · PDF**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-TR-v1.0.1.pdf)　·　[ZIP](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip)　·　[GitHub Releases](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+<p align="center">
+  <img alt="Sürüm 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="Allwinner H3 işlemci" src="https://img.shields.io/badge/ARMv7-H3-163751">
+  <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python testleri" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
+</p>
 
-Dört A4 sayfasını dikey, tek taraflı ve %100 ölçekte yazdırın. Her sayfayı iki noktalı çizgiden katlayın.
+### MANU 1.0.1 · QR koduyla kurulum
 
-## Kurulum ve güncelleme
+[**Kullanım kılavuzunu indir (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-TR-v1.0.1.pdf) · [Çevrimiçi oku](docs/guides/MANU-Guide-TR-v1.0.1.pdf) · [MANU’yu indir (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [Tüm kılavuzlar (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [1.0.1 sürümü](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
 
-Armbian Debian 13 Minimal (armv7l), Ethernet bağlantısı ve en az 16 GB microSD kart hazırlayın. Komutları kart üzerinde çalıştırın. Kurulum sırasında kart yeniden başlayabilir.
+**“Wesh Manu, yarın saat sekizde Nantes’ın hava durumunu söyle, sonra radyoyu aç.”**
+
+MANU, **NanoPi NEO v1 H3** için Fransızca konuşan bir sesli asistandır. NanoHat OLED ona ifadeli gözler kazandırır. Dinlerken bir nokta yanıp söner, düşünürken kaşları kalkar ve konuşurken ses dalgası hareket eder. Kurulumdan sonra telefonun cebinde kalabilir.
+
+Vosk, uyandırma ifadesini ve yerel komutları cihazda tanır. Çevrimiçi sohbet ve seslendirme için Gemini Live kullanılır. İnternet ve uyumlu bir anahtar gerekir.
+
+> **MANU hazır mı?** [Üç düğmeyle](#boutons) başla. MANU’yu hediye mi edeceksin? [Cep kılavuzunu](docs/guides/MANU-Guide-TR-v1.0.1.pdf) dikey A4’e tek taraflı, %100 ölçekte yazdır. Her yaprağı kesmeden iki kesikli çizgiden katla. 16. bölümde deponun QR kodu ve tam adresi var. Yaprakları açarak 16 bölümü soldan sağa oku.
+
+<a id="boutons"></a>
+## Üç düğme
+
+| Düğme | Günlük kullanım | Radyo çalarken |
+|:---:|---|---|
+| **K1** | Sohbeti bitirir ve ayarları açar | Ses −10 puan |
+| **K2** | Ayarları kapatır, Wi-Fi’a yeniden bağlanır ve dinlemeye başlar | Ses +10 puan |
+| **K3** | Beklemedeyken sohbet başlatır, etkin sohbeti veya alarmı durdurur | Radyoyu kapatır |
+
+**Konuşmak için** “Wesh Manu” de veya K3’e bas. Dinleme noktasını bekle. Doğal bir duraklama yeterli. Gerekirse “réponds” diyerek bitir. Durdurmak için **“Stop Manu”** veya **“Manu stop”** de. K1’de belirlediğin özel ifade ikisinin de yerini alır. MANU kısa bir yanıttan sonra yaklaşık bir saniye, yarım kalan cümlede en fazla 2,2 saniye bekler. Audio direct, [Gemini’nin konuşma sonunu algılama özelliğini](https://aistudio.google.com/docs/live-api/capabilities) kullanır. Gürültü veya yankı varsa K3 doğrudan cihazda çalışır.
+
+### Deneyebileceğin istekler
+
+| Konu | MANU’ya söyle… |
+|---|---|
+| Sohbet | “Gelgiti on yaşındaymışım gibi anlat.” |
+| Kişisel hafıza | “En sevdiğim radyonun FIP olduğunu hatırla.” |
+| Zamanlayıcı | “Sekiz dakikalık zamanlayıcı kur.” |
+| Tarihli hatırlatma | “20 Aralık 2027 saat 11.25’te ziyaret dosyasına dönmemi hatırlat.” |
+| Alarm | “Yarın yedide uyandır.” Ardından “Beş dakika daha.” |
+| Arama | “FC Nantes hakkındaki son haberleri bul. Yazılar ne zaman yayımlandı?” |
+| Hava durumu | “Pazar sabahı Marsilya’da yağmur yağacak mı?” |
+| Dünya radyoları | “Fransızca rap çalan bir radyo aç” veya “Japonya’dan caz yayını bul.” |
+| Ses | “Sesini kıs.” “İngilizce konuş.” “Fransızca-Arapça moduna geç.” |
+| Gözler | “Bana göz kırp.” |
+
+Radyo çalarken “Wesh Manu” de, sesin kısılmasını bekle ve yedi saniye içinde komut ver. “Baisse le son” etkin kaynağın sesini, “Baisse ta voix” MANU’nun yanıt sesini kısar. Yayın açılmazsa önerilen bir istasyonu veya başka bir türü dene.
+
+<a id="installation"></a>
+## Yeni bir karta kurulum
+
+### 1 · Donanımı hazırla
+
+| Bileşen | Hedef yapılandırma |
+|---|---|
+| Kart | Birinci nesil FriendlyELEC NanoPi NEO, Allwinner H3, 32 bit ARM |
+| Sistem | Armbian Debian 13 Trixie Minimal, `armv7l` mimarisi |
+| Ekran | I²C0 üzerinde SSD1306 ve K1, K2, K3 düğmeleri bulunan NanoHat OLED |
+| Ses | USB mikrofon ve 3,5 mm çıkışa bağlı aktif hoparlör veya ALSA uyumlu aygıtlar |
+| Ağ | Kurulum için Ethernet ve `nl80211` erişim noktası modunu destekleyen Linux Wi-Fi adaptörü |
+| Diğer | Kararlı güç kaynağı, en az 16 GB microSD kart, tarayıcılı telefon |
+
+[NanoPi NEO H3](https://armbian.com/boards/nanopineo) imajını indir ve [Armbian başlangıç kılavuzunu](https://docs.armbian.com/User-Guide_Getting-Started/) izle. Güç kesikken NanoHat’ı tak. Ethernet, mikrofon ve adaptörü bağla, ardından güç ver. Armbian kurulumunu konsoldan veya SSH ile tamamla.
+
+### 2 · Yazılımı kur
+
+`uname -m` çıktısının `armv7l` olduğunu ve `cat /etc/os-release` çıktısında Debian 13 yazdığını doğrula. Betik kart modelini de kontrol eder. I²C ve analog ses kodeğini etkinleştirmek için NanoPi’yi yeniden başlatabilir.
 
 ```bash
 sudo apt-get update
@@ -20,111 +84,124 @@ cd MANU
 sudo bash install.sh
 ```
 
-Güncellemeden önce verileri ve müziği yedekleyin. Proje dizininde git pull --ff-only çalıştırıp son kurulum komutunu tekrarlayın. Hizmeti ve ses aygıtlarını kontrol edin. Özel günlükleri paylaşmayın.
+Betik bağımlılıkları kurar, `/opt/manu/venv` içinde Python ortamı oluşturur, Vosk modellerini indirir ve [manu.service](manu.service) hizmetini etkinleştirir. Açılıştan sonra `systemctl is-active manu` ile kontrol et.
+
+### 3 · Telefondan bağlan
+
+1. İnternet bağlantısını kesmeden önce [Google AI Studio’dan Gemini anahtarı](https://aistudio.google.com/apikey) al. Hesabının Live modeli kotalarını ve koşullarını kontrol et.
+2. Radyoyu kapatıp **K1** düğmesine bas. Portal hazır olduğunda gözlerin yerine QR kodu gelir. Telefonla tara, **MANU-SETUP** bağlantısını onayla ve internet olmasa da bağlı kal. Ağı Wi-Fi ayarlarından da seçebilirsin.
+3. NanoPi iki kodu da çevrimdışı üretir. Ağ listesi açılırsa **MANU-SETUP** ağını seç. Bağlandıktan sonra portal bildirimini aç veya ikinci QR kodunu tara. Tarayıcıya **[http://192.168.77.1](http://192.168.77.1)** adresini de yazabilirsin.
+4. Wi-Fi bilgilerini gir. **Conversation** bölümünü aç, anahtarı ekle ve **Enregistrer les réglages** seçeneğini seç.
+5. **K2** düğmesine bas. QR kodu kaybolur, gözler geri gelir ve MANU Wi-Fi ağına bağlanır. “Quelle heure est-il ?” diye sor.
+
+> [!WARNING]
+> Yerel portal varsayılan olarak parolasız ve kodsuz açılır. Kapsama alanındaki herkes geçmişi okuyup ayarları değiştirebilir. Özel bir ortamda kullan ve işin bitince K2 ile kapat. Anahtarları, yedekleri veya yapılandırma dosyalarını asla yayımlama.
+
+<a id="voix"></a>
+## Sana uygun konuşma hızı
+
+**K1 → Voix et volume** altında önce konuşma tarzını ve karakteri seç. **Vitesse de parole** seçimine göre değişir. Hızı **%70 ile %140** arasında birer puan ayarlayabilirsin. Başka bir bileşime geçmeden kaydet.
+
+| Fransızca konuşma tarzı | Tonlama | Karakter | Önerilen hız¹ |
+|---|---|---|---:|
+| Banlieue / verlan | Expressive | Pote chambreur | 109 % |
+| Pédagogique | Posée | Professeur patient | 78 % |
+| Sportif | Dynamique | Commentateur sportif | 122 % |
+
+¹ Yoğunluk “Très marqué”, ses perdesi “Grave”, ritim “Variable et naturel” iken. Dil, konuşma tarzı, yoğunluk, ses perdesi, ritim, tonlama ve karakter bir bileşim oluşturur. İlkini %95 yaparsan diğer ikisinin hızı korunur. Aynı yedi seçeneği seçtiğinde %95 geri gelir.
+
+**%100** özgün süreyi korur. [Ses motoru](manu/tempo.py) libsonic ile ses perdesini koruyarak süreyi değiştirir. Yanıtları, duyuruları ve selamlamaları işler. Radyo ve alarm sesleri aynı hızda kalır. Gemini’nin duraklamaları ve telaffuzu yanıttan yanıta değişebilir.
+
+### Sesle dil değiştirme
+
+> **Sen** · Arapça konuş.<br>
+> **Sen** · Şimdi Fas Arapçası konuş.<br>
+> **Sen** · Bugün nasılsın?<br>
+> **Sen** · Fransızcaya dön.
+
+Değişiklik geçerli sohbet boyunca sürer. Başlangıç dilini K1’de **Langue de réponse** ile seç. Menü dışındaki lehçeleri de isteyebilirsin. Kelime dağarcığı ve yöresel doğruluk değişebilir. “Bu kelimeyi İngilizceye çevir” tek seferlik bir istektir. **Franco-arabe** temel dil olarak Fransızcayı korur.
+
+- **Fransızca soru sormak** · Profils vocaux açık kalsın. MANU Fransızcayı yazıya döker ve seçtiğin dilde yanıt verebilir.
+- **Başka dilde de konuşmak** · Conversation altında Audio direct seç, kaydet ve K2’ye bas. Mikrofon sesi Gemini’ye gider ve sohbet boyunca yerel konuşmacı tanıma duraklar.
+
+### Gelişmiş ayarlar
+
+- **Personnalité** · 24 konuşma tarzı, 22 tonlama ve 23 karakter. Mizah, alaycılık, sıcaklık, enerji, merak, girişkenlik, empati, resmiyet ve şakacılığı ayarla.
+- **Personnes** · Sesleri izin alarak kaydet. Profil tercihleri genel ayarlardan önceliklidir. Kişisel anılar grup sohbetinden ayrı tutulur. Konuşmacı yanlış tanınabilir.
+- **Conversation** · Uyandırma ve durdurma ifadelerini değiştir. Profils vocaux konuşmacıyı yerel olarak tanır ve metin gönderir. Audio direct sesi Gemini’ye gönderir. Yerel komutlar Fransızcadır.
+- **Audio et matériel** · Mikrofon ve hoparlörü dene. Kazanç, gürültü eşiği ve ses düzeylerini ayarla. Jak çıkışı aktif hoparlör gerektirir. USB kablosu yalnızca güç sağlıyor olabilir.
+- **Visage** · Gözleri önizle, şekli, ifadeyi, göz kırpmayı ve parlaklığı ayarla.
+- **Musique** · İstasyonları ve yerel dosyaları ayarla. Ad, dil, tür ve ülkeye göre arama Radio Browser’a ve yayınların kullanılabilirliğine bağlıdır.
+- **Heure et réveils** · Saat dilimi, saat, tarih, tekrar ve eylemleri kontrol et. Duyuru, hava durumu, haber, müzik, bekleme ve durdurma ile en fazla 12 adımı birleştir. Onaydan sonra her planı doğrula.
+- **Diagnostic** · Aygıtları, ağı, depolamayı ve hizmet durumunu denetle. Hata olursa yedek anahtarlar devreye girebilir. Ortak kotalar geçerlidir.
+
+## Yerel özellikler
+
+| NanoPi üzerinde | İnternet ile |
+|---|---|
+| OLED gözler, düğmeler ve K1 portalı | Gemini Live sohbeti ve sesi |
+| Uyandırma algılama ve yerel komutlar | Arama, haberler ve hava durumu |
+| Saat, alarm tetikleme ve zil sesleri | Tetikleme anında üretilen duyurular |
+| Karttaki dosyaları oynatma | Radyo bulma ve dinleme |
+
+Yerleşik açık aramalar ek anahtar gerektirmez. Sağlayıcılar ilgili arama terimlerini alır. Kapsam, güncellik ve erişilebilirlik değişir. Kaynakları sor ve önemli bilgileri doğrula. Kritik işler için ayrı bir alarm kur.
+
+<a id="aide"></a>
+## Sorun giderme
+
+| Belirti | İlk kontrol |
+|---|---|
+| Portal açılmıyor | K3 ile radyoyu kapat, K1’e bas, MANU-SETUP ağına bağlan ve 02. bölümdeki HTTP adresini aç. |
+| Uyanmıyor | K3’ü dene, USB mikrofonu test et, uyandırma ifadesini ve kazancı kontrol et. |
+| Yanıt kesiliyor | Mikrofonu hoparlörden uzaklaştır. Yankı kesintiye yol açıyorsa kazancı düşür. |
+| İlk kelime eksik | Hoparlörün bekleme modunu kontrol et. MANU jak çıkışını açarken yaklaşık 908 ms sessizlik ekler. |
+| Beklenmedik hız | Etkin profili ve yedi seçimi kontrol et. Kartta `dpkg -s libsonic0` çalıştır. |
+| Siyah ekran | Hizmeti kontrol et, montajı incelemeden önce gücü kes. Veri yolunu `i2cdetect -y 0` ile dene. |
+| Çevrimiçi sohbet yok | Wi-Fi, sistem tarihi, anahtar ve Live modelinin kullanılabilirliğini kontrol et. |
+
+<details>
+<summary><b>Kartta tanılama komutları</b></summary>
 
 ```bash
-systemctl is-active manu
 systemctl is-enabled manu
+systemctl status manu --no-pager
+sudo journalctl -u manu -b -n 50 --no-pager
 arecord -l
 aplay -l
-sudo journalctl -u manu -b -n 50 --no-pager
+nmcli device status
+timedatectl
 ```
 
-## 01 · İlk adımlar
+Paylaşmadan önce günlükleri inceleyip özel bilgileri gizle. Hizmet hata sonrası otomatik yeniden başlar. [Başlangıç denetimi](scripts/bootcheck.py) kurulu kopyayı çalıştırmadan önce doğrular.
 
-1. Güç kapalıyken NanoHat’ı takın. USB mikrofonu ve erişim noktası modunu destekleyen Wi-Fi adaptörünü bağlayın. Ses çıkışına aktif hoparlör takın.
-2. Gücü açıp gözlerin görünmesini bekleyin. İlk kullanımda 02. bölümü izleyin. Sonraki açılışlarda Wi-Fi bağlantısını bekleyin.
-3. “Wesh Manu” deyin veya K3’e basın. Nokta yanıp sönünce sorunuzu sorun ve kısa bir ara verin.
+</details>
 
-## 02 · Wi-Fi bağlantısı
+## Güncelleme ve katkıda bulunma
 
-1. Önce aistudio.google.com/apikey üzerinden uyumlu bir Gemini anahtarı alın. Radyoyu durdurup K1’e basın.
-2. Ekrandaki QR kodu tarayın veya MANU-SETUP ağını seçin. İnternet olmadan bağlı kalmayı onaylayın. Ayarlar açılmazsa yeni kodu tarayın veya http://192.168.77.1 adresine gidin.
-3. Ev ağının adını ve parolasını girin. Anahtarı Conversation bölümüne ekleyin. Kaydedip K2’ye basın. Bağlantı kurulurken gözler hemen geri gelir.
+Ethernet bağlıyken kartta klonlanan klasörde önce `git pull --ff-only` ardından `sudo bash install.sh` çalıştır. `settings.json` varsa betik ayarları `/var/backups/manu` içine yedekler. Modeller ve müzik dahil değildir. Medyanın özel bir kopyasını sakla.
 
-## 03 · Üç düğme
+| Yol | İşlev |
+|---|---|
+| [main.py](manu/main.py) · [local.py](manu/local.py) | Başlatma, düğmeler ve yerel tanıma |
+| [live.py](manu/live.py) · [tempo.py](manu/tempo.py) | Sohbet, kesintiler ve ses akışı |
+| [languages.py](manu/languages.py) · [styles.py](manu/styles.py) · [personality.py](manu/personality.py) | Sesli talimatlar, tarzlar ve tercihlerin devralınması |
+| [home.html](manu/home.html) · [portal.py](manu/portal.py) | Mobil portal ve gelişmiş ayarlar |
+| [internet.py](manu/internet.py) · [radio.py](manu/radio.py) | Arama ve medya |
+| [alarms.py](manu/alarms.py) · [scenarios.py](manu/scenarios.py) | Planlama ve eylem dizileri |
+| `/var/lib/manu` | Özel veriler, modeller ve müzik |
 
-1. K1 ayarları açar. Radyo çalarken sesi on puan azaltır.
-2. K2 ayarları kapatır ve dinlemeyi başlatır. Radyo çalarken sesi on puan artırır.
-3. K3 beklemede konuşma başlatır. Etkinken yanıtı, düşünmeyi, radyoyu veya alarmı durdurur. Ayarlardan K2 ile çıkın.
+Linux’ta test için `libsonic0` kur ve depo kökünde şu kontrolleri çalıştır.
 
-## 04 · Gözleri anlamak
+```bash
+bash -n install.sh
+python3 -m compileall -q manu
+python3 -m unittest discover -v
+```
 
-1. Yanıp sönen nokta MANU’nun dinlediğini gösterir. Bitirince duraklayın. Hemen yanıt almak için sona “réponds” ekleyin.
-2. Kaşlar düşünme sırasında görünür. Gözlerin altındaki çubuklar sese göre hareket eder. MANU sizi duymuyorsa K3’e basın.
-3. “Stop Manu” veya “Manu stop” konuşmayı bitirir. Conversation bölümünde özel bir durdurma sözü seçerseniz iki komutun da yerini alır.
+[Test paketi](.github/workflows/tests.yml) diğer kontrollerin yanı sıra hızın hatırlanmasını ve işlenen sinyallerin süresi ile perdesini doğrular. Cihaz üzerinde mikrofonu, jak çıkışını ve ekranı da dene.
 
-## 05 · Ses seçimi
+---
 
-1. K1 → Voix et volume menüsünde Gemini sesini ve yanıt dilini seçin. Tarz menüsünün altındaki örneği okuyun.
-2. Banlieue / verlan Fransızca argo kullanır. Franco-arabe Fransızcaya Arapça ifadeler katar. Yoğunluğu, karakteri ve tonlamayı ayarlayın.
-3. Rythme et façon de parler bölümünde ses perdesini, ritmi ve yanıt uzunluğunu seçin. Gelişmiş ayarlarda mizahı ve alaycılığı düzenleyin. Kaydedip K2’ye basın.
+**MANU** · Geliştiren [s00r1](https://github.com/s00r1) · [MIT lisansı](LICENSE) · [Değişiklik geçmişi](CHANGELOG.md)
 
-## 06 · Konuşma hızı
-
-1. Dil, üslup, yoğunluk, karakter, tonlama, ses perdesi ve ritim önerilen hızı belirler.
-2. Vitesse de parole kaydırıcısını %70 ile %140 arasında ayarlayın. %100 özgün hızdır. Açıklamalar için %90 deneyin.
-3. Tarz değiştirmeden önce kaydedin. Her bileşim kendi hızını hatırlar. Kişisel ayarlar önceliklidir. Radyo hızı değişmez.
-
-## 07 · Ses profilleri
-
-1. Conversation altında Profils vocaux seçin. Kişinin onayıyla Personnes bölümünde eğitimi başlatın. Sessiz bir yerde yönergeleri izleyin.
-2. MANU emin değilse konuk profilini kullanabilir. Müziği kapatın ve tek başınıza konuşun. Gerekirse eğitimi tekrarlayın.
-3. Her profilin sesini ve tercihlerini belirleyin. Geçmişi ve anıları gelişmiş ayarlardan yönetin. Grup içinde sırayla konuşun.
-
-## 08 · Ses ve ekran
-
-1. Audio et matériel altında USB mikrofonu ve ses çıkışını seçin. Düşük sesle başlayın. Mikrofon testi kısa bir kayıt yapar ve dinletir.
-2. Mikrofonu hoparlörden uzaklaştırın. MANU kendi sözünü kesiyorsa kazancı azaltın. Sizi duymuyorsa yavaşça artırın.
-3. Konuşma, alarm ve radyo sesini ayrı ayarlayın. Visage bölümünde göz şeklini, parlaklığı, kırpma sıklığını ve ifadeyi değiştirin.
-
-## 09 · Alarm ve hatırlatma
-
-1. Heure et réveils bölümünde saat dilimini doğrulayın. “Mets un minuteur de huit minutes” sekiz dakikalık sayaç başlatır.
-2. Doğrudan ses modunda “20 Aralık 2027 saat 11:25’te dosyayı incelememi hatırlat” deyin. Tarihi, metni ve tekrarı doğrulayın.
-3. K3 alarmı durdurur. “Encore cinq minutes” beş dakika erteler. Cihazı açık tutun. Önemli işler için yedek alarm kurun.
-
-## 10 · Radyo ve müzik
-
-1. Ad, tür, ülke veya dile göre istasyon isteyin. “Mets une radio de jazz au Japon” komutunu deneyin. Musique bölümünde favorileri ve dosyaları yönetin.
-2. Yayın başlamazsa başka bir istasyon seçin. “Wesh Manu” deyin, ses azalınca “coupe la radio” deyin veya K3’e basın.
-3. “Baisse ta voix” MANU’nun sesini, “Baisse le son” etkin kaynağın sesini azaltır. Radyoda K1 ve K2’yi kullanın.
-
-## 11 · İnternette arama
-
-1. Yer ve zaman belirtin. Doğrudan ses modunda “Cumartesi Nantes’ta yağmur yağacak mı?” diye sorun veya takımınızdan haber isteyin.
-2. Kaynağı ve tarihi sorun. Sonuçlar eski veya hatalı olabilir.
-3. “Yarın saat sekizde hava durumunu ve haberleri söyle, sonra RTL2’yi aç” deyin. Programı kontrol edin. Bilgiler çalışma anında alınır.
-
-## 12 · Sorun giderme
-
-1. Yanıt yoksa K3’ü ve ses testini deneyin. Diagnostic bölümünde ağı, anahtarı ve kotayı kontrol edin. Ağ değiştiyse 02. bölüme dönün.
-2. Ekran karanlıksa gücü kontrol edin. NanoHat’ı yeniden takmadan önce gücü kesin. Hizmeti ve I²C bağlantısını kontrol ettirin.
-3. MANU-SETUP varsayılan olarak açıktır. Yakındakiler geçmişe ve ayarlara erişebilir. K2 ile kapatın. Hassas bilgi vermeyin.
-
-## 13 · Dil değiştirme
-
-1. Türkçe için “Parle en turc”, Fransızcaya dönmek için “Reviens au français” deyin. Başlangıç dilini Langue de réponse bölümünde seçin.
-2. İngiliz İngilizcesi veya Fas Arapçası isteyebilirsiniz. Lehçelerin doğruluğu Gemini’ye bağlıdır.
-3. Tek bir çeviri için “İyi akşamlar sözünü İtalyancaya çevir” deyin. Konuşma dili kalıcı olarak değişmez.
-
-## 14 · Türkçe konuşma
-
-1. Profils vocaux konuşanı tanır ve Fransızcayı cihazda yazıya döker. Gemini metni alır ve Türkçe yanıt verebilir.
-2. Türkçe konuşmak için K1 → Conversation → Reconnaissance → Audio direct seçin. Kaydedip K2’ye basın. Ses Gemini’ye gider ve yerel konuşmacı tanıma durur.
-3. Yerel komutlar Fransızcadır. Lehçe anlaşılmıyorsa standart dili deneyin. Gerektiğinde K3’e basın.
-
-## 15 · Görev dizisi
-
-1. Heure et réveils bölümünde saati, günleri, tekrarı ve alarm sesini belirleyin.
-2. En fazla 12 adım ekleyin. Zil, mesaj, hava durumu, bekleme, şaka, haber, soru, müzik ve durdurma seçeneklerini birleştirin.
-3. İki dakika sonrasına bir deneme kurun. Sesi kontrol edin. Çevrimiçi ses için internet ve geçerli anahtar gerekir. K3 alarmı durdurur.
-
-## 16 · Proje ve destek
-
-1. K2’ye bastıktan sonra kodu tarayın veya adresi yazarak projeye ve güncellemelere ulaşın.
-2. Yardım isterken sürümü ve bastığınız düğmeleri belirtin. Parolaları, anahtarları ve özel konuşmaları paylaşmayın.
-
-[https://github.com/s00r1/MANU](https://github.com/s00r1/MANU)
-
-[MIT](LICENSE) · [CHANGELOG](CHANGELOG.md)
+Depo lisansı proje kodunu ve belgelerini kapsar. Bağımlılıklar, indirilen modeller, dış hizmetler ve radyo yayınları kendi koşullarına tabidir.
