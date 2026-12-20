@@ -7,7 +7,7 @@
 NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 
 [![Tests](https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg)](https://github.com/s00r1/MANU/actions/workflows/tests.yml)
-![Version](https://img.shields.io/badge/version-0.9.5-20B2AA)
+![Version](https://img.shields.io/badge/version-0.9.6-20B2AA)
 ![Architecture](https://img.shields.io/badge/ARM-32%20bits-334155)
 [![Licence](https://img.shields.io/badge/licence-MIT-blue)](LICENSE)
 
@@ -16,7 +16,7 @@ NanoPi NEO · NanoHat OLED · Gemini Live · Python · Mémoire locale
 </div>
 
 > [!IMPORTANT]
-> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.5 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
+> Carte cible unique : **FriendlyELEC NanoPi NEO première génération, Allwinner H3, ARMv7 32 bits**, de préférence 512 Mo. Pas NEO2, NEO Air, NEO Core ni NEO3. MANU 0.9.6 est une version de développement : tests logiciels automatisés, validation matérielle partielle. Voir les [notes v0.9.0](docs/RELEASE-v0.9.0.md).
 
 ## Parler à MANU
 
@@ -109,7 +109,7 @@ Résultat attendu : **NanoPi NEO**, `armv7l`, Debian 13. Utilise Ethernet pour t
 
 ### Étape 3 — Installer MANU en une commande
 
-Pour installer la v0.9.5 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.5.
+Pour installer la v0.9.6 en préparation, extrais son archive puis lance `sudo bash install.sh` depuis le répertoire contenant ce script. Garde Ethernet connecté pendant le redémarrage. Vérifie que le fichier `manu/__init__.py` indique 0.9.6.
 
 La commande suivante installe la branche par défaut de GitHub. Sa version peut différer de celle de cette archive.
 
@@ -262,7 +262,7 @@ Les transcriptions, préférences et souvenirs sont sauvegardés dans SQLite et 
 
 L'heure et le fuseau horaire sont réglables dans K1 (Europe/Paris par défaut). Utiliser la synchronisation NTP de préférence. Les réveils peuvent être ponctuels, quotidiens ou certains jours de la semaine. MANU enregistre les programmes localement. Un scénario peut comporter jusqu'à 12 actions ordonnées : sonnerie, annonce vocale, blague, météo, actualités, consigne IA, musique/radio, arrêt musique et pause.
 
-Exemple : « Demain à 7h30, donne-moi la météo de Nantes, les infos, raconte-moi une blague puis lance RTL2 ». Les actualités et la météo sont recherchées au moment prévu si la recherche Google est activée et disponible. Hors connexion, les sonneries restent disponibles. Les annonces vocales dynamiques demandent Gemini.
+Exemple : « Demain à 7h30, donne-moi la météo de Nantes, les infos, raconte-moi une blague puis lance RTL2 ». Les actualités et la météo sont recherchées au moment prévu avec la recherche sans clé supplémentaire lorsqu’elle est activée et disponible. Hors connexion, les sonneries restent disponibles. Les annonces vocales dynamiques demandent Gemini.
 
 Une longue routine peut retarder une autre alarme. Le NEO sans RTC et sans Internet peut perdre l'heure après coupure de courant : vérifier l'heure avant d'utiliser MANU comme réveil important. Pas de garantie de réveil quand le NanoPi est éteint.
 
@@ -350,6 +350,23 @@ Le mode démo ouvre le portail sur http://127.0.0.1:8080 et affiche son code dan
 
 </div>
 
+## Interruption locale et recherche Internet
+
+Dis « Manu stop » pour interrompre une conversation pendant l’écoute, une recherche ou la lecture. Le détecteur local partage le micro USB avec la conversation. La commande suit le même chemin que K3 et coupe aussi la radio. Une demande réseau déjà partie peut se terminer en arrière-plan, son résultat est abandonné. Une action déjà exécutée reste effective.
+
+Ouvre K1, puis **Conversation → Phrase d’arrêt immédiat**. Choisis des mots français distincts du réveil et enregistre. La reconnaissance dépend du vocabulaire Vosk et de l’acoustique. K3 reste disponible. L’ancienne phrase de mise en veille reste configurable dans les réglages avancés.
+
+La recherche Internet est activée par défaut. Dans les réglages avancés de Gemini, l’option **Recherche web sans clé supplémentaire** est indépendante de la recherche Google native de Gemini. Les requêtes utilisent des services publics sans création de compte supplémentaire. Gemini Live conserve ses clés et quotas pour la conversation vocale.
+
+- « Cherche sur le web le site officiel de FriendlyELEC. »
+- « Quelle météo fera-t-il à Nantes demain matin ? »
+- « Donne-moi les dernières infos de l’OM et le prochain match de championnat du FC Nantes. »
+- « Quand commencent les prochaines vacances scolaires à Nantes ? »
+
+Les 36 catégories regroupent la recherche générale et des sources spécialisées. [Firecrawl](https://www.firecrawl.dev/search) fournit les extraits web. Les solutions de repli incluent Wikipédia, DuckDuckGo Instant Answers et Wiby. Actualités via RSS, dont Franceinfo, Le Monde, France 24 et Google Actualités. Sport via ESPN et Jolpica. Météo, mer et air via [Open-Meteo](https://open-meteo.com/en/pricing). Autres domaines via les données publiques françaises, la Banque mondiale, Frankfurter, Nager.Date, USGS, Wikidata, Wiktionnaire, Crossref, OpenAlex, Open Library, Internet Archive, TVmaze, iTunes, GitHub, Stack Overflow, Hacker News, npm et Open Food Facts.
+
+Les fournisseurs reçoivent les mots clés ou les paramètres utiles, par exemple la ville. Évite de demander une recherche sur des données confidentielles. Les résultats sont gardés temporairement en mémoire vive. Les articles complets ne sont pas téléchargés. Le modèle reçoit des extraits ou des données structurées et doit préciser si les preuves manquent. Des quotas, indisponibilités et erreurs de transcription restent possibles. Pour les usages commerciaux, vérifier les licences de chaque service.
+
 ## Démarrage automatique
 
 Le service systemd manu.service démarre avec la carte. Avant le lancement, bootcheck.py peut restaurer les modules Python vides ou absents depuis une copie locale de la version installée. Les réglages, profils et clés restent séparés. Si le NanoHat OLED n’est pas encore prêt, le programme réessaie toutes les trois secondes. L’installation synchronise les fichiers sur la carte avant le redémarrage.
@@ -390,7 +407,7 @@ Les annonces, y compris les libellés de rappels à lire, passent par Gemini dan
 
 ### Sortie jack du NanoPi
 
-La version 0.9.5 ajoute 240 ms de silence à chaque extrémité de la lecture vocale. Avec le gain USB au maximum, le retour acoustique de la sortie jack peut dépasser largement le niveau numérique envoyé. MANU tient compte des 500 dernières millisecondes de référence pour éviter de s’interrompre seul. Pendant la lecture, une voix faible ou éloignée peut ne pas suffire pour interrompre MANU. K3 reste disponible.
+La version 0.9.6 ajoute 240 ms de silence à chaque extrémité de la lecture vocale. Avec le gain USB au maximum, le retour acoustique de la sortie jack peut dépasser largement le niveau numérique envoyé. MANU tient compte des 500 dernières millisecondes de référence pour éviter de s’interrompre seul. Pendant la lecture, une voix faible ou éloignée peut ne pas suffire pour interrompre MANU. K3 reste disponible.
 
 ### Reprendre la parole
 

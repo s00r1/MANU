@@ -5,6 +5,7 @@ import copy
 from .audio import VOICES
 from .core import edit_keys, shared_pool
 from .voice import BANK
+from . import priority
 from .personality import PRESETS, DEFAULT_PERSONALITY
 
 TEMPLATE=Path(__file__).with_name('home.html')
@@ -37,6 +38,7 @@ def home(store,state,token):
             'mode':'Clé enregistrée' if c['keys'] else 'Clé à ajouter',
             'guard':'selected' if c.get('speaker_guard',True) else '',
             'direct':'' if c.get('speaker_guard',True) else 'selected',
+            'stop':escape(c.get('stop_phrase',priority.DEFAULT),quote=True),
             'wake':escape(c.get('wake_phrase',''),quote=True)}
     return re.sub(r'@@([a-z]+)@@',lambda m:values[m[1]],TEMPLATE.read_text('utf-8'))
 
@@ -64,6 +66,8 @@ def update(store,state,data):
                 val=data[key].strip()
                 if not val or len(val.encode())>limit:raise ValueError('Vérifie le réseau et la phrase de réveil.')
                 patch[key]=val
+        if 'stop_phrase' in data or 'wake_phrase' in data:
+            patch['stop_phrase']=priority.validate(data.get('stop_phrase',c.get('stop_phrase',priority.DEFAULT)),patch.get('wake_phrase',c['wake_phrase']))
         if data.get('wifi_password'):
             patch['wifi_password']=data['wifi_password']
         elif patch.get('wifi_ssid',c['wifi_ssid'])!=c['wifi_ssid']:

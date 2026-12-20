@@ -6,7 +6,7 @@ from urllib.parse import urlsplit
 from .audio import normalize_audio, output_audio, jack_clip
 from .alarms import Alarms
 from .face import expression
-from . import world
+from . import world, priority
 from .radio import RAP_FR, RTL, OLD_RTL, listen, STATIONS, FRENCH, BACKUP, COMMANDS, Channel, control, station_query
 from .endpoint import split_cue, load_model, Endpoint
 from .voice import phrases, cached_audio
@@ -59,8 +59,8 @@ class Speech:
         r=self.cls(self.model,16000);r.SetSpkModel(self.spk);return r
     def sleep_recognizer(self,phrase):
         return self.cls(self.model,16000,json.dumps([phrase,'[unk]'],ensure_ascii=False))
-    def radio_recognizer(self,wake):
-        return self.cls(self.model,16000,json.dumps([*COMMANDS,*WAKE_WORDS,'manu',wake,'[unk]'],ensure_ascii=False))
+    def radio_recognizer(self,wake,stop_phrase=priority.DEFAULT):
+        return self.cls(self.model,16000,json.dumps([*COMMANDS,*WAKE_WORDS,'manu',wake,priority.tokens(stop_phrase),'[unk]'],ensure_ascii=False))
     def wake_recognizer(self):
         r=self.cls(self.model,16000,json.dumps([*WAKE_WORDS,'[unk]']))
         r.SetSpkModel(self.spk)
@@ -394,7 +394,7 @@ class Local:
                         return 'invité'
                 if self.music.playing and not self.state.get('alarm_active') and isinstance(self.speech,Speech):
                     if radio is None:
-                        radio=await asyncio.to_thread(self.speech.radio_recognizer,c['wake_phrase'])
+                        radio=await asyncio.to_thread(self.speech.radio_recognizer,c['wake_phrase'],c['stop_phrase'])
                     radio_pcm.extend(normalize_audio(chunk,c))
                     if len(radio_pcm)<9600:continue
                     channel=self.music.channel
@@ -403,9 +403,13 @@ class Local:
                             armed_until=0.
                             radio.Reset()
                             await asyncio.wait_for(channel.volume(c['music_volume']),2)
-                        words=await asyncio.to_thread(listen,radio,bytes(radio_pcm),bool(armed_until),c['wake_phrase'])
+                        words=await asyncio.to_thread(listen,radio,bytes(radio_pcm),bool(armed_until),c['wake_phrase'],c['stop_phrase'])
                         radio_pcm.clear()
                         if not words:continue
+                        if words=='priority_stop':
+                            if self.state.get('request_stop'):self.state['request_stop']()
+                            else:await self.music.stop()
+                            continue
                         if words=='manu':
                             armed_until=time.monotonic()+7
                             await asyncio.wait_for(channel.volume(min(9,c['music_volume'])),2)
@@ -454,6 +458,9 @@ class Local:
                         else:text=wake
                     recent.clear();wake_gate.reset()
                     if not wake:continue
+                if priority.matches_stop(text,c['stop_phrase']):
+                    if self.state.get('request_stop'):self.state['request_stop']()
+                    continue
                 if wake:
                     self.state['face']='think'
                     log.info('Réveil vocal détecté')

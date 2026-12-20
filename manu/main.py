@@ -44,7 +44,15 @@ def needs_setup(config):
         not config.get('keys') and not config.get('local_boot',False))
 
 class App:
-    def __init__(self,store):self.store=store;self.state={'face':'idle','muted':False};self.live=None;self.server=None;self.dns=None;self.ap=None;self.iface=None;self.lock=asyncio.Lock();self.state['voice_envelope']=Envelope();self.alarms=Alarms(store,self.state);self.state['music']=Music(store);self.runner=Runner(store,self.state,Local(store,self.state))
+    def __init__(self,store):
+        self.store=store;self.state={'face':'idle','muted':False};self.live=None;self.server=None;self.dns=None;self.ap=None;self.iface=None;self.lock=asyncio.Lock();self.state['voice_envelope']=Envelope();self.alarms=Alarms(store,self.state);self.state['music']=Music(store);self.runner=Runner(store,self.state,Local(store,self.state))
+        self.state['request_stop']=self.request_stop
+
+    def request_stop(self):
+        owner=self.live
+        if owner and not owner.done():
+            asyncio.create_task(self.action(3,voice_owner=owner))
+
     def prepare_code(self):
         code=secrets.token_hex(5)
         path=self.store.path/'k1.code'
@@ -63,8 +71,9 @@ class App:
             self.prepare_code()
             await command('ip','addr','del','192.168.77.1/24','dev',self.iface)
             await command('nmcli','device','set',self.iface,'managed','yes');self.iface=None
-    async def action(self,k,manual=True):
+    async def action(self,k,manual=True,voice_owner=None):
         async with self.lock:
+            if voice_owner is not None and (voice_owner is not self.live or self.server):return
             music=self.state['music']
             if manual and not self.server and k in (1,2) and (music.playing or music.tuning):
                 if music.playing:await music.change_volume(-10 if k==1 else 10)
@@ -76,12 +85,13 @@ class App:
                       any(state.get(key) for key in ('manual_wake','manual_active',
                           'conversation_active','onboarding','alarm_active','scenario_active')) or
                       state['music'].playing or (player is not None and player.returncode is None))
-                if not self.server and not busy and not state.get('muted'):
+                if voice_owner is None and not self.server and not busy and not state.get('muted'):
                     state['manual_wake']=True
                     if not self.live or self.live.done():
                         self.live=asyncio.create_task(Live(self.store,state).run())
                     log.info('K3 : ouverture de conversation')
                     return
+                music.offers.clear()
                 self.state['manual_wake']=False;self.state.pop('pending_prompt',None);self.state.pop('speaker_handoff',None);self.state.pop('room',None)
                 if self.state.get('alarm_active'):self.alarms.stop()
                 # Kill the active PCM player before waiting for session cleanup.

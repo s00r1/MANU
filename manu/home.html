@@ -45,6 +45,8 @@ button:disabled{opacity:.6}button:active{transform:scale(.99)}.foot{position:sti
 </div>
 <details><summary><i class="icon warm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></i><div class="heading"><b>Conversation</b><small>Dis « @@wake@@ » ou appuie sur K3</small></div></summary>
 <label>Phrase de réveil<input name="wake_phrase" value="@@wake@@" required maxlength="60"></label>
+<label>Phrase d’arrêt immédiat<input name="stop_phrase" value="@@stop@@" required maxlength="60"></label>
+<small>Comme K3, elle coupe la discussion et remet MANU en veille. Choisis des mots français distincts du réveil.</small>
 <label>Reconnaissance<select name="mode" id="mode"><option value="guard" @@guard@@>Profils vocaux</option><option value="direct" @@direct@@>Audio direct · plus rapide</option></select></label>
 <small id="how">En mode profils, la voix est identifiée sur l’appareil et le texte part vers Gemini. En audio direct, le son part vers Google et le profil reste fixe.</small>
 <label>Ajouter une clé Gemini<input type="password" name="api_key" autocomplete="new-password" placeholder="Laisser vide pour conserver"></label>

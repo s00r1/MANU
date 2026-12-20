@@ -2,6 +2,9 @@ import asyncio, json, base64, time, contextlib, urllib.parse, logging
 from .core import KeyPool, shared_pool
 from .endpoint import Endpoint, split_cue
 from .barge import Interruption
+from . import internet, priority
+from datetime import datetime
+from zoneinfo import ZoneInfo
 from .radio import control
 from .local import Speech, Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
 from .audio import normalize_audio, output_audio, jack_silence
@@ -20,12 +23,14 @@ VOLUME_TOOL={'name':'manu_voice_volume',
     'parameters':{'type':'OBJECT','properties':{'level':{'type':'INTEGER'},'delta':{'type':'INTEGER'}}}}
 
 class Live:
-    def __init__(self,store,state):self.store=store; self.state=state; self.pool=None;self.resume=None
+    def __init__(self,store,state):self.store=store; self.state=state; self.pool=None;self.resume=None;self.monitor=None
     async def run(self):
         self.pool=shared_pool(self.state,self.store.config['keys']); c=self.store.config; local=Local(self.store,self.state)
         metrics=self.state.setdefault('metrics',Metrics())
         try:
             while True:
+                await self.release_resume()
+                await self.stop_monitor()
                 try:
                     self.state['conversation_active']=False;self.state.pop('greet_on_connect',None);self.state.pop('speaker_handoff',None);self.state.pop('room',None);profile=await local.wait()
                 except asyncio.CancelledError:raise
@@ -44,6 +49,10 @@ class Live:
                         await local.say(local_answer(request) if not c.get('keys') else phrases['lost'])
                         break
                     try:
+                        if not self.monitor and self.state.get('request_stop') and isinstance(local.speech,Speech):
+                            phrase=c.get('stop_phrase',priority.DEFAULT)
+                            engine=await asyncio.to_thread(priority.recognizer,local.speech,phrase)
+                            self.monitor=priority.Monitor(await open_mic(c),engine,phrase,self.state)
                         result=await self.session(key,profile,local)
                         if result=='interrupt':
                             network_attempts=0
@@ -54,6 +63,7 @@ class Live:
                             if not handoff:break
                             profile=handoff['profile']
                             if handoff['kind']=='unknown' and wants_enrollment(handoff['text']) and c.get('auto_enroll',True) and time.monotonic()>=self.unknown_until:
+                                await self.stop_monitor()
                                 profile=await (enroll_group(local,handoff['sample']) if room.enabled and c.get('quick_group_enroll',True) else enroll(local,handoff['sample']))
                                 if profile=='invité':self.unknown_until=time.monotonic()+120
                                 break
@@ -80,13 +90,19 @@ class Live:
                         self.state['face']='think';self.state['message']='Reconnexion';await asyncio.sleep(0)
         finally:
             await self.release_resume()
+            await self.stop_monitor()
             self.state['conversation_active']=False;self.state.pop('room',None);await local.music.stop()
+
+    async def stop_monitor(self):
+        if self.monitor:
+            await self.monitor.close()
+            self.monitor=None
 
     async def release_resume(self):
         if self.resume:
             mic,_=self.resume
             self.resume=None
-            await terminate(mic)
+            if mic is not self.monitor:await terminate(mic)
 
     async def session(self,key,profile,local):
         import websockets
@@ -105,8 +121,13 @@ class Live:
         prompt+=" Tu peux régler le volume de ta voix. À la demande explicite, appelle manu_voice_volume puis confirme le niveau retourné. Si le réglage est déjà fait, confirme simplement sans rappeler cet outil. Pour une radio sans critères, lance Chante France. Pour toute autre demande de radio mondiale, appelle manu_media play avec les critères exacts countrycode, tag, language ou name. Ne demande pas de nom de station si un style ou un pays suffit. Respecte les pays et les langues comme deux critères distincts. Respecte la langue et le ton demandés. Commence par une réponse courte et précise, développe à la demande. Le mot réponds en fin de demande est un signal de fin de parole."
         if room and room.enabled:prompt+=room.prompt()
         if group:prompt+='\nDiscussion collective : aucune recherche dans les souvenirs privés. Seules les paroles de ce fil commun sont disponibles ; ne prétends pas connaître le passé individuel.'
+        if c.get('free_search',True):
+            prompt+=internet.RULES
+            prompt+=' Date locale '+datetime.now(ZoneInfo(c['timezone'])).isoformat(timespec='minutes')
+            if c.get('weather_city'):prompt+=' Ville météo par défaut '+str(c['weather_city'])[:80]
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':prompt}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
         setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEDIA_TOOL,VOLUME_TOOL]+([] if group else [MEMORY_TOOL])}]
+        if c.get('free_search',True):setup['tools'][0]['functionDeclarations'].append(internet.TOOL)
         if c['search']:setup['tools'].append({'googleSearch':{}})
         async with websockets.connect(url,open_timeout=12,close_timeout=1,max_size=4*1024*1024) as ws:
             await ws.send(json.dumps({'setup':setup})); ack=json.loads(await asyncio.wait_for(ws.recv(),20))
@@ -124,7 +145,8 @@ class Live:
                 mic,lead=self.resume
                 self.resume=None
             else:
-                mic=await open_mic(c)
+                mic=self.monitor or await open_mic(c)
+                if self.monitor:self.monitor.discard()
                 lead=()
             cut=False
             self.state['face']='muted' if self.state.get('muted') else 'think' if pending else 'listen'
@@ -243,6 +265,9 @@ class Live:
                         result['text']=text
                         if not text and not waiting_since:self.state['face']='listen'
                         if text:last_activity=time.monotonic()
+                        if priority.matches_stop(text,c.get('stop_phrase',priority.DEFAULT)):
+                            if self.state.get('request_stop'):self.state['request_stop']()
+                            return 'sleep'
                         if matches(text,c['sleep_phrase']):return 'sleep'
                         if guard:
                             action=await local.music.command(text)
@@ -284,6 +309,7 @@ class Live:
                                 await ws.send(json.dumps(text_turn(d.text)))
             async def receive():
                 nonlocal player,last_activity,speaking,after_turn,audio_played,queued_music,waiting_since,tool_busy,replay
+                searches=0
                 while True:
                     msg=json.loads(await ws.recv()); s=msg.get('serverContent',{})
                     if msg.get('error'):raise RuntimeError(str(msg['error']))
@@ -298,7 +324,13 @@ class Live:
                         self.state['face']='think';tool_busy=True;responses=[]
                         for call in msg['toolCall'].get('functionCalls',[]):
                             async def dispatch(name,args):
-                                nonlocal after_turn,queued_music
+                                nonlocal after_turn,queued_music,searches
+                                if name=='manu_recherche':
+                                    searches+=1
+                                    if searches>4:return {'ok':False,'message':'Limite atteinte, résume les éléments déjà vérifiés.'}
+                                    return await internet.research(args,c)
+                                if searches and name not in ('manu_expression',):
+                                    return {'ok':False,'message':'Demande une nouvelle confirmation avant une action après la recherche.'}
                                 if name=='manu_voice_volume':
                                     if ('level' in args)==('delta' in args):return {'ok':False}
                                     return await local.music.voice_volume(args.get('level',args.get('delta')),'level' in args)
@@ -355,6 +387,7 @@ class Live:
                             if env:env.push(pcm)
                             player.stdin.write(pcm); await asyncio.wait_for(player.stdin.drain(),10)
                     if s.get('turnComplete') or s.get('interrupted'):
+                        searches=0
                         if s.get('turnComplete') and self.pool:self.pool.healthy(key)
                         # Some Live turns deliver transcription without PCM. Use local voice only if no audio was received.
                         fallback=''.join(bot).strip() if s.get('turnComplete') and not s.get('interrupted') and not audio_played and not after_turn else ''
@@ -404,7 +437,7 @@ class Live:
                 await stop_player()
                 if cut:
                     self.resume=(mic,tuple(barge.recent))
-                else:
+                elif mic is not self.monitor:
                     await terminate(mic)
                 if barge:barge.close()
                 if reconnect and replay:
