@@ -148,11 +148,15 @@ class SessionTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_local_command_precedes_delayed_cloud_transcript(self):
         await self.start_session()
-        for block in [VOICE]*12+[SILENCE]*3:
+        # Sending a block and decoding it happen on opposite sides of an
+        # await. Assign the result by block index before the worker starts.
+        before_cue=[VOICE]*12+[SILENCE]*3
+        cue={"text":"[unk] répond",
+             "result":[{"word":"répond","start":.7,"end":1.1,"conf":.93}]}
+        self.local.speech.feed.side_effect=[None]*len(before_cue)+[cue]
+        for block in before_cue:
             self.mic_audio.put_nowait(block)
             self.assertIn("audio",(await self.outbound())["realtimeInput"])
-        self.local.speech.feed.return_value={"text":"[unk] répond",
-            "result":[{"word":"répond","start":.7,"end":1.1,"conf":.93}]}
         self.mic_audio.put_nowait(SILENCE)
         self.assertIn("audio",(await self.outbound())["realtimeInput"])
         self.assertEqual(await self.outbound(),{"realtimeInput":{"audioStreamEnd":True}})
