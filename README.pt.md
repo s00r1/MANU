@@ -3,7 +3,7 @@
 ![MANU · Um olhar, uma voz, três botões](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-PT-v1.0.1.pdf"><b>Baixar o manual · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-PT-v1.0.2.pdf"><b>Baixar o manual · PDF A4</b></a>　·　
   <a href="#installation">Instalação</a>　·　
   <a href="#voix">Voz e velocidade</a>　·　
   <a href="#aide">Solução de problemas</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Versão 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="Versão 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
   <img alt="Processador Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Testes Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.1 · Configuração por código QR
+### MANU 1.0.2 · Respostas longas e conversa
 
-[**Baixar o manual do usuário (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-PT-v1.0.1.pdf) · [Ler online](docs/guides/MANU-Guide-PT-v1.0.1.pdf) · [Baixar MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [Todos os manuais (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [Versão 1.0.1](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+[**Baixar o manual do usuário (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-PT-v1.0.2.pdf) · [Ler online](docs/guides/MANU-Guide-PT-v1.0.2.pdf) · [Baixar MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Todos os manuais (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [Versão 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
 
 **“Wesh Manu, amanhã às oito me diga como vai estar o tempo em Nantes e depois ligue o rádio.”**
 
@@ -26,7 +26,7 @@ MANU é um assistente de voz francófono para o **NanoPi NEO v1 H3**. O NanoHat 
 
 O Vosk reconhece a frase de ativação e os comandos locais na própria placa. A conversa online e a síntese de voz usam o Gemini Live e exigem internet e uma chave compatível.
 
-> **Já configurou o MANU?** Comece pelos [três botões](#boutons). Vai dar o MANU de presente? Imprima o [guia de bolso](docs/guides/MANU-Guide-PT-v1.0.1.pdf) em A4 vertical, só na frente, em escala de 100%. Dobre cada folha nas duas linhas pontilhadas sem cortar. O quadro 16 traz o código QR e o endereço completo do repositório. Abra cada folha e leia os 16 quadros da esquerda para a direita.
+> **Já configurou o MANU?** Comece pelos [três botões](#boutons). Vai dar o MANU de presente? Imprima o [guia de bolso](docs/guides/MANU-Guide-PT-v1.0.2.pdf) em A4 vertical, só na frente, em escala de 100%. Dobre cada folha nas duas linhas pontilhadas sem cortar. O quadro 16 traz o código QR e o endereço completo do repositório. Abra cada folha e leia os 16 quadros da esquerda para a direita.
 
 <a id="boutons"></a>
 ## Os três botões
@@ -38,6 +38,8 @@ O Vosk reconhece a frase de ativação e os comandos locais na própria placa. A
 | **K3** | Inicia uma conversa em espera ou interrompe a conversa ou o alarme em andamento | Desliga o rádio |
 
 **Para falar**, diga “Wesh Manu” ou pressione K3. Espere aparecer o ponto de escuta. Basta uma pausa natural. Se necessário, termine com “réponds”. Para parar, diga **“Stop Manu”** ou **“Manu stop”**. Uma frase personalizada em K1 substitui as duas. O MANU espera cerca de um segundo após uma resposta curta e até 2,2 segundos se a frase ficar incompleta. Audio direct usa a [detecção de fim de fala do Gemini](https://aistudio.google.com/docs/live-api/capabilities). Em caso de ruído ou eco, K3 atua diretamente no aparelho.
+
+> Para uma leitura completa, peça “Leia o texto inteiro até a última palavra”. Deixe o MANU terminar ou interrompa com K3. O comando opcional “réponds” vai no fim da sua pergunta. Se a conexão cair, indique o último trecho que ouviu para retomar.
 
 ### Experimente estas frases
 

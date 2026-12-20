@@ -60,7 +60,14 @@ class Speech:
     def recognizer(self):
         r=self.cls(self.model,16000);r.SetSpkModel(self.spk);return r
     def sleep_recognizer(self,phrase):
-        return self.cls(self.model,16000,json.dumps([phrase,'[unk]'],ensure_ascii=False))
+        # Reuse the direct-mode recognizer. Final Gemini input transcripts
+        # can arrive together with the first sound of the answer.
+        grammar=[phrase,'[unk]','réponds','réponse','qui répond','il répond',
+                 'personne ne répond','parle','tu réponds','question','dis',
+                 'quoi','pardon','japon','bonjour','répète']
+        engine=self.cls(self.model,16000,json.dumps(grammar,ensure_ascii=False))
+        engine.SetWords(True)
+        return engine
     def radio_recognizer(self,wake,stop_phrase=priority.DEFAULT):
         return self.cls(self.model,16000,json.dumps([*COMMANDS,*WAKE_WORDS,'manu',wake,*priority.stop_phrases(stop_phrase),'[unk]'],ensure_ascii=False))
     def wake_recognizer(self):
@@ -305,8 +312,8 @@ class Local:
                 if not c.get('keys') or text==phrases['lost']:
                     self.state['face']='error'
                     return False
-                ok=await asyncio.wait_for(Runner(self.store,self.state,self).cloud(
-                    profile,'say',text,volume=c.get('volume',70) if volume is None else volume),18)
+                ok=await Runner(self.store,self.state,self).cloud(
+                    profile,'say',text,volume=c.get('volume',70) if volume is None else volume)
                 if not ok:self.state['face']='error'
                 return ok
             with wave.open(io.BytesIO(raw),'rb') as w:rate=w.getframerate();pcm=output_audio(w.readframes(w.getnframes()),c if volume is None else {**c,'volume':volume})
@@ -464,6 +471,10 @@ class Local:
                 if priority.matches_stop(text,c['stop_phrase']):
                     if self.state.get('request_stop'):self.state['request_stop']()
                     continue
+                # Remove the hand-off before parsing alarms, music and language.
+                # Otherwise it can become part of a reminder read back later.
+                if not wake or normalize(text)!=normalize(wake):
+                    text=split_cue(text)[0]
                 if wake:
                     self.state['face']='think'
                     log.info('Réveil vocal détecté')
@@ -530,8 +541,6 @@ class Local:
                             self.local_until=0
                             continue
                         if wake or (time.monotonic()<self.local_until and c.get("keys")):
-                            request=wake_request(text,wake) if wake else text
-                            request=split_cue(request)[0]
                             if request:self.state['pending_prompt']=request
                             else:self.state.pop('pending_prompt',None)
                             return self.local_profile

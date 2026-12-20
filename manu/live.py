@@ -1,6 +1,6 @@
-import asyncio, json, base64, time, contextlib, urllib.parse, logging
+import asyncio, json, base64, time, urllib.parse, logging
 from .core import KeyPool, shared_pool
-from .endpoint import Endpoint, split_cue, ReplyCue
+from .endpoint import CUE, Endpoint, split_cue, clean_reply, ReplyCue, direct_cue
 from .barge import Interruption
 from . import internet, priority, languages
 from datetime import datetime
@@ -9,8 +9,8 @@ from .radio import control
 from .local import Speech, Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
 from .styles import direction
 from .personality import effective
-from .tempo import Tempo
-from .audio import normalize_audio, output_audio, jack_silence, jack_lead
+from .playback import Playback
+from .audio import normalize_audio
 from .alarms import ALARM_TOOL
 from .face import FACE_TOOL, expression
 from .memory import MEMORY_TOOL
@@ -24,6 +24,32 @@ log=logging.getLogger('manu')
 VOLUME_TOOL={'name':'manu_voice_volume',
     'description':'Règle le volume de la voix de MANU à la demande explicite de la personne. Donne soit level pour une valeur absolue soit delta pour une variation signée de 10 points par défaut.',
     'parameters':{'type':'OBJECT','properties':{'level':{'type':'INTEGER'},'delta':{'type':'INTEGER'}}}}
+
+
+async def drain_duplex(player,ws,inbox):
+    """Keep receiving interruptions while the last buffered audio is playing."""
+    finish=asyncio.create_task(player.finish())
+    read=None
+    try:
+        while not finish.done() and len(inbox)<8:
+            read=asyncio.create_task(ws.recv())
+            done,_=await asyncio.wait((read,finish),return_when=asyncio.FIRST_COMPLETED)
+            if read not in done:break
+            try:message=json.loads(read.result())
+            except Exception:
+                await finish
+                raise
+            inbox.append(message)
+            content=message.get('serverContent',{})
+            if content.get('interrupted') or content.get('modelTurn') or content.get('inputTranscription',{}).get('text'):
+                if not finish.done():return False
+        await finish
+        return True
+    finally:
+        tasks=[finish] if read is None else [finish,read]
+        for task in tasks:task.cancel()
+        await asyncio.gather(*tasks,return_exceptions=True)
+
 
 class Live:
     def __init__(self,store,state):self.store=store; self.state=state; self.pool=None;self.resume=None;self.monitor=None
@@ -126,8 +152,8 @@ class Live:
         url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?'+urllib.parse.urlencode({'key':key})
         room=self.state.get('room');group=bool(room and room.group)
         prompt=await asyncio.to_thread(self.store.prompt,profile,not group)
-        prompt+=' Ne propose pas de minuteur, de réveil ou de création de profil spontanément. Réponds directement à la demande.'
-        prompt+=" Tu peux régler le volume de ta voix. À la demande explicite, appelle manu_voice_volume puis confirme le niveau retourné. Si le réglage est déjà fait, confirme simplement sans rappeler cet outil. Pour une radio sans critères, lance Chante France. Pour toute autre demande de radio mondiale, appelle manu_media play avec les critères exacts countrycode, tag, language ou name. Ne demande pas de nom de station si un style ou un pays suffit. Respecte les pays et les langues comme deux critères distincts. Respecte la langue et le ton demandés. Sois précis et respecte la longueur choisie. Le mot réponds en fin de demande est un signal de fin de parole."
+        prompt+=' Ne propose pas de minuteur, de réveil ou de création de profil spontanément. Va droit au but.'
+        prompt+=" Tu peux régler le volume de ta voix. À la demande explicite, appelle manu_voice_volume puis confirme le niveau retourné. Si le réglage est déjà fait, confirme simplement sans rappeler cet outil. Pour une radio sans critères, lance Chante France. Pour toute autre demande de radio mondiale, appelle manu_media play avec les critères exacts countrycode, tag, language ou name. Ne demande pas de nom de station si un style ou un pays suffit. Respecte les pays et les langues comme deux critères distincts. Respecte la langue et le ton demandés. Sois précis et respecte la longueur choisie."
         if room and room.enabled:prompt+=room.prompt()
         if group:prompt+='\nDiscussion collective : aucune recherche dans les souvenirs privés. Seules les paroles de ce fil commun sont disponibles ; ne prétends pas connaître le passé individuel.'
         if c.get('free_search',True):
@@ -139,6 +165,11 @@ class Live:
         prompt+='\n'+direction(style)+'\n'+languages.RULES
         if self.state.get('spoken_language'):
             prompt+=' Langue active de la conversation : '+style['language']+'.'
+        # Last, after all examples and memories. Do not model a literal cue.
+        prompt+=('\nLa longueur et la fin demandées par la personne priment sur le style par défaut. '
+                 'Achève ta dernière phrase naturellement, puis garde le silence. '
+                 'Le passage de parole est automatique. Ne prononce aucun marqueur de fin, '
+                 'ne répète pas les commandes vocales de la personne et ne lui ordonne pas de prendre la parole.')
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':prompt}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
         if not guard:
             setup['realtimeInputConfig']={'automaticActivityDetection':{
@@ -172,8 +203,13 @@ class Live:
             replay=pending or None
             reconnect=False
             player=None; user=[pending] if pending else []; bot=[]; last_activity=time.monotonic(); speaking=False; after_turn=None; audio_played=False; queued_music=None; waiting_since=time.monotonic() if pending else 0.; tool_busy=False
+            def request_text():
+                # Direct-mode transcripts are fragments, sometimes half a word.
+                return ' '.join(user) if guard else split_cue(''.join(user))[0]
             async def persist(completed=False):
-                u=' '.join(user);b=''.join(bot);user.clear();bot.clear()
+                u=request_text()
+                b=clean_reply(''.join(bot),u)
+                user.clear();bot.clear()
                 if not u and not b:return
                 if room:room.add(profile,u,b,completed)
                 def write():
@@ -187,14 +223,11 @@ class Live:
                     # SQLite must finish before profile changes or shutdown.
                     await job
                     raise
-            async def stop_player():
+            async def stop_player(drain=False):
                 nonlocal player
-                if self.state.get('voice_envelope'):self.state['voice_envelope'].clear()
                 if player:
-                    if player.returncode is None:
-                        with contextlib.suppress(ProcessLookupError):player.kill()
-                    await player.wait()
-                    if self.state.get('speech_player') is player:self.state.pop('speech_player',None)
+                    if drain:await player.finish()
+                    else:await player.close()
                     player=None
             buffered=guard and isinstance(local.speech,Speech)
             if buffered and hasattr(local.speech,'cls'):
@@ -203,7 +236,8 @@ class Live:
             newest_voice=0
             for block in lead:frames.put_nowait((0,block))
             barge=Interruption() if buffered else None
-            meter=Endpoint(conversational=guard)
+            meter=Endpoint(conversational=True)
+            cue_frames=0
             async def capture():
                 nonlocal last_activity,cut,replay,newest_voice
                 sequence=0
@@ -244,7 +278,7 @@ class Live:
                     frames.put_nowait((sequence,pcm))
 
             async def record():
-                nonlocal last_activity,waiting_since,replay
+                nonlocal last_activity,waiting_since,replay,cue_frames
                 blocked=False
                 deferred=None
                 while True:
@@ -252,7 +286,8 @@ class Live:
                     if self.state.get('muted'):return 'muted'
                     timeout=c.get('response_timeout',45)
                     if waiting_since and not speaking and time.monotonic()-waiting_since>timeout:raise TimeoutError('Réponse Gemini absente')
-                    if speaking and time.monotonic()-last_activity>timeout:raise TimeoutError('Flux vocal interrompu')
+                    if speaking and player and time.monotonic()-max(last_activity,player.progress)>timeout:
+                        raise TimeoutError('Flux vocal interrompu')
                     if not speaking and not waiting_since and time.monotonic()-last_activity>c['idle_seconds']:return 'sleep'
                     if buffered:
                         sequence,chunk=await frames.get()
@@ -264,6 +299,7 @@ class Live:
                         if not blocked:
                             recognizer.Reset()
                             endpoint.reset()
+                            if not guard:meter.reset()
                             blocked=True
                         # A buffered read may complete without yielding to receive().
                         await asyncio.sleep(0)
@@ -271,6 +307,21 @@ class Live:
                     blocked=False
                     chunk=normalize_audio(chunk,c)
                     if not guard:
+                        meter.accept(chunk)
+                        if meter.active and not meter.quiet:last_activity=time.monotonic()
+                        if meter.quiet>15:meter.reset()
+                        if cue_frames:
+                            # A transcript fragment can be the start of a longer
+                            # instruction. Only commit after two quiet mic blocks.
+                            if speaking or waiting_since or meter.resume_block is not None or (meter.active and not meter.quiet):
+                                cue_frames=0
+                            else:
+                                cue_frames-=1
+                                if not cue_frames:
+                                    waiting_since=time.monotonic()
+                                    self.state['face']='think'
+                                    await ws.send(json.dumps({'realtimeInput':{'audioStreamEnd':True}}))
+                                    continue
                         await ws.send(json.dumps({'realtimeInput':{'audio':{'data':base64.b64encode(chunk).decode(),'mimeType':'audio/pcm;rate=16000'}}}))
                     if buffered:
                         result=await asyncio.to_thread(endpoint.decode,recognizer,chunk)
@@ -290,6 +341,19 @@ class Live:
                             if self.state.get('request_stop'):self.state['request_stop']()
                             return 'sleep'
                         if matches(text,c['sleep_phrase']):return 'sleep'
+                        if (not guard and forced and not speaking and not waiting_since
+                                and not tool_busy and meter.quiet>=2 and meter.voiced_frames>=7):
+                            # A local final result follows a pause. Signal the end
+                            # without resending the question via a second channel.
+                            words=result.get('result') or []
+                            last=words[-1] if words else {}
+                            if (direct_cue(last) and not
+                                    (CUE.search(''.join(user)) and not split_cue(''.join(user))[1])):
+                                cue_frames=0
+                                waiting_since=time.monotonic()
+                                self.state['face']='think'
+                                await ws.send(json.dumps({'realtimeInput':{'audioStreamEnd':True}}))
+                                continue
                         if guard:
                             # Do not trigger device actions from an incomplete clause.
                             continuing=deferred or (buffered and newest_voice>sequence)
@@ -335,18 +399,41 @@ class Live:
                                 user.append(d.text);metrics.begin();waiting_since=time.monotonic();self.state['face']='think'
                                 await ws.send(json.dumps(text_turn(d.text)))
             async def receive():
+                nonlocal cue_frames
                 nonlocal player,last_activity,speaking,after_turn,audio_played,queued_music,waiting_since,tool_busy,replay
-                tempo=None
                 searches=0
+                awaiting_ack=False
+                inbox=[]
                 while True:
-                    msg=json.loads(await ws.recv()); s=msg.get('serverContent',{})
-                    if msg.get('error'):raise RuntimeError(str(msg['error']))
-                    if msg.get('goAway'):return 'reconnect'
+                    try:
+                        msg=inbox.pop(0) if inbox else json.loads(await ws.recv())
+                        s=msg.get('serverContent',{})
+                        if msg.get('error'):raise RuntimeError(str(msg['error']))
+                    except Exception:
+                        # The peer can close after its last packet, before turnComplete.
+                        # Keep the received audio. K3/stop still cancels this await.
+                        try:await stop_player(drain=True)
+                        except Exception as exc:log.warning('Fin de lecture ALSA impossible (%s)',type(exc).__name__)
+                        raise
+                    if 'goAway' in msg:
+                        # This is advance notice, not an instruction to cut a turn.
+                        if not (speaking or waiting_since or s):return 'reconnect'
+                        after_turn='reconnect'
+                    # Gemini can finish generating minutes before turnComplete.
+                    # Finish on generationComplete and our real ALSA drain. A late
+                    # server acknowledgement must not consume the next user's text.
+                    if s.get('modelTurn') or s.get('outputTranscription') or msg.get('toolCall'):
+                        awaiting_ack=False
+                    if awaiting_ack:
+                        if s.pop('turnComplete',False):awaiting_ack=False
+                        s.pop('interrupted',None)
+                        s.pop('generationComplete',None)
+                    completed=bool((s.get('generationComplete') or s.get('turnComplete')) and not s.get('interrupted'))
                     if s.get('modelTurn'):
                         last_activity=time.monotonic()
                         if not speaking:self.state['face']='think'
                     # Never replay a turn after an action, audible output or cancellation.
-                    if msg.get('toolCall') or s.get('interrupted') or s.get('turnComplete'):
+                    if msg.get('toolCall') or s.get('interrupted') or completed:
                         replay=None
                     if msg.get('toolCall'):
                         self.state['face']='think';tool_busy=True;responses=[]
@@ -380,19 +467,23 @@ class Live:
                         if responses:await ws.send(json.dumps({'toolResponse':{'functionResponses':responses}}))
                         tool_busy=False
                     if not guard and s.get('inputTranscription',{}).get('text'):
-                        user.append(s['inputTranscription']['text']); last_activity=time.monotonic()
+                        part=s['inputTranscription']['text']
+                        # A separate, single-word transcript may omit its leading
+                        # space. Keep ordinary subword fragments joined as-is.
+                        if user and user[-1][-1].isalnum() and CUE.fullmatch(part):
+                            part=' '+part
+                        user.append(part); last_activity=time.monotonic()
                         if priority.matches_stop(''.join(user),c.get('stop_phrase',priority.DEFAULT)):
                             if self.state.get('request_stop'):self.state['request_stop']()
                             return 'sleep'
-                        event=control(normalize(''.join(user)))
+                        request,forced=split_cue(''.join(user))
+                        event=control(normalize(request))
                         if not speaking and event and event[0] not in ('step','volume','voice_step','voice_volume','language'):
-                            if await local.music.adjust(''.join(user))=='adjusted':
+                            if await local.music.adjust(request)=='adjusted':
                                 self.state['pending_prompt']='Confirme brièvement le nouveau réglage.'
                                 return 'reconnect'
-                        if not speaking and not waiting_since and split_cue(''.join(user))[1]:
-                            waiting_since=time.monotonic()
-                            self.state['face']='think'
-                            await ws.send(json.dumps({'realtimeInput':{'audioStreamEnd':True}}))
+                        cue_frames=2 if request and forced and not speaking and not waiting_since else 0
+                        if cue_frames:meter.reset()
                     if s.get('outputTranscription',{}).get('text'):
                         text=s['outputTranscription']['text'];bot.append(text); last_activity=time.monotonic()
                         t=normalize(''.join(bot))
@@ -403,60 +494,47 @@ class Live:
                         data=part.get('inlineData',{})
                         if data.get('data') and data.get('mimeType','').startswith('audio/'):
                             raw=base64.b64decode(data['data'])
-                            if len(raw)<4 or len(raw)%2:continue
+                            if not raw or len(raw)%2:continue
                             replay=None
                             metrics.first_audio()
-                            opening=not player or player.returncode is not None
-                            if opening:
-                                player=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000','--buffer-time=240000','--period-time=20000',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
-                            self.state['speech_player']=player
-                            self.state['face']='talk'; speaking=True; audio_played=True; last_activity=time.monotonic()
-                            if opening:
+                            speaking=True; audio_played=True; last_activity=time.monotonic()
+                            if player is None:
                                 if not guard:
-                                    target=languages.request(''.join(user))
+                                    target=languages.request(request_text())
                                     if target:self.state['spoken_language']=target
-                                tempo=Tempo(c,profile,language=self.state.get('spoken_language'))
-                            pcm=tempo.feed(output_audio(raw,c))
-                            if opening:pcm=jack_lead(24000,c['volume'])+pcm
-                            env=self.state.get('voice_envelope')
-                            if barge:barge.push(pcm)
-                            if env:env.push(pcm)
-                            player.stdin.write(pcm); await asyncio.wait_for(player.stdin.drain(),10)
-                    if s.get('turnComplete') or s.get('interrupted'):
+                                player=Playback(c,self.state,profile,barge=barge,language=self.state.get('spoken_language'))
+                                await player.start()
+                            await player.feed(raw)
+                    if completed or s.get('interrupted'):
+                        awaiting_ack=not s.get('turnComplete')
+                        cue_frames=0
                         searches=0
-                        if s.get('turnComplete') and self.pool:self.pool.healthy(key)
+                        if completed and self.pool:self.pool.healthy(key)
                         # Some Live turns deliver transcription without PCM. Use local voice only if no audio was received.
-                        fallback=''.join(bot).strip() if s.get('turnComplete') and not s.get('interrupted') and not audio_played and not after_turn else ''
+                        fallback=clean_reply(''.join(bot),request_text()) if completed and not audio_played else ''
                         if s.get('interrupted'):bot.clear()
-                        if player and player.stdin and not player.stdin.is_closing():
-                            end=tempo.feed(final=True) if tempo and not s.get('interrupted') else b''
-                            if end and self.state.get('voice_envelope'):self.state['voice_envelope'].push(end)
-                            tail=end+jack_silence(24000)
-                            if barge:barge.push(tail)
-                            player.stdin.write(tail)
-                            await asyncio.wait_for(player.stdin.drain(),10)
-                            player.stdin.close()
-                        if player:
-                            try:
-                                code=await asyncio.wait_for(player.wait(),15)
-                                if code:log.warning('Fin de lecture ALSA code %s',code)
-                            except asyncio.TimeoutError:await stop_player()
-                            if self.state.get('speech_player') is player:self.state.pop('speech_player',None)
-                            player=None
-                        if self.state.get('voice_envelope'):self.state['voice_envelope'].clear()
+                        if player and not guard and c.get('full_duplex'):
+                            if not await drain_duplex(player,ws,inbox):
+                                completed=False
+                                queued_music=None
+                                bot.clear()
+                            await stop_player()
+                        else:
+                            await stop_player(drain=True)
                         if fallback:
-                            speaking=True;await local.say(fallback[:1200]);speaking=False
-                        await persist(completed=bool(s.get('turnComplete') and not s.get('interrupted')))
+                            speaking=True
+                            await local.say(fallback)
+                        await persist(completed=completed)
                         audio_played=False
-                        if queued_music is not None and s.get('turnComplete') and not s.get('interrupted'):
+                        if queued_music is not None and completed:
                             result=await local.music.act(queued_music);queued_music=None
                             if result.get('playing'):return 'music'
                             speaking=True
                             await local.say(result['message'])
                             speaking=False
                         elif s.get('interrupted'):queued_music=None
-                        if after_turn:return after_turn
                         waiting_since=0.;speaking=False; self.state['face']='listen';self.state['emotion']='normal';last_activity=time.monotonic()
+                        if after_turn:return after_turn
             tasks=[asyncio.create_task(record()),asyncio.create_task(receive())]
             if buffered:tasks.append(asyncio.create_task(capture()))
             try:

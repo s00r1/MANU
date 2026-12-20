@@ -5,7 +5,10 @@ import re
 from array import array
 from collections import deque
 
-CUE = re.compile(r"(?:^|[\s,!?;.]+)r[eé]ponds?[\s.!?,]*$", re.I)
+CUE = re.compile(r"(?<![^\s,!?;.…])r[eé]ponds?[\s.!?,;…]*$", re.I)
+# A model transcript is not a command. Only remove an isolated hand-off
+# following a sentence boundary, never the verb in "le serveur répond".
+REPLY_TAIL = re.compile(r"(?:^|(?<=[.!?…])|[,;\n])\s*r[eé]ponds?[\s.!?…]*$", re.I)
 
 
 def split_cue(text):
@@ -13,11 +16,36 @@ def split_cue(text):
     if not match:
         return text, False
     before = text[:match.start()].strip()
+    if before.endswith((',', ';', '.', '!', '?', '…')):
+        return before.rstrip(',;').rstrip(), True
     if re.search(r"\b(?:est|fait|a|reste|va|faut|sera)[ -](?:il|elle)$",before,re.I):
         return before,True
-    if re.search(r"\b(il|elle|on|je|tu|qui|ne|me|te|lui|ça|ca|personne|pas|mot)$", before, re.I):
+    if re.search(r"\b(il|elle|on|je|tu|qui|ne|me|te|lui|ça|ca|personne|pas|mot|verbe|"
+                 r"dis|dit|traduis|[ée]pelle|r[ée]p[èe]te|prononce|[ée]cris|signifie)$", before, re.I):
         return text, False
     return before, True
+
+
+def clean_reply(text, request=''):
+    """Keep legitimate quotations, filter an isolated cue from text paths only."""
+    text = text.strip()
+    if re.search(r"\br[eé]ponds?\b", request, re.I):
+        return text
+    while True:
+        match = REPLY_TAIL.search(text)
+        if not match:
+            return text
+        text = text[:match.start()].rstrip()
+
+
+def direct_cue(word):
+    # The homophones répond / réponds share probability. Require a longer
+    # final syllable when the acoustic score is split between spellings.
+    if not CUE.fullmatch(word.get("word","")):
+        return False
+    confidence=word.get("conf",0.)
+    duration=word.get("end",0.)-word.get("start",0.)
+    return (confidence>=.8 and duration>=.22) or (confidence>=.55 and duration>=.36)
 
 
 class ReplyCue:
@@ -148,8 +176,12 @@ class Endpoint:
         self.chunk_frames += 1
         return pcm
 
+    def transcript_tail(self):
+        # Vosk can close a clause right before the last word ("qui" / "répond").
+        return ' '.join(self.segments[-1:] + [self.partial]).strip()
+
     def delay(self):
-        if split_cue(self.partial)[1]:
+        if split_cue(self.transcript_tail())[1]:
             return 2
         if re.search(r"\b(et|ou|mais|parce que|donc|avec|de|euh|alors|que|pour|un|une|le|la|les)$",self.partial,re.I):
             return 22 if self.voiced_frames>=25 else 16
@@ -179,7 +211,8 @@ class Endpoint:
         if self.quiet in (2,3,6):
             self.partial=json.loads(recognizer.PartialResult()).get('partial','')
         cue=False
-        if self.quiet==2 and self.cue and not split_cue(self.partial)[1]:
+        # Do not let the small grammar overrule a verb in the full transcript.
+        if self.quiet==2 and self.cue and not CUE.search(self.transcript_tail()):
             cue=self.cue.matches(b''.join(self.tail))
         if not cue and self.quiet < self.delay():
             # Bound Vosk decoder work without treating a chunk as a complete turn.
@@ -188,14 +221,18 @@ class Endpoint:
                 recognizer.Reset()
                 self.chunk_frames=0
             return None
+        partial, partial_cue = split_cue(self.partial)
         result=json.loads(recognizer.FinalResult())
+        if partial_cue and partial and not split_cue(result.get('text',''))[0]:
+            # A final result containing only the cue must not erase the question.
+            result['text'] = partial
         self.remember(result)
         result.update(self.speaker)
         result['text']=' '.join(self.segments)
         self.reset()
         text, forced = split_cue(result.get('text',''))
         result['text'] = text
-        result['forced'] = forced or cue
+        result['forced'] = forced or ((partial_cue or cue) and not CUE.search(text))
         return result
 
 

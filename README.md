@@ -3,7 +3,7 @@
 ![MANU · Un regard, une voix, trois boutons](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-FR-v1.0.1.pdf"><b>Télécharger le mode d’emploi · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-FR-v1.0.2.pdf"><b>Télécharger le mode d’emploi · PDF A4</b></a>　·　
   <a href="#installation">Installation</a>　·　
   <a href="#voix">Voix et débit</a>　·　
   <a href="#aide">Dépannage</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Version 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="Version 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
   <img alt="Processeur Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Tests Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.1 · Réglage par QR code
+### MANU 1.0.2 · Réponses longues et conversation
 
-[**Télécharger le guide utilisateur (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-FR-v1.0.1.pdf) · [Le consulter en ligne](docs/MODE%20D%27EMPLOIS.pdf) · [Télécharger MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [Tous les guides (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [Release 1.0.1](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+[**Télécharger le guide utilisateur (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-FR-v1.0.2.pdf) · [Le consulter en ligne](docs/MODE%20D%27EMPLOIS.pdf) · [Télécharger MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Tous les guides (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [Release 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
 
 **« Wesh Manu, demain à huit heures, donne-moi la météo à Nantes puis lance la radio. »**
 
@@ -38,6 +38,8 @@ Le réveil et les commandes locales utilisent Vosk sur la carte. La conversation
 | **K3** | En veille, commencer à parler. En activité, arrêter la conversation ou l’alarme | Arrêter la radio |
 
 **Pour parler**, dis « Wesh Manu » ou appuie sur K3. Attends le point d’écoute. Une pause naturelle suffit. Si nécessaire, termine par « réponds ». Pour couper court, dis **« Stop Manu »** ou **« Manu stop »**. Une phrase d’arrêt personnalisée dans K1 remplace ces deux formulations. Après une réponse courte de ta part, MANU attend environ une seconde de silence. Cette attente peut atteindre 2,2 secondes en fin de phrase incomplète. Le mode Audio direct utilise la [détection de fin de parole de Gemini](https://aistudio.google.com/docs/live-api/capabilities). En cas d’écho ou de bruit, K3 agit directement sur l’appareil.
+
+> Pour une lecture complète, demande « Lis tout le texte, jusqu’au dernier mot ». Laisse MANU finir ou interromps-le avec K3. La commande « réponds » est facultative et réservée à ta question. Si la connexion coupe, précise le dernier passage entendu pour reprendre.
 
 ### Quelques demandes à essayer
 

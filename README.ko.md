@@ -3,7 +3,7 @@
 ![MANU · 눈빛 하나, 목소리 하나, 버튼 세 개](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-KO-v1.0.1.pdf"><b>사용 설명서 다운로드 · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-KO-v1.0.2.pdf"><b>사용 설명서 다운로드 · A4 PDF</b></a>　·　
   <a href="#installation">설치</a>　·　
   <a href="#voix">목소리와 말하기 속도</a>　·　
   <a href="#aide">문제 해결</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="버전 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="버전 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
   <img alt="Allwinner H3 프로세서" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python 테스트" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.1 · QR 코드로 설정하기
+### MANU 1.0.2 · 긴 답변과 대화
 
-[**사용 설명서 다운로드(PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-KO-v1.0.1.pdf) · [온라인에서 읽기](docs/guides/MANU-Guide-KO-v1.0.1.pdf) · [MANU 다운로드(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [모든 설명서(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [1.0.1 릴리스](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+[**사용 설명서 다운로드(PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-KO-v1.0.2.pdf) · [온라인에서 읽기](docs/guides/MANU-Guide-KO-v1.0.2.pdf) · [MANU 다운로드(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [모든 설명서(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [1.0.2 릴리스](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
 
 **“Wesh Manu, 내일 아침 여덟 시에 낭트 날씨를 알려 주고 라디오를 켜 줘.”**
 
@@ -26,7 +26,7 @@ MANU는 **NanoPi NEO v1 H3**에서 동작하는 프랑스어 음성 비서입니
 
 Vosk가 기기에서 호출 문구와 로컬 명령을 인식합니다. 온라인 대화와 음성 합성에는 Gemini Live를 사용하며 인터넷과 호환되는 API 키가 필요합니다.
 
-> **설정을 마쳤나요?** [버튼 세 개](#boutons)부터 살펴보세요. MANU를 선물한다면 [휴대용 설명서](docs/guides/MANU-Guide-KO-v1.0.1.pdf)를 A4 세로 방향으로 100% 크기에 맞춰 단면 인쇄하세요. 자르지 말고 각 장의 점선 두 곳을 따라 접으세요. 16번 칸에는 저장소 QR 코드와 전체 주소가 있습니다. 각 장을 펼쳐 16개 칸을 왼쪽에서 오른쪽으로 읽으세요.
+> **설정을 마쳤나요?** [버튼 세 개](#boutons)부터 살펴보세요. MANU를 선물한다면 [휴대용 설명서](docs/guides/MANU-Guide-KO-v1.0.2.pdf)를 A4 세로 방향으로 100% 크기에 맞춰 단면 인쇄하세요. 자르지 말고 각 장의 점선 두 곳을 따라 접으세요. 16번 칸에는 저장소 QR 코드와 전체 주소가 있습니다. 각 장을 펼쳐 16개 칸을 왼쪽에서 오른쪽으로 읽으세요.
 
 <a id="boutons"></a>
 ## 버튼 세 개
@@ -38,6 +38,8 @@ Vosk가 기기에서 호출 문구와 로컬 명령을 인식합니다. 온라�
 | **K3** | 대기 중에는 대화 시작, 대화나 알람이 진행 중이면 중지 | 라디오 끄기 |
 
 **말을 걸려면** “Wesh Manu”라고 하거나 K3을 누르세요. 듣기 표시가 나타나면 말하세요. 자연스럽게 잠시 쉬면 됩니다. 필요하면 마지막에 “réponds”라고 하세요. 멈추려면 **“Stop Manu”** 또는 **“Manu stop”**이라고 하세요. K1에서 중지 문구를 지정하면 두 표현을 모두 대체합니다. MANU는 짧은 답변 뒤에는 약 1초, 문장이 끝나지 않았을 때는 최대 2.2초 기다립니다. Audio direct는 [Gemini의 발화 종료 감지](https://aistudio.google.com/docs/live-api/capabilities)를 사용합니다. 소음이나 울림이 있으면 K3으로 기기를 직접 제어하세요.
+
+> 끝까지 들으려면 “마지막 단어까지 글 전체를 읽어 줘”라고 하세요. MANU가 끝낼 때까지 기다리거나 K3으로 중지하세요. “réponds”는 질문 끝에 선택적으로 붙이는 사용자 명령입니다. 연결이 끊기면 마지막으로 들은 부분을 알려 주고 이어서 읽어 달라고 하세요.
 
 ### 이렇게 말해 보세요
 

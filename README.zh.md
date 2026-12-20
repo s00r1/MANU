@@ -3,7 +3,7 @@
 ![MANU · 一双眼睛，一种声音，三个按键](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-ZH-v1.0.1.pdf"><b>下载使用手册 · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-ZH-v1.0.2.pdf"><b>下载使用手册 · A4 PDF</b></a>　·　
   <a href="#installation">安装</a>　·　
   <a href="#voix">语音与语速</a>　·　
   <a href="#aide">故障排查</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="版本 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="版本 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
   <img alt="全志 H3 处理器" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python 测试" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.1 · 扫码配置
+### MANU 1.0.2 · 长回答与对话
 
-[**下载使用手册（PDF）**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-ZH-v1.0.1.pdf) · [在线阅读](docs/guides/MANU-Guide-ZH-v1.0.1.pdf) · [下载 MANU（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [全部手册（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [1.0.1 发行版](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+[**下载使用手册（PDF）**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-ZH-v1.0.2.pdf) · [在线阅读](docs/guides/MANU-Guide-ZH-v1.0.2.pdf) · [下载 MANU（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [全部手册（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [1.0.2 发行版](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
 
 **“Wesh Manu，明早八点告诉我南特的天气，然后打开收音机。”**
 
@@ -26,7 +26,7 @@ MANU 是为 **NanoPi NEO v1 H3** 打造的法语语音伙伴。NanoHat OLED 上�
 
 Vosk 在设备上识别唤醒词和本地指令。在线对话和语音合成使用 Gemini Live，需要联网并提供兼容的 API 密钥。
 
-> **已经配置好了？** 先了解[三个按键](#boutons)。如果要把 MANU 送给别人，请将[口袋手册](docs/guides/MANU-Guide-ZH-v1.0.1.pdf)按 100% 原尺寸用 A4 纸纵向单面打印。每张沿两条虚线折叠，无需裁剪。第 16 栏印有仓库二维码和完整网址。展开各页，从左到右阅读全部 16 栏。
+> **已经配置好了？** 先了解[三个按键](#boutons)。如果要把 MANU 送给别人，请将[口袋手册](docs/guides/MANU-Guide-ZH-v1.0.2.pdf)按 100% 原尺寸用 A4 纸纵向单面打印。每张沿两条虚线折叠，无需裁剪。第 16 栏印有仓库二维码和完整网址。展开各页，从左到右阅读全部 16 栏。
 
 <a id="boutons"></a>
 ## 三个按键
@@ -38,6 +38,8 @@ Vosk 在设备上识别唤醒词和本地指令。在线对话和语音合成使
 | **K3** | 待机时开始对话，对话或闹铃进行时将其停止 | 停止播放 |
 
 **开始说话前**，说“Wesh Manu”或按 K3，等待倾听圆点出现。自然停顿即可，也可以在末尾说“réponds”。说 **“Stop Manu”** 或 **“Manu stop”** 结束对话。在 K1 中设置的自定义停止口令会替代这两种说法。短答后 MANU 等待约 1 秒，句子未说完时最多等 2.2 秒。Audio direct 采用 [Gemini 的语音结束检测](https://aistudio.google.com/docs/live-api/capabilities)。环境嘈杂或有回声时，可直接按 K3。
+
+> 如需完整朗读，请说“把全文读完，直到最后一个字”。等待 MANU 读完，或按 K3 中断。你可以在问题末尾说“réponds”，这条口令是可选的。如果连接中断，请说明最后听到的片段，让 MANU 接着读。
 
 ### 试试这些说法
 

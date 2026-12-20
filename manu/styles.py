@@ -70,7 +70,10 @@ def direction(p):
         lines.append('Parle en '+p['language']+'.')
     lines.extend([ROLES.get(p['character'],'Incarne le rôle '+p['character']+'.'),
                   TONES.get(p['intonation'],'Intonation '+p['intonation']+'.'),
-                  f"Hauteur {p['pitch']}, débit {p['pace']}. Respecte le mode d’adresse {p['address']} et la longueur {p['length']}.",
+                  f"Hauteur {p['pitch']}, débit {p['pace']}. Respecte le mode d’adresse {p['address']} et la longueur par défaut {p['length']}.",
+                  "Si la personne demande des détails, une histoire ou une lecture intégrale, "
+                  "suis sa demande jusqu’à la fin, même avec un réglage court. "
+                  "Fais des pauses naturelles entre les idées. Termine ta dernière phrase sans ajouter de formule de clôture.",
                   'Le registre décide des mots, le rôle de l’attitude. Préserve les noms, chiffres, citations et commandes. Reste sobre en cas de détresse ou de demande sérieuse.'])
     if p['humour']==0:lines.append('Aucune plaisanterie.')
     return ' '.join(lines)

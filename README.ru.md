@@ -3,7 +3,7 @@
 ![MANU · Один взгляд, один голос, три кнопки](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-RU-v1.0.1.pdf"><b>Скачать руководство · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-RU-v1.0.2.pdf"><b>Скачать руководство · PDF A4</b></a>　·　
   <a href="#installation">Установка</a>　·　
   <a href="#voix">Голос и темп речи</a>　·　
   <a href="#aide">Решение проблем</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Версия 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="Версия 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
   <img alt="Процессор Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Тесты Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.1 · Настройка по QR-коду
+### MANU 1.0.2 · Длинные ответы и разговор
 
-[**Скачать руководство пользователя (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-RU-v1.0.1.pdf) · [Читать онлайн](docs/guides/MANU-Guide-RU-v1.0.1.pdf) · [Скачать MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [Все руководства (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [Выпуск 1.0.1](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+[**Скачать руководство пользователя (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-RU-v1.0.2.pdf) · [Читать онлайн](docs/guides/MANU-Guide-RU-v1.0.2.pdf) · [Скачать MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Все руководства (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [Выпуск 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
 
 **«Wesh Manu, завтра в восемь расскажи, какая погода в Нанте, а потом включи радио».**
 
@@ -26,7 +26,7 @@ MANU — франкоязычный голосовой помощник для *
 
 Vosk распознаёт фразу активации и локальные команды на самой плате. Для онлайн-диалога и синтеза речи через Gemini Live нужны интернет и совместимый ключ.
 
-> **MANU уже настроен?** Начни с [трёх кнопок](#boutons). Даришь MANU? Распечатай [карманное руководство](docs/guides/MANU-Guide-RU-v1.0.1.pdf) на одной стороне листов A4 в книжной ориентации с масштабом 100 %. Сложи каждый лист по двум пунктирным линиям без разрезов. В блоке 16 есть QR-код и полный адрес репозитория. Разворачивай листы и читай 16 блоков слева направо.
+> **MANU уже настроен?** Начни с [трёх кнопок](#boutons). Даришь MANU? Распечатай [карманное руководство](docs/guides/MANU-Guide-RU-v1.0.2.pdf) на одной стороне листов A4 в книжной ориентации с масштабом 100 %. Сложи каждый лист по двум пунктирным линиям без разрезов. В блоке 16 есть QR-код и полный адрес репозитория. Разворачивай листы и читай 16 блоков слева направо.
 
 <a id="boutons"></a>
 ## Три кнопки
@@ -38,6 +38,8 @@ Vosk распознаёт фразу активации и локальные к
 | **K3** | Начать разговор в режиме ожидания либо прервать разговор или сигнал будильника | Выключить радио |
 
 **Чтобы заговорить**, скажи «Wesh Manu» или нажми K3. Дождись точки прослушивания. Достаточно естественной паузы. Если нужно, закончи словом «réponds». Для остановки скажи **«Stop Manu»** или **«Manu stop»**. Своя фраза остановки в K1 заменяет обе команды. После короткого ответа MANU ждёт около секунды, при незаконченной фразе до 2,2 секунды. В режиме Audio direct [конец речи определяет Gemini](https://aistudio.google.com/docs/live-api/capabilities). При шуме или эхе кнопка K3 действует прямо на устройстве.
+
+> Для полного чтения попроси «Прочитай весь текст до последнего слова». Дай MANU закончить или прерви его кнопкой K3. По желанию добавь «réponds» в конце своего вопроса. Если связь оборвалась, назови последний услышанный отрывок, чтобы продолжить.
 
 ### Примеры запросов
 

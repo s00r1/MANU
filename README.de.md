@@ -3,7 +3,7 @@
 ![MANU · Ein Blick, eine Stimme, drei Tasten](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-DE-v1.0.1.pdf"><b>Anleitung herunterladen · A4-PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-DE-v1.0.2.pdf"><b>Anleitung herunterladen · A4-PDF</b></a>　·　
   <a href="#installation">Installation</a>　·　
   <a href="#voix">Stimme und Tempo</a>　·　
   <a href="#aide">Fehlerbehebung</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Version 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="Version 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
   <img alt="Allwinner-H3-Prozessor" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python-Tests" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.1 · Einrichtung per QR-Code
+### MANU 1.0.2 · Lange Antworten und Gespräche
 
-[**Anleitung herunterladen (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-DE-v1.0.1.pdf) · [Online lesen](docs/guides/MANU-Guide-DE-v1.0.1.pdf) · [MANU herunterladen (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [Alle Anleitungen (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [Version 1.0.1](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+[**Anleitung herunterladen (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-DE-v1.0.2.pdf) · [Online lesen](docs/guides/MANU-Guide-DE-v1.0.2.pdf) · [MANU herunterladen (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Alle Anleitungen (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [Version 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
 
 **„Wesh Manu, sag mir morgen um acht, wie das Wetter in Nantes wird, und schalte dann das Radio ein.“**
 
@@ -26,7 +26,7 @@ MANU ist ein französischsprachiger Sprachassistent für den **NanoPi NEO v1 H3*
 
 Vosk erkennt Aktivierungswörter und lokale Befehle auf dem Gerät. Für Onlinegespräche und Sprachausgabe über Gemini Live brauchst du Internet und einen passenden API-Schlüssel.
 
-> **MANU schon eingerichtet?** Schau dir [die drei Tasten](#boutons) an. Du verschenkst MANU? Drucke die [Kurzanleitung](docs/guides/MANU-Guide-DE-v1.0.1.pdf) einseitig im A4-Hochformat bei 100 % aus. Falte jedes Blatt ohne Schneiden an beiden gestrichelten Linien. Feld 16 enthält den QR-Code und die vollständige Adresse des Repositorys. Lies die 16 Felder auf den aufgefalteten Blättern von links nach rechts.
+> **MANU schon eingerichtet?** Schau dir [die drei Tasten](#boutons) an. Du verschenkst MANU? Drucke die [Kurzanleitung](docs/guides/MANU-Guide-DE-v1.0.2.pdf) einseitig im A4-Hochformat bei 100 % aus. Falte jedes Blatt ohne Schneiden an beiden gestrichelten Linien. Feld 16 enthält den QR-Code und die vollständige Adresse des Repositorys. Lies die 16 Felder auf den aufgefalteten Blättern von links nach rechts.
 
 <a id="boutons"></a>
 ## Die drei Tasten
@@ -38,6 +38,8 @@ Vosk erkennt Aktivierungswörter und lokale Befehle auf dem Gerät. Für Onlineg
 | **K3** | Im Standby ein Gespräch starten, sonst Gespräch oder Alarm beenden | Radio ausschalten |
 
 **Zum Sprechen** sag „Wesh Manu“ oder drücke K3. Warte auf den pulsierenden Punkt. Eine natürliche Pause reicht. Bei Bedarf schließe mit „réponds“ ab. Zum Beenden sag **„Stop Manu“** oder **„Manu stop“**. Eine eigene Stoppformel unter K1 ersetzt beide. Nach einer kurzen Antwort wartet MANU etwa eine Sekunde, bei unvollständigen Sätzen bis zu 2,2 Sekunden. Audio direct nutzt [Geminis Erkennung des Sprechendes](https://aistudio.google.com/docs/live-api/capabilities). Bei Lärm oder Echo wirkt K3 direkt am Gerät.
+
+> Sage für eine vollständige Lesung „Lies den ganzen Text bis zum letzten Wort vor.“ Lass MANU ausreden oder unterbrich mit K3. Das optionale „réponds“ gehört ans Ende deiner Frage. Nenne nach einem Verbindungsabbruch die letzte gehörte Stelle.
 
 ### Zum Ausprobieren
 

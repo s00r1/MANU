@@ -3,7 +3,7 @@
 ![MANU · Uno sguardo, una voce, tre pulsanti](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-IT-v1.0.1.pdf"><b>Scarica il manuale · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-IT-v1.0.2.pdf"><b>Scarica il manuale · PDF A4</b></a>　·　
   <a href="#installation">Installazione</a>　·　
   <a href="#voix">Voce e velocità</a>　·　
   <a href="#aide">Risoluzione dei problemi</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Versione 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="Versione 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
   <img alt="Processore Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Test Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.1 · Configurazione con codice QR
+### MANU 1.0.2 · Risposte lunghe e conversazione
 
-[**Scarica il manuale utente (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-IT-v1.0.1.pdf) · [Leggi online](docs/guides/MANU-Guide-IT-v1.0.1.pdf) · [Scarica MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [Tutti i manuali (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [Versione 1.0.1](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+[**Scarica il manuale utente (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-IT-v1.0.2.pdf) · [Leggi online](docs/guides/MANU-Guide-IT-v1.0.2.pdf) · [Scarica MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Tutti i manuali (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [Versione 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
 
 **«Wesh Manu, domani alle otto dimmi che tempo farà a Nantes e poi accendi la radio.»**
 
@@ -26,7 +26,7 @@ MANU è un assistente vocale francofono per **NanoPi NEO v1 H3**. Il NanoHat OLE
 
 Vosk riconosce sul dispositivo la frase di attivazione e i comandi locali. La conversazione online e la sintesi vocale usano Gemini Live e richiedono Internet e una chiave compatibile.
 
-> **MANU è già configurato?** Parti dai [tre pulsanti](#boutons). Vuoi regalarlo? Stampa la [guida tascabile](docs/guides/MANU-Guide-IT-v1.0.1.pdf) su un solo lato in formato A4 verticale al 100%. Piega ogni foglio lungo le due linee tratteggiate senza tagliarlo. Il riquadro 16 contiene il codice QR e l’indirizzo completo del repository. Apri i fogli e leggi i 16 riquadri da sinistra a destra.
+> **MANU è già configurato?** Parti dai [tre pulsanti](#boutons). Vuoi regalarlo? Stampa la [guida tascabile](docs/guides/MANU-Guide-IT-v1.0.2.pdf) su un solo lato in formato A4 verticale al 100%. Piega ogni foglio lungo le due linee tratteggiate senza tagliarlo. Il riquadro 16 contiene il codice QR e l’indirizzo completo del repository. Apri i fogli e leggi i 16 riquadri da sinistra a destra.
 
 <a id="boutons"></a>
 ## I tre pulsanti
@@ -38,6 +38,8 @@ Vosk riconosce sul dispositivo la frase di attivazione e i comandi locali. La co
 | **K3** | Avvia una conversazione in standby o interrompe la conversazione o la sveglia in corso | Spegne la radio |
 
 **Per parlare**, di’ «Wesh Manu» o premi K3. Aspetta il puntino di ascolto. Basta una pausa naturale. Se serve, concludi con «réponds». Per fermarlo di’ **«Stop Manu»** o **«Manu stop»**. Una frase personalizzata in K1 sostituisce entrambe. MANU attende circa un secondo dopo una risposta breve e fino a 2,2 secondi se la frase è incompleta. Audio direct usa il [rilevamento di fine parlato di Gemini](https://aistudio.google.com/docs/live-api/capabilities). In caso di rumore o eco, K3 agisce direttamente sul dispositivo.
+
+> Per una lettura completa chiedi «Leggi tutto il testo fino all’ultima parola». Lascia finire MANU o interrompilo con K3. Il comando facoltativo «réponds» va alla fine della tua domanda. Se cade la connessione, indica l’ultimo passaggio ascoltato per riprendere.
 
 ### Frasi da provare
 

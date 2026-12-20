@@ -1,5 +1,13 @@
 # Historique de MANU
 
+## [v1.0.2](docs/RELEASE-v1.0.2.md) · Lecture continue et commandes vocales
+
+- Lecture en continu avec une file bornée sur le H3. La fin de génération déclenche le vidage de libsonic et du lecteur ALSA. Un accusé de fin tardif ne doit plus interrompre la demande suivante.
+- Suppression du plafond de 1 200 caractères pour le relais vocal et des limites fixes de 18, 60 et 65 secondes dans les chemins de lecture concernés. Les délais de sécurité portent sur les blocages.
+- Commande « réponds » facultative en fin de demande, protection des emplois ordinaires du verbe, nettoyage des marques parasites dans le contexte sans modifier les historiques sauvegardés.
+- Vérification des hypothèses de reconnaissance vocale pendant la lecture. Le bouton K3 garde la priorité.
+- Onze modes d’emploi illustrés réorganisés par usage et onze README actualisés.
+
 ## [v1.0.1](docs/RELEASE-v1.0.1.md) · Écoute et configuration Wi-Fi
 
 - Navigation entre onze README et onze guides A4 fournis dans la release.

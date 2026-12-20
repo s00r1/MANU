@@ -3,7 +3,7 @@
 ![MANU · Una mirada, una voz, tres botones](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-ES-v1.0.1.pdf"><b>Descargar el manual · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-ES-v1.0.2.pdf"><b>Descargar el manual · PDF A4</b></a>　·　
   <a href="#installation">Instalación</a>　·　
   <a href="#voix">Voz y velocidad</a>　·　
   <a href="#aide">Solución de problemas</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Versión 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="Versión 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
   <img alt="Procesador Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Pruebas de Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.1 · Configuración por código QR
+### MANU 1.0.2 · Respuestas largas y conversación
 
-[**Descargar el manual (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-ES-v1.0.1.pdf) · [Leer en línea](docs/guides/MANU-Guide-ES-v1.0.1.pdf) · [Descargar MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [Todos los manuales (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [Versión 1.0.1](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+[**Descargar el manual (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-ES-v1.0.2.pdf) · [Leer en línea](docs/guides/MANU-Guide-ES-v1.0.2.pdf) · [Descargar MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Todos los manuales (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [Versión 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
 
 **«Wesh Manu, mañana a las ocho dime qué tiempo hará en Nantes y luego pon la radio».**
 
@@ -26,7 +26,7 @@ MANU es un compañero de voz francófono para **NanoPi NEO v1 H3**. NanoHat OLED
 
 Vosk reconoce la activación y las órdenes locales en la placa. La conversación y la síntesis de voz en línea usan Gemini Live. Necesitas Internet y una clave compatible.
 
-> **¿Ya tienes MANU instalado?** Empieza por [los tres botones](#boutons). Si lo vas a regalar, imprime el [manual de bolsillo](docs/guides/MANU-Guide-ES-v1.0.1.pdf) en A4 vertical, a una cara y al 100 %. Dobla cada hoja por las dos líneas punteadas sin recortar. El panel 16 contiene el QR del repositorio y su dirección completa. Lee los 16 paneles de izquierda a derecha con la hoja desplegada.
+> **¿Ya tienes MANU instalado?** Empieza por [los tres botones](#boutons). Si lo vas a regalar, imprime el [manual de bolsillo](docs/guides/MANU-Guide-ES-v1.0.2.pdf) en A4 vertical, a una cara y al 100 %. Dobla cada hoja por las dos líneas punteadas sin recortar. El panel 16 contiene el QR del repositorio y su dirección completa. Lee los 16 paneles de izquierda a derecha con la hoja desplegada.
 
 <a id="boutons"></a>
 ## Todo con tres botones
@@ -38,6 +38,8 @@ Vosk reconoce la activación y las órdenes locales en la placa. La conversació
 | **K3** | En reposo, iniciar una conversación. En actividad, detener la conversación o la alarma | Detener la radio |
 
 **Para hablar**, di «Wesh Manu» o pulsa K3. Espera al punto de escucha. Basta una pausa natural. Si hace falta, termina con «réponds». Para interrumpir, di **«Stop Manu»** o **«Manu stop»**. Una frase propia en K1 sustituye a ambas. MANU espera cerca de un segundo tras una respuesta breve y hasta 2,2 segundos si la frase queda incompleta. Audio direct usa la [detección de fin de voz de Gemini](https://aistudio.google.com/docs/live-api/capabilities). Si hay eco o ruido, K3 actúa en el dispositivo.
+
+> Para una lectura completa, pide «Lee todo el texto hasta la última palabra». Deja que MANU termine o interrumpe con K3. La señal opcional «réponds» va al final de tu pregunta. Si se pierde la conexión, indica el último fragmento que oíste para continuar.
 
 ### Ejemplos para probar
 

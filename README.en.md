@@ -3,7 +3,7 @@
 ![MANU · One look, one voice, three buttons](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-EN-v1.0.1.pdf"><b>Download the user guide · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-EN-v1.0.2.pdf"><b>Download the user guide · A4 PDF</b></a>　·　
   <a href="#installation">Installation</a>　·　
   <a href="#voix">Voice and speed</a>　·　
   <a href="#aide">Troubleshooting</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Version 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="Version 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
   <img alt="Allwinner H3 processor" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python tests" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.1 · QR code setup
+### MANU 1.0.2 · Long replies and conversation
 
-[**Download the user guide (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-EN-v1.0.1.pdf) · [Read online](docs/guides/MANU-Guide-EN-v1.0.1.pdf) · [Download MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [All guides (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [Release 1.0.1](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+[**Download the user guide (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-EN-v1.0.2.pdf) · [Read online](docs/guides/MANU-Guide-EN-v1.0.2.pdf) · [Download MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [All guides (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [Release 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
 
 **“Wesh Manu, tomorrow at eight, give me the weather in Nantes and then turn on the radio.”**
 
@@ -26,7 +26,7 @@ MANU is a French-speaking voice companion for the **NanoPi NEO v1 H3**. The Nano
 
 Vosk handles wake phrases and local commands on the board. Online conversation and speech synthesis use Gemini Live and require internet access and a compatible key.
 
-> **Already set up MANU?** Start with [the three buttons](#boutons). Giving MANU as a gift? Print the [pocket guide](docs/guides/MANU-Guide-EN-v1.0.1.pdf) single-sided on portrait A4 at 100%. Fold each sheet along both dotted lines without cutting. Panel 16 includes the repository QR code and full address. Read the 16 panels from left to right with each sheet unfolded.
+> **Already set up MANU?** Start with [the three buttons](#boutons). Giving MANU as a gift? Print the [pocket guide](docs/guides/MANU-Guide-EN-v1.0.2.pdf) single-sided on portrait A4 at 100%. Fold each sheet along both dotted lines without cutting. Panel 16 includes the repository QR code and full address. Read the 16 panels from left to right with each sheet unfolded.
 
 <a id="boutons"></a>
 ## Your three controls
@@ -38,6 +38,8 @@ Vosk handles wake phrases and local commands on the board. Online conversation a
 | **K3** | Start a conversation from standby or stop an active conversation or alarm | Stop the radio |
 
 **To speak**, say “Wesh Manu” or press K3. Wait for the listening dot. A natural pause is enough. Finish with “réponds” if needed. To stop, say **“Stop Manu”** or **“Manu stop”**. A custom stop phrase in K1 replaces both. MANU waits about a second after a short reply and up to 2.2 seconds for an unfinished sentence. Audio direct uses [Gemini’s end-of-speech detection](https://aistudio.google.com/docs/live-api/capabilities). In a noisy or echoing room, K3 acts directly on the device.
+
+> For a full reading, ask “Read the entire text to the last word.” Let MANU finish or interrupt with K3. The optional “réponds” cue belongs at the end of your question. If the connection drops, mention the last passage you heard to resume.
 
 ### Things to try
 

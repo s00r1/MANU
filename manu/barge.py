@@ -10,6 +10,10 @@ def rms(data):
 
 
 class Interruption:
+    # Echo cancellation needs only the pending ALSA/pipe audio. Keep at most
+    # five seconds even if a null sink or a stalled mic outruns real time.
+    MAX_REFERENCE=5*16000*2
+
     def __init__(self):
         self.reference=bytearray()
         self.recent=deque(maxlen=6)
@@ -45,6 +49,8 @@ class Interruption:
         buf=bytearray(4*n)
         for i in range(4):buf[i::4]=pcm[i:6*n:6]
         self.reference.extend(buf)
+        if len(self.reference)>self.MAX_REFERENCE:
+            del self.reference[:-self.MAX_REFERENCE]
 
     def clear(self):
         self.reference.clear()

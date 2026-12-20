@@ -3,7 +3,7 @@
 ![MANU · Bir bakış, bir ses, üç düğme](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-TR-v1.0.1.pdf"><b>Kılavuzu indir · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-TR-v1.0.2.pdf"><b>Kılavuzu indir · A4 PDF</b></a>　·　
   <a href="#installation">Kurulum</a>　·　
   <a href="#voix">Ses ve konuşma hızı</a>　·　
   <a href="#aide">Sorun giderme</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
+  <img alt="Sürüm 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
   <img alt="Allwinner H3 işlemci" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python testleri" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.1 · QR koduyla kurulum
+### MANU 1.0.2 · Uzun yanıtlar ve sohbet
 
-[**Kullanım kılavuzunu indir (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-TR-v1.0.1.pdf) · [Çevrimiçi oku](docs/guides/MANU-Guide-TR-v1.0.1.pdf) · [MANU’yu indir (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [Tüm kılavuzlar (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [1.0.1 sürümü](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
+[**Kullanım kılavuzunu indir (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-TR-v1.0.2.pdf) · [Çevrimiçi oku](docs/guides/MANU-Guide-TR-v1.0.2.pdf) · [MANU’yu indir (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Tüm kılavuzlar (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [1.0.2 sürümü](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
 
 **“Wesh Manu, yarın saat sekizde Nantes’ın hava durumunu söyle, sonra radyoyu aç.”**
 
@@ -26,7 +26,7 @@ MANU, **NanoPi NEO v1 H3** için Fransızca konuşan bir sesli asistandır. Nano
 
 Vosk, uyandırma ifadesini ve yerel komutları cihazda tanır. Çevrimiçi sohbet ve seslendirme için Gemini Live kullanılır. İnternet ve uyumlu bir anahtar gerekir.
 
-> **MANU hazır mı?** [Üç düğmeyle](#boutons) başla. MANU’yu hediye mi edeceksin? [Cep kılavuzunu](docs/guides/MANU-Guide-TR-v1.0.1.pdf) dikey A4’e tek taraflı, %100 ölçekte yazdır. Her yaprağı kesmeden iki kesikli çizgiden katla. 16. bölümde deponun QR kodu ve tam adresi var. Yaprakları açarak 16 bölümü soldan sağa oku.
+> **MANU hazır mı?** [Üç düğmeyle](#boutons) başla. MANU’yu hediye mi edeceksin? [Cep kılavuzunu](docs/guides/MANU-Guide-TR-v1.0.2.pdf) dikey A4’e tek taraflı, %100 ölçekte yazdır. Her yaprağı kesmeden iki kesikli çizgiden katla. 16. bölümde deponun QR kodu ve tam adresi var. Yaprakları açarak 16 bölümü soldan sağa oku.
 
 <a id="boutons"></a>
 ## Üç düğme
@@ -38,6 +38,8 @@ Vosk, uyandırma ifadesini ve yerel komutları cihazda tanır. Çevrimiçi sohbe
 | **K3** | Beklemedeyken sohbet başlatır, etkin sohbeti veya alarmı durdurur | Radyoyu kapatır |
 
 **Konuşmak için** “Wesh Manu” de veya K3’e bas. Dinleme noktasını bekle. Doğal bir duraklama yeterli. Gerekirse “réponds” diyerek bitir. Durdurmak için **“Stop Manu”** veya **“Manu stop”** de. K1’de belirlediğin özel ifade ikisinin de yerini alır. MANU kısa bir yanıttan sonra yaklaşık bir saniye, yarım kalan cümlede en fazla 2,2 saniye bekler. Audio direct, [Gemini’nin konuşma sonunu algılama özelliğini](https://aistudio.google.com/docs/live-api/capabilities) kullanır. Gürültü veya yankı varsa K3 doğrudan cihazda çalışır.
+
+> Tam okuma için “Metnin tamamını son kelimeye kadar oku” de. MANU’nun bitirmesini bekle veya K3 ile durdur. İstersen sorunun sonunda “réponds” diyebilirsin. Bağlantı kesilirse devam etmek için son duyduğun bölümü belirt.
 
 ### Deneyebileceğin istekler
 

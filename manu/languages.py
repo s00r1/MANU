@@ -47,7 +47,7 @@ def request(text):
 RULES = (
     "La langue du profil est uniquement la langue de départ. Une demande explicite de parler "
     "dans une langue ou un dialecte, même hors menu, prime sur le profil et le registre français. "
-    "Réponds immédiatement dans la variété demandée, avec ses mots et sa grammaire, et garde-la "
+    "Adopte immédiatement la variété demandée, avec ses mots et sa grammaire, et garde-la "
     "aux tours suivants même si la question est en français, jusqu’à une nouvelle demande. "
     "Une traduction ponctuelle ne change pas la langue de conversation. Ne confonds pas langue, "
     "recherche de radio et style franco-arabe. Si tu ne maîtrises pas la variété, dis-le brièvement "

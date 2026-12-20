@@ -39,15 +39,51 @@ def matches_stop(text,phrase):
 
 def recognizer(speech,phrase):
     grammar=[*stop_phrases(phrase),'[unk]','wesh manu','bonjour manu','salut manu']
-    return speech.cls(speech.model,16000,json.dumps(grammar,ensure_ascii=False))
+    # Give a small Vosk grammar alternatives to forcing a command out of
+    # ordinary French speech, especially the speaker's own output.
+    grammar.extend("mais non stoppe stop manu ça merci réponds maintenant la mer le mon me une tu et on un pas je nous en est pour de du il ton à dans des se avec voilà cette tout histoire".split())
+    engine=speech.cls(speech.model,16000,json.dumps(list(dict.fromkeys(grammar)),ensure_ascii=False))
+    engine.SetWords(True)
+    # Vosk's word-level partials contain committed words, unlike the rapidly
+    # changing greedy partial text which can hallucinate the wake name.
+    engine.SetPartialWords(True)
+    return engine
 
 
-def detected(engine,pcm,phrase):
+def hypothesis(engine,pcm,phrase):
     complete=engine.AcceptWaveform(pcm)
     data=json.loads(engine.Result() if complete else engine.PartialResult())
     text=data.get('text') or data.get('partial','')
     if len(text)>200:engine.Reset()
-    return matches_stop(text,phrase)
+    match=matches_stop(text,phrase)
+    words=data.get("result") or data.get("partial_result") or []
+    confident=all(item.get("conf",1.)>=.65 for item in words if item.get("word")!="[unk]")
+    return match,complete,bool(words) and confident and standalone(text,phrase)
+
+
+def standalone(text,phrase):
+    """During speech, reject accidental subphrases in a longer hypothesis."""
+    value=tokens(text)
+    for command in stop_phrases(phrase):
+        for prefix in ("","wesh ","salut ","bonjour "):
+            if value in (prefix+command,prefix+command+" merci"):
+                return True
+    return False
+
+
+class StopGate:
+    # Require stability during playback, or a final result.
+    # Keep listening-mode behaviour independent of speaker noise.
+    def __init__(self):
+        self.consecutive=0
+
+    def accept(self,match,final,playing,isolated=True):
+        if not playing:
+            self.consecutive=0
+            return match
+        valid=match and isolated
+        self.consecutive=self.consecutive+1 if valid else 0
+        return valid and (final or self.consecutive>=3)
 
 
 class Monitor:
@@ -82,12 +118,18 @@ class Monitor:
             self.audio.put_nowait(None)
 
     async def listen(self):
+        gate=StopGate()
+        echo_blocks=0
         try:
             while True:
                 block=await self.priority.get()
                 block+=await self.priority.get()
                 if self.state.get('muted'):continue
-                if await asyncio.to_thread(detected,self.engine,block,self.phrase):
+                playing=self.state.get("speech_player") is not None or self.state.get("face")=="talk"
+                # Final results for the last syllables arrive after ALSA drains.
+                echo_blocks=6 if playing else max(0,echo_blocks-1)
+                match,final,isolated=await asyncio.to_thread(hypothesis,self.engine,block,self.phrase)
+                if gate.accept(match,final,echo_blocks>0,isolated):
                     logging.getLogger('manu').info('Arrêt vocal prioritaire')
                     self.state['request_stop']()
                     return

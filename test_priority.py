@@ -5,11 +5,48 @@ import unittest
 from unittest.mock import AsyncMock, MagicMock,patch
 from manu.main import App
 from manu.core import Store
-from manu.priority import matches_stop,Monitor
+from manu.priority import matches_stop,Monitor,StopGate,standalone,hypothesis
 from manu.settings_api import home,update
 
 
 class StopTests(unittest.IsolatedAsyncioTestCase):
+    def test_revised_speaker_echo_is_not_a_command(self):
+        gate=StopGate()
+        self.assertFalse(gate.accept(True,False,True))
+        self.assertFalse(gate.accept(True,False,True))
+        self.assertFalse(gate.accept(False,True,True))
+        self.assertFalse(gate.accept(True,False,True))
+        self.assertTrue(gate.accept(True,True,True))
+
+    def test_stable_stop_over_speaker_and_immediate_in_quiet(self):
+        gate=StopGate()
+        self.assertEqual([gate.accept(True,False,True) for _ in range(3)],
+                         [False,False,True])
+        self.assertTrue(StopGate().accept(True,False,False))
+
+    def test_false_stop_embedded_in_speaker_output(self):
+        for transcript in ("stop manu stop des","manu stop [unk]","ma commande manu stop"):
+            self.assertFalse(standalone(transcript,"Manu stop"))
+        for transcript in ("Stop MANU !","wesh Manu stop","Manu stop merci"):
+            self.assertTrue(standalone(transcript,"Manu stop"))
+        self.assertTrue(standalone("bonne nuit","Bonne nuit"))
+        engine=MagicMock()
+        engine.AcceptWaveform.return_value=True
+        engine.Result.return_value=json.dumps({"text":"stop manu","result":[
+            {"word":"stop","conf":.4},{"word":"manu","conf":1.}]})
+        match,final,isolated=hypothesis(engine,b"", "Manu stop")
+        self.assertFalse(StopGate().accept(match,final,True,isolated))
+        self.assertTrue(StopGate().accept(match,final,False,isolated))
+
+    def test_unconfirmed_partial_cannot_stop_playback(self):
+        engine=MagicMock()
+        engine.AcceptWaveform.return_value=False
+        engine.PartialResult.return_value=json.dumps({"partial":"manu stop"})
+        gate=StopGate()
+        for _ in range(6):
+            match,final,isolated=hypothesis(engine,b"", "Manu stop")
+            self.assertFalse(gate.accept(match,final,True,isolated))
+
     def test_phrase(self):
         self.assertTrue(matches_stop('MANU, stop !','Manu stop'))
         self.assertFalse(matches_stop('manu stoppe la radio','Manu stop'))

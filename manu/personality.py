@@ -62,7 +62,7 @@ def language(config,profile):
     lang=effective(config,profile)['language']
     if lang!='Français':return f'Réponds en {lang.lower()}, même quand la question est en français.'
     if effective(config,profile)['register']!='Franco-arabe':
-        return 'Réponds en français par défaut.'
+        return 'Parle en français par défaut.'
     return (
         'Parle principalement en français et glisse naturellement des expressions arabes courantes. '
         'Par exemple, « salam » pour saluer, « yallah » pour encourager, « saha » pour féliciter, '
