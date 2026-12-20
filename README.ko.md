@@ -3,7 +3,7 @@
 ![MANU · 눈빛 하나, 목소리 하나, 버튼 세 개](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-KO-v1.0.2.pdf"><b>사용 설명서 다운로드 · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-KO-v1.0.3.pdf"><b>사용 설명서 다운로드 · A4 PDF</b></a>　·　
   <a href="#installation">설치</a>　·　
   <a href="#voix">목소리와 말하기 속도</a>　·　
   <a href="#aide">문제 해결</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="버전 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
+  <img alt="버전 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
   <img alt="Allwinner H3 프로세서" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python 테스트" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.2 · 긴 답변과 대화
+### MANU 1.0.3 · Wi-Fi 설정 및 QR 코드
 
-[**사용 설명서 다운로드(PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-KO-v1.0.2.pdf) · [온라인에서 읽기](docs/guides/MANU-Guide-KO-v1.0.2.pdf) · [MANU 다운로드(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [모든 설명서(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [1.0.2 릴리스](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
+[**사용 설명서 다운로드(PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-KO-v1.0.3.pdf) · [온라인에서 읽기](docs/guides/MANU-Guide-KO-v1.0.3.pdf) · [MANU 다운로드(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [모든 설명서(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [1.0.3 릴리스](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
 
 **“Wesh Manu, 내일 아침 여덟 시에 낭트 날씨를 알려 주고 라디오를 켜 줘.”**
 
@@ -26,7 +26,7 @@ MANU는 **NanoPi NEO v1 H3**에서 동작하는 프랑스어 음성 비서입니
 
 Vosk가 기기에서 호출 문구와 로컬 명령을 인식합니다. 온라인 대화와 음성 합성에는 Gemini Live를 사용하며 인터넷과 호환되는 API 키가 필요합니다.
 
-> **설정을 마쳤나요?** [버튼 세 개](#boutons)부터 살펴보세요. MANU를 선물한다면 [휴대용 설명서](docs/guides/MANU-Guide-KO-v1.0.2.pdf)를 A4 세로 방향으로 100% 크기에 맞춰 단면 인쇄하세요. 자르지 말고 각 장의 점선 두 곳을 따라 접으세요. 16번 칸에는 저장소 QR 코드와 전체 주소가 있습니다. 각 장을 펼쳐 16개 칸을 왼쪽에서 오른쪽으로 읽으세요.
+> **설정을 마쳤나요?** [버튼 세 개](#boutons)부터 살펴보세요. MANU를 선물한다면 [휴대용 설명서](docs/guides/MANU-Guide-KO-v1.0.3.pdf)를 A4 세로 방향으로 100% 크기에 맞춰 단면 인쇄하세요. 자르지 말고 각 장의 점선 두 곳을 따라 접으세요. 16번 칸에는 저장소 QR 코드와 전체 주소가 있습니다. 각 장을 펼쳐 16개 칸을 왼쪽에서 오른쪽으로 읽으세요.
 
 <a id="boutons"></a>
 ## 버튼 세 개
@@ -91,7 +91,7 @@ sudo bash install.sh
 ### 3 · 휴대폰으로 연결
 
 1. 인터넷을 끊기 전에 [Google AI Studio에서 Gemini 키를 발급](https://aistudio.google.com/apikey)받으세요. 계정에 적용되는 Live 모델의 할당량과 약관을 확인하세요.
-2. 라디오를 끄고 **K1**을 누르세요. 포털이 준비되면 눈 대신 QR 코드가 표시됩니다. 휴대폰으로 스캔하고 **MANU-SETUP** 연결을 승인한 다음 인터넷이 없어도 연결을 유지하세요. Wi-Fi 설정에서 직접 선택해도 됩니다.
+2. 라디오를 끄고 **K1**을 누르세요. 포털이 준비되면 눈 대신 QR 코드가 표시됩니다. 휴대폰으로 스캔하고 **MANU-SETUP** 연결을 승인한 다음 인터넷이 없어도 연결을 유지하세요. Wi-Fi 설정에서 직접 선택해도 됩니다. 네트워크가 바로 나타나지 않으면 Wi-Fi 목록을 새로 고치세요. K1을 다시 누르면 다른 채널에서 MANU-SETUP을 재시작합니다.
 3. NanoPi가 두 코드를 모두 오프라인으로 생성합니다. 네트워크 목록이 나타나면 **MANU-SETUP**을 선택하세요. 연결 후 포털 알림을 열거나 두 번째 QR 코드를 스캔하세요. 브라우저에 **[http://192.168.77.1](http://192.168.77.1)**을 입력해도 됩니다.
 4. Wi-Fi 정보를 입력하세요. **Conversation**을 열고 키를 추가한 다음 **Enregistrer les réglages**를 선택하세요.
 5. **K2**를 누르세요. QR 코드가 사라지고 눈이 돌아오며 MANU가 Wi-Fi에 연결됩니다. “Quelle heure est-il ?”이라고 물어보세요.

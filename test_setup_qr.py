@@ -35,7 +35,9 @@ class SetupDisplayTests(unittest.IsolatedAsyncioTestCase):
                     await asyncio.gather(task,return_exceptions=True)
             self.assertEqual(seen,[wifi,qr_matrix('http://192.168.77.1/'),wifi])
 
-    async def test_switch_display_with_network(self):
+    @patch("manu.main.radio_ready",return_value=True)
+    @patch("manu.main.portal_ready",return_value=True)
+    async def test_switch_display_with_network(self,portal,radio):
         with tempfile.TemporaryDirectory() as d:
             store=Store(d)
             app=App(store)

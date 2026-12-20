@@ -257,7 +257,9 @@ class Startup(unittest.IsolatedAsyncioTestCase):
             self.assertNotIn('Pierre',Store(d).config['profiles'])
             self.assertIn('non enregistré',local.say.await_args.args[0])
 
-    async def test_open_k1_request(self):
+    @patch("manu.main.radio_ready",return_value=True)
+    @patch("manu.main.portal_ready",return_value=True)
+    async def test_open_k1_request(self,portal,radio):
         import asyncio
         import http.client
         import re

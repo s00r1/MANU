@@ -3,7 +3,7 @@
 ![MANU · 一双眼睛，一种声音，三个按键](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-ZH-v1.0.2.pdf"><b>下载使用手册 · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-ZH-v1.0.3.pdf"><b>下载使用手册 · A4 PDF</b></a>　·　
   <a href="#installation">安装</a>　·　
   <a href="#voix">语音与语速</a>　·　
   <a href="#aide">故障排查</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="版本 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
+  <img alt="版本 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
   <img alt="全志 H3 处理器" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python 测试" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.2 · 长回答与对话
+### MANU 1.0.3 · Wi-Fi 设置与二维码
 
-[**下载使用手册（PDF）**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-ZH-v1.0.2.pdf) · [在线阅读](docs/guides/MANU-Guide-ZH-v1.0.2.pdf) · [下载 MANU（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [全部手册（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [1.0.2 发行版](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
+[**下载使用手册（PDF）**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-ZH-v1.0.3.pdf) · [在线阅读](docs/guides/MANU-Guide-ZH-v1.0.3.pdf) · [下载 MANU（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [全部手册（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [1.0.3 发行版](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
 
 **“Wesh Manu，明早八点告诉我南特的天气，然后打开收音机。”**
 
@@ -26,7 +26,7 @@ MANU 是为 **NanoPi NEO v1 H3** 打造的法语语音伙伴。NanoHat OLED 上�
 
 Vosk 在设备上识别唤醒词和本地指令。在线对话和语音合成使用 Gemini Live，需要联网并提供兼容的 API 密钥。
 
-> **已经配置好了？** 先了解[三个按键](#boutons)。如果要把 MANU 送给别人，请将[口袋手册](docs/guides/MANU-Guide-ZH-v1.0.2.pdf)按 100% 原尺寸用 A4 纸纵向单面打印。每张沿两条虚线折叠，无需裁剪。第 16 栏印有仓库二维码和完整网址。展开各页，从左到右阅读全部 16 栏。
+> **已经配置好了？** 先了解[三个按键](#boutons)。如果要把 MANU 送给别人，请将[口袋手册](docs/guides/MANU-Guide-ZH-v1.0.3.pdf)按 100% 原尺寸用 A4 纸纵向单面打印。每张沿两条虚线折叠，无需裁剪。第 16 栏印有仓库二维码和完整网址。展开各页，从左到右阅读全部 16 栏。
 
 <a id="boutons"></a>
 ## 三个按键
@@ -91,7 +91,7 @@ sudo bash install.sh
 ### 3 · 用手机连接
 
 1. 断网前，先从 [Google AI Studio 获取 Gemini 密钥](https://aistudio.google.com/apikey)。检查账号的 Live 模型配额和使用条款。
-2. 停止播放电台，按 **K1**。配置页面就绪后，二维码会替代眼睛。用手机扫描，确认连接 **MANU-SETUP**，即使没有互联网也保持连接。也可以在 Wi-Fi 设置中手动选择。
+2. 停止播放电台，按 **K1**。配置页面就绪后，二维码会替代眼睛。用手机扫描，确认连接 **MANU-SETUP**，即使没有互联网也保持连接。也可以在 Wi-Fi 设置中手动选择。 如果网络迟迟没有出现，请刷新 Wi-Fi 列表。再次按 K1 可在其他信道重新启动 MANU-SETUP。
 3. 两个二维码都由 NanoPi 离线生成。如果看到网络列表，请选择 **MANU-SETUP**。连接后点击登录通知或扫描第二个二维码，也可以在浏览器中输入 **[http://192.168.77.1](http://192.168.77.1)**。
 4. 填入 Wi-Fi 信息，打开 **Conversation**，粘贴密钥并选择 **Enregistrer les réglages**。
 5. 按 **K2**。二维码消失，眼睛重新出现，MANU 接入你的 Wi-Fi。试着问“Quelle heure est-il ?”。

@@ -3,7 +3,7 @@
 ![MANU · Один взгляд, один голос, три кнопки](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-RU-v1.0.2.pdf"><b>Скачать руководство · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-RU-v1.0.3.pdf"><b>Скачать руководство · PDF A4</b></a>　·　
   <a href="#installation">Установка</a>　·　
   <a href="#voix">Голос и темп речи</a>　·　
   <a href="#aide">Решение проблем</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Версия 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
+  <img alt="Версия 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
   <img alt="Процессор Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Тесты Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.2 · Длинные ответы и разговор
+### MANU 1.0.3 · Настройка Wi-Fi и QR-код
 
-[**Скачать руководство пользователя (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-RU-v1.0.2.pdf) · [Читать онлайн](docs/guides/MANU-Guide-RU-v1.0.2.pdf) · [Скачать MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Все руководства (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [Выпуск 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
+[**Скачать руководство пользователя (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-RU-v1.0.3.pdf) · [Читать онлайн](docs/guides/MANU-Guide-RU-v1.0.3.pdf) · [Скачать MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [Все руководства (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [Выпуск 1.0.3](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
 
 **«Wesh Manu, завтра в восемь расскажи, какая погода в Нанте, а потом включи радио».**
 
@@ -26,7 +26,7 @@ MANU — франкоязычный голосовой помощник для *
 
 Vosk распознаёт фразу активации и локальные команды на самой плате. Для онлайн-диалога и синтеза речи через Gemini Live нужны интернет и совместимый ключ.
 
-> **MANU уже настроен?** Начни с [трёх кнопок](#boutons). Даришь MANU? Распечатай [карманное руководство](docs/guides/MANU-Guide-RU-v1.0.2.pdf) на одной стороне листов A4 в книжной ориентации с масштабом 100 %. Сложи каждый лист по двум пунктирным линиям без разрезов. В блоке 16 есть QR-код и полный адрес репозитория. Разворачивай листы и читай 16 блоков слева направо.
+> **MANU уже настроен?** Начни с [трёх кнопок](#boutons). Даришь MANU? Распечатай [карманное руководство](docs/guides/MANU-Guide-RU-v1.0.3.pdf) на одной стороне листов A4 в книжной ориентации с масштабом 100 %. Сложи каждый лист по двум пунктирным линиям без разрезов. В блоке 16 есть QR-код и полный адрес репозитория. Разворачивай листы и читай 16 блоков слева направо.
 
 <a id="boutons"></a>
 ## Три кнопки
@@ -91,7 +91,7 @@ sudo bash install.sh
 ### 3 · Подключись с телефона
 
 1. До отключения от интернета получи [ключ Gemini в Google AI Studio](https://aistudio.google.com/apikey). Проверь квоты и условия использования модели Live для своей учётной записи.
-2. Выключи радио и нажми **K1**. Когда портал будет готов, вместо глаз появится QR-код. Отсканируй его телефоном, подтверди **MANU-SETUP** и оставайся в сети без интернета. Её также можно выбрать в настройках Wi-Fi.
+2. Выключи радио и нажми **K1**. Когда портал будет готов, вместо глаз появится QR-код. Отсканируй его телефоном, подтверди **MANU-SETUP** и оставайся в сети без интернета. Её также можно выбрать в настройках Wi-Fi. Если сеть не появилась, обнови список Wi-Fi. Снова нажми K1, чтобы перезапустить MANU-SETUP на другом канале.
 3. NanoPi создаёт оба кода без интернета. Если появился список сетей, выбери **MANU-SETUP**. После подключения открой уведомление портала или отсканируй второй QR-код. Можно ввести в браузере **[http://192.168.77.1](http://192.168.77.1)**.
 4. Введи данные Wi-Fi. Открой **Conversation**, добавь ключ и выбери **Enregistrer les réglages**.
 5. Нажми **K2**. QR-код исчезнет, глаза вернутся, а MANU подключится к Wi-Fi. Спроси «Quelle heure est-il ?».

@@ -3,7 +3,7 @@
 ![MANU · نظرة وصوت وثلاثة أزرار](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-AR-v1.0.2.pdf"><b>تنزيل دليل الاستخدام · PDF بحجم A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-AR-v1.0.3.pdf"><b>تنزيل دليل الاستخدام · PDF بحجم A4</b></a>　·　
   <a href="#installation">التثبيت</a>　·　
   <a href="#voix">الصوت وسرعة الكلام</a>　·　
   <a href="#aide">حل المشكلات</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="الإصدار 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
+  <img alt="الإصدار 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
   <img alt="معالج Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="اختبارات Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.2 · الردود الطويلة والمحادثة
+### MANU 1.0.3 · إعداد شبكة Wi-Fi ورمز QR
 
-[**تنزيل دليل المستخدم (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-AR-v1.0.2.pdf) · [القراءة على الإنترنت](docs/guides/MANU-Guide-AR-v1.0.2.pdf) · [تنزيل MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [جميع الأدلة (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [الإصدار 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
+[**تنزيل دليل المستخدم (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-AR-v1.0.3.pdf) · [القراءة على الإنترنت](docs/guides/MANU-Guide-AR-v1.0.3.pdf) · [تنزيل MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [جميع الأدلة (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [الإصدار 1.0.3](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
 
 **«Wesh Manu، أخبرني غدًا في الثامنة بحالة الطقس في نانت، ثم شغّل الراديو.»**
 
@@ -26,7 +26,7 @@ MANU رفيق صوتي يتحدث الفرنسية ويعمل على لوحة **
 
 يتعرف Vosk على عبارة التنبيه والأوامر المحلية على اللوحة نفسها. تستخدم المحادثة عبر الإنترنت وتوليد الصوت خدمة Gemini Live وتتطلبان اتصالًا بالإنترنت ومفتاحًا متوافقًا.
 
-> **هل أعددت MANU بالفعل؟** ابدأ بالتعرف على [الأزرار الثلاثة](#boutons). إذا كنت ستقدّم MANU هدية، فاطبع [دليل الجيب](docs/guides/MANU-Guide-AR-v1.0.2.pdf) على وجه واحد من ورق A4 بالطول وبمقياس 100٪. اطوِ كل ورقة على الخطين المنقطين دون قصها. يضم القسم 16 رمز QR للمستودع وعنوانه الكامل. افتح كل ورقة واقرأ الأقسام الستة عشر من اليسار إلى اليمين.
+> **هل أعددت MANU بالفعل؟** ابدأ بالتعرف على [الأزرار الثلاثة](#boutons). إذا كنت ستقدّم MANU هدية، فاطبع [دليل الجيب](docs/guides/MANU-Guide-AR-v1.0.3.pdf) على وجه واحد من ورق A4 بالطول وبمقياس 100٪. اطوِ كل ورقة على الخطين المنقطين دون قصها. يضم القسم 16 رمز QR للمستودع وعنوانه الكامل. افتح كل ورقة واقرأ الأقسام الستة عشر من اليسار إلى اليمين.
 
 <a id="boutons"></a>
 ## الأزرار الثلاثة
@@ -91,7 +91,7 @@ sudo bash install.sh
 ### 3 · الاتصال من الهاتف
 
 1. قبل قطع الإنترنت احصل على [مفتاح Gemini من Google AI Studio](https://aistudio.google.com/apikey). راجع حصص استخدام نموذج Live وشروطه لحسابك.
-2. أوقف الراديو واضغط **K1**. عند جاهزية البوابة يظهر رمز QR مكان العينين. امسحه بالهاتف وأكّد الاتصال بشبكة **MANU-SETUP** وابقَ متصلًا حتى دون إنترنت. يمكنك أيضًا اختيارها من إعدادات Wi-Fi.
+2. أوقف الراديو واضغط **K1**. عند جاهزية البوابة يظهر رمز QR مكان العينين. امسحه بالهاتف وأكّد الاتصال بشبكة **MANU-SETUP** وابقَ متصلًا حتى دون إنترنت. يمكنك أيضًا اختيارها من إعدادات Wi-Fi. إذا تأخر ظهور الشبكة فحدّث قائمة Wi-Fi. اضغط K1 مرة أخرى لإعادة تشغيل MANU-SETUP على قناة أخرى.
 3. يولّد NanoPi الرمزين محليًا دون إنترنت. إذا ظهرت قائمة الشبكات فاختر **MANU-SETUP**. بعد الاتصال افتح إشعار البوابة أو امسح رمز QR الثاني. يمكنك أيضًا إدخال **[http://192.168.77.1](http://192.168.77.1)** في المتصفح.
 4. أدخل بيانات شبكة Wi-Fi. افتح **Conversation** وأضف المفتاح ثم اختر **Enregistrer les réglages**.
 5. اضغط **K2**. يختفي الرمز وتعود العينان ويتصل MANU بشبكتك. جرّب أن تسأله «Quelle heure est-il ?».

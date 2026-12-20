@@ -3,7 +3,7 @@
 ![MANU · Un regard, une voix, trois boutons](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-FR-v1.0.2.pdf"><b>Télécharger le mode d’emploi · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-FR-v1.0.3.pdf"><b>Télécharger le mode d’emploi · PDF A4</b></a>　·　
   <a href="#installation">Installation</a>　·　
   <a href="#voix">Voix et débit</a>　·　
   <a href="#aide">Dépannage</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Version 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
+  <img alt="Version 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
   <img alt="Processeur Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Tests Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.2 · Réponses longues et conversation
+### MANU 1.0.3 · Configuration Wi-Fi et QR code
 
-[**Télécharger le guide utilisateur (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-FR-v1.0.2.pdf) · [Le consulter en ligne](docs/MODE%20D%27EMPLOIS.pdf) · [Télécharger MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Tous les guides (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [Release 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
+[**Télécharger le guide utilisateur (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-FR-v1.0.3.pdf) · [Le consulter en ligne](docs/MODE%20D%27EMPLOIS.pdf) · [Télécharger MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [Tous les guides (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [Release 1.0.3](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
 
 **« Wesh Manu, demain à huit heures, donne-moi la météo à Nantes puis lance la radio. »**
 
@@ -91,7 +91,7 @@ Le script installe les dépendances, crée l’environnement Python dans `/opt/m
 ### 3 · Connecter depuis le téléphone
 
 1. Avant de quitter Internet, prépare une [clé Gemini dans Google AI Studio](https://aistudio.google.com/apikey). Vérifie les quotas et conditions du modèle Live sur ton compte.
-2. Appuie sur **K1** hors radio. Dès que le portail est prêt, un QR code remplace les yeux. Scanne-le avec l’appareil photo du téléphone, confirme la connexion à **MANU-SETUP** et reste connecté sans Internet. Si nécessaire, sélectionne ce réseau dans les réglages Wi-Fi.
+2. Appuie sur **K1** hors radio. Dès que le portail est prêt, un QR code remplace les yeux. Scanne-le avec l’appareil photo du téléphone, confirme la connexion à **MANU-SETUP** et reste connecté sans Internet. Si nécessaire, sélectionne ce réseau dans les réglages Wi-Fi. Si le réseau tarde, actualise la liste Wi-Fi. Une nouvelle pression sur K1 relance MANU-SETUP sur un autre canal.
 3. Le NanoPi génère les deux QR codes hors ligne. Si le téléphone affiche la liste des réseaux, choisis **MANU-SETUP**. Une fois connecté, ouvre la notification du portail ou scanne le second QR code. À défaut, saisis **[http://192.168.77.1](http://192.168.77.1)** dans ton navigateur.
 4. Renseigne ton Wi-Fi. Ouvre **Conversation**, ajoute la clé puis sélectionne **Enregistrer les réglages**.
 5. Appuie sur **K2**. Le QR code disparaît et les yeux reviennent. MANU rejoint ton Wi-Fi. Teste « Quelle heure est-il ? ».

@@ -1,5 +1,6 @@
 import asyncio, os, logging, threading, signal, subprocess, contextlib, argparse, re, secrets
 from .core import Store
+from .hotspot import radio_ready,portal_ready
 from .live import Live
 from .hardware import eyes,buttons,setup_qr,qr_matrix
 from .portal import create_portal
@@ -36,7 +37,13 @@ async def join_wifi(iface,config):
     args=['nmcli','--wait','25','device','wifi','connect',ssid,'ifname',iface]
     if config.get('wifi_password'):
         args+=['password',config['wifi_password']]
-    return await command(*args) or await connected(iface,ssid)
+    if await command(*args) or await connected(iface,ssid):
+        return True
+    # Returning from AP mode can invalidate the scan cache, especially on
+    # 5 GHz networks. Give NetworkManager a fresh scan and the saved profile.
+    await command('nmcli','--wait','8','device','wifi','rescan','ifname',iface)
+    await command('nmcli','--wait','18','connection','up','id',ssid,'ifname',iface)
+    return await connected(iface,ssid)
 
 
 def needs_setup(config):
@@ -51,14 +58,27 @@ def has_station(iface):
         return False
 
 
-async def watch_setup(state,iface,wifi):
-    # The portal normally opens through the system's captive network probe.
-    # After association, offer its URL directly if that prompt was dismissed.
-    portal=qr_matrix('http://192.168.77.1/')
+async def watch_setup(state,iface,wifi,app=None,channel=6):
+    portal=qr_matrix('http://192.168.77.1/') if wifi else None
+    failures=0
     while True:
         await asyncio.sleep(1)
-        joined=await asyncio.to_thread(has_station,iface)
-        state['wifi_qr']=portal if joined else wifi
+        if app and not await app.setup_healthy(iface,channel):
+            state.pop('wifi_qr',None)
+            state['face']='think'
+            failures+=1
+            if failures>=2:
+                log.warning('K1 : perte du point d’accès, relance')
+                # The action checks ownership under its lock. An intervening
+                # K2 must never reopen the access point.
+                asyncio.create_task(app.action(1,setup_owner=asyncio.current_task()))
+                return
+            continue
+        failures=0
+        state['face']='setup'
+        if wifi:
+            joined=await asyncio.to_thread(has_station,iface)
+            state['wifi_qr']=portal if joined else wifi
 
 
 class App:
@@ -66,6 +86,7 @@ class App:
         self.store=store;self.state={'face':'idle','muted':False};self.live=None;self.server=None;self.dns=None;self.ap=None;self.iface=None;self.lock=asyncio.Lock();self.state['voice_envelope']=Envelope();self.alarms=Alarms(store,self.state);self.state['music']=Music(store);self.runner=Runner(store,self.state,Local(store,self.state))
         self.state['request_stop']=self.request_stop
         self.setup_display=None
+        self.setup_channel=0
 
     def request_stop(self):
         owner=self.live
@@ -79,7 +100,7 @@ class App:
             out.write(code+'\n')
         self.store.ap_password=code
 
-    async def stop(self):
+    async def stop(self,keep_iface=False):
         self.state.pop("wifi_qr",None)
         if self.setup_display:
             self.setup_display.cancel()
@@ -89,14 +110,76 @@ class App:
             self.live.cancel();await asyncio.gather(self.live,return_exceptions=True);self.live=None
         if self.server:await asyncio.to_thread(self.server.shutdown);self.server.server_close();self.server=None
         for p in (self.dns,self.ap):
-            if p and p.returncode is None:p.terminate();await p.wait()
+            if p and p.returncode is None:
+                with contextlib.suppress(ProcessLookupError):p.terminate()
+                try:await asyncio.wait_for(p.wait(),3)
+                except asyncio.TimeoutError:
+                    with contextlib.suppress(ProcessLookupError):p.kill()
+                    await p.wait()
         self.dns=self.ap=None
         if self.iface:
             self.prepare_code()
             await command('ip','addr','del','192.168.77.1/24','dev',self.iface)
-            await command('nmcli','device','set',self.iface,'managed','yes');self.iface=None
-    async def action(self,k,manual=True,voice_owner=None):
+            if not keep_iface:
+                await command('nmcli','device','set',self.iface,'managed','yes')
+                self.iface=None
+    async def setup_healthy(self,iface,channel):
+        if not self.ap or self.ap.returncode is not None:return False
+        if not self.dns or self.dns.returncode is not None or not self.server:return False
+        return (await asyncio.to_thread(radio_ready,iface,channel) and
+                await asyncio.to_thread(portal_ready))
+
+    async def start_setup(self,iface,c,channel):
+        self.state['face']='think'
+        self.iface=iface
+        self.state['manual_wake']=False
+        self.state['open_hotspot']=c.get('open_hotspot',True)
+        # A disconnect is allowed to fail when the station was already offline.
+        await command('nmcli','--wait','5','device','disconnect',iface)
+        if not await command('nmcli','device','set',iface,'managed','no'):
+            raise RuntimeError('NetworkManager')
+        if not await command('ip','link','set',iface,'up'):
+            raise RuntimeError('interface')
+        if not await command('ip','addr','replace','192.168.77.1/24','dev',iface):
+            raise RuntimeError('adresse du portail')
+        conf=self.store.path/'hostapd.conf'
+        ap_config=(f'interface={iface}\ndriver=nl80211\nctrl_interface=/run/hostapd\n'
+                   f'ssid=MANU-SETUP\nignore_broadcast_ssid=0\nhw_mode=g\nchannel={channel}\nap_isolate=1\n')
+        if not self.state['open_hotspot']:
+            ap_config+=f'wpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase={self.store.ap_password}\n'
+        conf.write_text(ap_config)
+        os.chmod(conf,0o600)
+        quiet=dict(stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
+        self.ap=await asyncio.create_subprocess_exec('hostapd',str(conf),**quiet)
+        for _ in range(12):
+            await asyncio.sleep(.35)
+            if self.ap.returncode is not None:raise RuntimeError('hostapd')
+            if await asyncio.to_thread(radio_ready,iface,channel):break
+        else:raise RuntimeError('radio inactive')
+        self.dns=await asyncio.create_subprocess_exec(
+            'dnsmasq','--no-daemon','--conf-file=/dev/null','--bind-interfaces',f'--interface={iface}',
+            '--listen-address=192.168.77.1','--dhcp-range=192.168.77.10,192.168.77.100,255.255.255.0,1h',
+            '--address=/#/192.168.77.1','--no-resolv','--dhcp-option=3,192.168.77.1',
+            '--dhcp-option=6,192.168.77.1',**quiet)
+        self.server=create_portal(self.store,self.state,direct=self.state['open_hotspot'])
+        for _ in range(6):
+            await asyncio.sleep(.3)
+            if self.dns.returncode is not None:raise RuntimeError('dnsmasq')
+            if await self.setup_healthy(iface,channel):break
+        else:raise RuntimeError('portail indisponible')
+        self.state['face']='setup'
+        log.info('K1 : MANU-SETUP prêt sur le canal %d, DNS et portail disponibles',channel)
+        try:
+            wifi=setup_qr(None if self.state['open_hotspot'] else self.store.ap_password)
+            self.state['wifi_qr']=wifi
+        except (ImportError,ValueError):
+            wifi=None
+            log.warning('QR indisponible, connexion manuelle à MANU-SETUP')
+        self.setup_display=asyncio.create_task(watch_setup(self.state,iface,wifi,self,channel))
+
+    async def action(self,k,manual=True,voice_owner=None,setup_owner=None):
         async with self.lock:
+            if setup_owner is not None and setup_owner is not self.setup_display:return
             if voice_owner is not None and (voice_owner is not self.live or self.server):return
             music=self.state['music']
             if manual and not self.server and k in (1,2) and (music.playing or music.tuning):
@@ -134,34 +217,40 @@ class App:
                 self.live=asyncio.create_task(Live(self.store,self.state).run())
                 return
             if k==2 and self.live and not self.live.done() and not self.server:
-                if manual and not self.state.get('conversation_active') and not self.state.get('onboarding'):self.state['manual_wake']=True
+                if manual and not self.state.get('conversation_active') and not self.state.get('onboarding'):
+                    c=self.store.config
+                    if c.get('wifi_ssid') and not await connected(c['interface'],c['wifi_ssid']):
+                        await join_wifi(c['interface'],c)
+                    self.state['manual_wake']=True
                 return
-            await self.stop();await self.state['music'].stop();self.state.pop('pending_prompt',None);self.state.pop('speaker_handoff',None);self.state.pop('room',None);c=self.store.config;iface=c['interface']
+            c=self.store.config
+            iface=c['interface']
             if not re.fullmatch(r'[a-zA-Z0-9_.-]{1,15}',iface):self.state['face']='error';return
+            restart=k==1 and self.iface==iface
+            await self.stop(keep_iface=restart)
+            await self.state['music'].stop()
+            self.state.pop('pending_prompt',None)
+            self.state.pop('speaker_handoff',None)
+            self.state.pop('room',None)
             if k==1:
-                self.state['face']='think';self.iface=iface;self.state['manual_wake']=False
-                self.state['open_hotspot']=c.get('open_hotspot',True)
-                # The dedicated interface is taken offline only during setup.
-                await command('nmcli','device','disconnect',iface);await command('nmcli','device','set',iface,'managed','no')
-                await command('ip','link','set',iface,'up');await command('ip','addr','add','192.168.77.1/24','dev',iface)
-                conf=self.store.path/'hostapd.conf'
-                ap_config=f'interface={iface}\ndriver=nl80211\nssid=MANU-SETUP\nhw_mode=g\nchannel=6\nap_isolate=1\n'
-                if not c.get('open_hotspot',True):ap_config+=f'wpa=2\nwpa_key_mgmt=WPA-PSK\nrsn_pairwise=CCMP\nwpa_passphrase={self.store.ap_password}\n'
-                conf.write_text(ap_config);os.chmod(conf,0o600)
-                try:
-                    self.ap=await asyncio.create_subprocess_exec('hostapd',str(conf),stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
-                    await asyncio.sleep(2)
-                    if self.ap.returncode is not None:raise RuntimeError('AP')
-                    self.dns=await asyncio.create_subprocess_exec('dnsmasq','--no-daemon','--conf-file=/dev/null','--bind-interfaces',f'--interface={iface}','--listen-address=192.168.77.1','--dhcp-range=192.168.77.10,192.168.77.100,255.255.255.0,1h','--address=/#/192.168.77.1','--no-resolv','--dhcp-option=3,192.168.77.1','--dhcp-option=6,192.168.77.1',stdout=asyncio.subprocess.DEVNULL,stderr=asyncio.subprocess.DEVNULL)
-                    await asyncio.sleep(.5)
-                    if self.dns.returncode is not None:raise RuntimeError('DNS')
-                    self.server=create_portal(self.store,self.state,direct=self.state['open_hotspot']);self.state['face']='setup'
+                channels=(6,1,11)
+                if restart:self.setup_channel=(self.setup_channel+1)%len(channels)
+                else:self.setup_channel=0
+                for attempt in range(2):
+                    channel=channels[self.setup_channel]
                     try:
-                        self.state['wifi_qr']=setup_qr(None if self.state['open_hotspot'] else self.store.ap_password)
-                        self.setup_display=asyncio.create_task(watch_setup(self.state,iface,self.state['wifi_qr']))
-                    except (ImportError,ValueError):
-                        log.warning('QR indisponible, connexion manuelle à MANU-SETUP')
-                except Exception:log.error('Hotspot indisponible (AP/DNS/port 80)');await self.stop();self.state['face']='error'
+                        await self.start_setup(iface,c,channel)
+                        return
+                    except Exception as exc:
+                        # No failure in a readiness probe may strand the dongle
+                        # outside NetworkManager's control.
+                        log.error('K1 : hotspot indisponible sur le canal %d (%s)',channel,exc)
+                        await self.stop(keep_iface=attempt==0)
+                        self.setup_channel=(self.setup_channel+1)%len(channels)
+                self.state['face']='error'
+                if not needs_setup(c):
+                    await join_wifi(iface,c)
+                    self.live=asyncio.create_task(Live(self.store,self.state).run())
             elif k==2:
                 self.state['face']='think'
                 if not await join_wifi(iface,c):

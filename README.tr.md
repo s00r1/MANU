@@ -3,7 +3,7 @@
 ![MANU · Bir bakış, bir ses, üç düğme](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-TR-v1.0.2.pdf"><b>Kılavuzu indir · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-TR-v1.0.3.pdf"><b>Kılavuzu indir · A4 PDF</b></a>　·　
   <a href="#installation">Kurulum</a>　·　
   <a href="#voix">Ses ve konuşma hızı</a>　·　
   <a href="#aide">Sorun giderme</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
+  <img alt="Sürüm 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
   <img alt="Allwinner H3 işlemci" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python testleri" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.2 · Uzun yanıtlar ve sohbet
+### MANU 1.0.3 · Wi-Fi kurulumu ve QR kodu
 
-[**Kullanım kılavuzunu indir (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-TR-v1.0.2.pdf) · [Çevrimiçi oku](docs/guides/MANU-Guide-TR-v1.0.2.pdf) · [MANU’yu indir (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Tüm kılavuzlar (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [1.0.2 sürümü](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
+[**Kullanım kılavuzunu indir (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-TR-v1.0.3.pdf) · [Çevrimiçi oku](docs/guides/MANU-Guide-TR-v1.0.3.pdf) · [MANU’yu indir (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [Tüm kılavuzlar (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [1.0.3 sürümü](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
 
 **“Wesh Manu, yarın saat sekizde Nantes’ın hava durumunu söyle, sonra radyoyu aç.”**
 
@@ -26,7 +26,7 @@ MANU, **NanoPi NEO v1 H3** için Fransızca konuşan bir sesli asistandır. Nano
 
 Vosk, uyandırma ifadesini ve yerel komutları cihazda tanır. Çevrimiçi sohbet ve seslendirme için Gemini Live kullanılır. İnternet ve uyumlu bir anahtar gerekir.
 
-> **MANU hazır mı?** [Üç düğmeyle](#boutons) başla. MANU’yu hediye mi edeceksin? [Cep kılavuzunu](docs/guides/MANU-Guide-TR-v1.0.2.pdf) dikey A4’e tek taraflı, %100 ölçekte yazdır. Her yaprağı kesmeden iki kesikli çizgiden katla. 16. bölümde deponun QR kodu ve tam adresi var. Yaprakları açarak 16 bölümü soldan sağa oku.
+> **MANU hazır mı?** [Üç düğmeyle](#boutons) başla. MANU’yu hediye mi edeceksin? [Cep kılavuzunu](docs/guides/MANU-Guide-TR-v1.0.3.pdf) dikey A4’e tek taraflı, %100 ölçekte yazdır. Her yaprağı kesmeden iki kesikli çizgiden katla. 16. bölümde deponun QR kodu ve tam adresi var. Yaprakları açarak 16 bölümü soldan sağa oku.
 
 <a id="boutons"></a>
 ## Üç düğme
@@ -91,7 +91,7 @@ Betik bağımlılıkları kurar, `/opt/manu/venv` içinde Python ortamı oluştu
 ### 3 · Telefondan bağlan
 
 1. İnternet bağlantısını kesmeden önce [Google AI Studio’dan Gemini anahtarı](https://aistudio.google.com/apikey) al. Hesabının Live modeli kotalarını ve koşullarını kontrol et.
-2. Radyoyu kapatıp **K1** düğmesine bas. Portal hazır olduğunda gözlerin yerine QR kodu gelir. Telefonla tara, **MANU-SETUP** bağlantısını onayla ve internet olmasa da bağlı kal. Ağı Wi-Fi ayarlarından da seçebilirsin.
+2. Radyoyu kapatıp **K1** düğmesine bas. Portal hazır olduğunda gözlerin yerine QR kodu gelir. Telefonla tara, **MANU-SETUP** bağlantısını onayla ve internet olmasa da bağlı kal. Ağı Wi-Fi ayarlarından da seçebilirsin. Ağ hemen görünmezse Wi-Fi listesini yenile. MANU-SETUP ağını başka bir kanalda yeniden başlatmak için K1’e tekrar bas.
 3. NanoPi iki kodu da çevrimdışı üretir. Ağ listesi açılırsa **MANU-SETUP** ağını seç. Bağlandıktan sonra portal bildirimini aç veya ikinci QR kodunu tara. Tarayıcıya **[http://192.168.77.1](http://192.168.77.1)** adresini de yazabilirsin.
 4. Wi-Fi bilgilerini gir. **Conversation** bölümünü aç, anahtarı ekle ve **Enregistrer les réglages** seçeneğini seç.
 5. **K2** düğmesine bas. QR kodu kaybolur, gözler geri gelir ve MANU Wi-Fi ağına bağlanır. “Quelle heure est-il ?” diye sor.

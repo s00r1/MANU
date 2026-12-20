@@ -3,7 +3,7 @@
 ![MANU · Una mirada, una voz, tres botones](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-ES-v1.0.2.pdf"><b>Descargar el manual · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-ES-v1.0.3.pdf"><b>Descargar el manual · PDF A4</b></a>　·　
   <a href="#installation">Instalación</a>　·　
   <a href="#voix">Voz y velocidad</a>　·　
   <a href="#aide">Solución de problemas</a>　·　
@@ -11,14 +11,14 @@
 </p>
 
 <p align="center">
-  <img alt="Versión 1.0.2" src="https://img.shields.io/badge/MANU-1.0.2-006D67">
+  <img alt="Versión 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
   <img alt="Procesador Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Pruebas de Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.2 · Respuestas largas y conversación
+### MANU 1.0.3 · Configuración Wi-Fi y código QR
 
-[**Descargar el manual (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guide-ES-v1.0.2.pdf) · [Leer en línea](docs/guides/MANU-Guide-ES-v1.0.2.pdf) · [Descargar MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-v1.0.2.zip) · [Todos los manuales (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.2/MANU-Guides-v1.0.2.zip) · [Versión 1.0.2](https://github.com/s00r1/MANU/releases/tag/v1.0.2)
+[**Descargar el manual (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-ES-v1.0.3.pdf) · [Leer en línea](docs/guides/MANU-Guide-ES-v1.0.3.pdf) · [Descargar MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [Todos los manuales (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [Versión 1.0.3](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
 
 **«Wesh Manu, mañana a las ocho dime qué tiempo hará en Nantes y luego pon la radio».**
 
@@ -26,7 +26,7 @@ MANU es un compañero de voz francófono para **NanoPi NEO v1 H3**. NanoHat OLED
 
 Vosk reconoce la activación y las órdenes locales en la placa. La conversación y la síntesis de voz en línea usan Gemini Live. Necesitas Internet y una clave compatible.
 
-> **¿Ya tienes MANU instalado?** Empieza por [los tres botones](#boutons). Si lo vas a regalar, imprime el [manual de bolsillo](docs/guides/MANU-Guide-ES-v1.0.2.pdf) en A4 vertical, a una cara y al 100 %. Dobla cada hoja por las dos líneas punteadas sin recortar. El panel 16 contiene el QR del repositorio y su dirección completa. Lee los 16 paneles de izquierda a derecha con la hoja desplegada.
+> **¿Ya tienes MANU instalado?** Empieza por [los tres botones](#boutons). Si lo vas a regalar, imprime el [manual de bolsillo](docs/guides/MANU-Guide-ES-v1.0.3.pdf) en A4 vertical, a una cara y al 100 %. Dobla cada hoja por las dos líneas punteadas sin recortar. El panel 16 contiene el QR del repositorio y su dirección completa. Lee los 16 paneles de izquierda a derecha con la hoja desplegada.
 
 <a id="boutons"></a>
 ## Todo con tres botones
@@ -91,7 +91,7 @@ El script instala las dependencias, crea el entorno Python en `/opt/manu/venv`, 
 ### 3 · Conectar desde el móvil
 
 1. Antes de desconectarte de Internet, consigue una [clave Gemini en Google AI Studio](https://aistudio.google.com/apikey). Consulta las cuotas y condiciones del modelo Live en tu cuenta.
-2. Detén la radio y pulsa **K1**. Cuando el portal esté listo, un QR sustituirá a los ojos. Escanéalo, confirma **MANU-SETUP** y mantén la conexión sin Internet. También puedes elegir la red en los ajustes Wi-Fi.
+2. Detén la radio y pulsa **K1**. Cuando el portal esté listo, un QR sustituirá a los ojos. Escanéalo, confirma **MANU-SETUP** y mantén la conexión sin Internet. También puedes elegir la red en los ajustes Wi-Fi. Si la red tarda en aparecer, actualiza la lista Wi-Fi. Pulsa K1 de nuevo para reiniciar MANU-SETUP en otro canal.
 3. El NanoPi genera ambos QR sin Internet. Si aparece la lista de redes, elige **MANU-SETUP**. Abre la notificación del portal o escanea el segundo QR. También puedes abrir **[http://192.168.77.1](http://192.168.77.1)** en el navegador.
 4. Introduce los datos del Wi-Fi. Abre **Conversation**, añade la clave y pulsa **Enregistrer les réglages**.
 5. Pulsa **K2**. Desaparece el QR, vuelven los ojos y MANU se conecta a tu red. Prueba «Quelle heure est-il ?».

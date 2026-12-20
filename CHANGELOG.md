@@ -1,5 +1,11 @@
 # Historique de MANU
 
+## [v1.0.3](docs/RELEASE-v1.0.3.md) · Point d’accès K1
+
+- Contrôle du mode AP, du SSID, du canal, du DNS et de la redirection HTTP avant affichage du QR.
+- Surveillance pendant la configuration et nouvelle tentative sur un autre canal en cas de panne. K1 relance le réseau, K2 ferme le portail.
+- Procédure de reconnexion ajoutée aux onze guides et README. Test de déclenchement vocal rendu déterministe.
+
 ## [v1.0.2](docs/RELEASE-v1.0.2.md) · Lecture continue et commandes vocales
 
 - Lecture en continu avec une file bornée sur le H3. La fin de génération déclenche le vidage de libsonic et du lecteur ALSA. Un accusé de fin tardif ne doit plus interrompre la demande suivante.
