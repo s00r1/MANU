@@ -1,7 +1,9 @@
+[Français](README.md) · [العربية](README.ar.md) · [English](README.en.md) · [Deutsch](README.de.md) · [简体中文](README.zh.md) · [Español](README.es.md) · [Italiano](README.it.md) · [Português](README.pt.md) · [한국어](README.ko.md) · [Türkçe](README.tr.md) · [Русский](README.ru.md)
+
 ![MANU · Un regard, une voix, trois boutons](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/raw/refs/heads/main/docs/MODE%20D%27EMPLOIS.pdf"><b>Télécharger le mode d’emploi · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-FR-v1.0.1.pdf"><b>Télécharger le mode d’emploi · PDF A4</b></a>　·　
   <a href="#installation">Installation</a>　·　
   <a href="#voix">Voix et débit</a>　·　
   <a href="#aide">Dépannage</a>　·　
@@ -16,7 +18,7 @@
 
 ### MANU 1.0.1 · Réglage par QR code
 
-[**Télécharger le guide utilisateur (PDF)**](https://github.com/s00r1/MANU/raw/refs/heads/main/docs/MODE%20D%27EMPLOIS.pdf) · [Le consulter en ligne](docs/MODE%20D%27EMPLOIS.pdf) · [Télécharger MANU (ZIP)](https://github.com/s00r1/MANU/archive/refs/heads/main.zip) · [Release 1.0.0](https://github.com/s00r1/MANU/releases/tag/v1.0.0)
+[**Télécharger le guide utilisateur (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guide-FR-v1.0.1.pdf) · [Le consulter en ligne](docs/MODE%20D%27EMPLOIS.pdf) · [Télécharger MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-v1.0.1.zip) · [Tous les guides (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.1/MANU-Guides-v1.0.1.zip) · [Release 1.0.1](https://github.com/s00r1/MANU/releases/tag/v1.0.1)
 
 **« Wesh Manu, demain à huit heures, donne-moi la météo à Nantes puis lance la radio. »**
 
@@ -88,7 +90,7 @@ Le script installe les dépendances, crée l’environnement Python dans `/opt/m
 
 1. Avant de quitter Internet, prépare une [clé Gemini dans Google AI Studio](https://aistudio.google.com/apikey). Vérifie les quotas et conditions du modèle Live sur ton compte.
 2. Appuie sur **K1** hors radio. Dès que le portail est prêt, un QR code remplace les yeux. Scanne-le avec l’appareil photo du téléphone, confirme la connexion à **MANU-SETUP** et reste connecté sans Internet. Si nécessaire, sélectionne ce réseau dans les réglages Wi-Fi.
-3. Si le portail ne s’ouvre pas, saisis **[http://192.168.77.1](http://192.168.77.1)** dans ton navigateur.
+3. Le NanoPi génère les deux QR codes hors ligne. Si le téléphone affiche la liste des réseaux, choisis **MANU-SETUP**. Une fois connecté, ouvre la notification du portail ou scanne le second QR code. À défaut, saisis **[http://192.168.77.1](http://192.168.77.1)** dans ton navigateur.
 4. Renseigne ton Wi-Fi. Ouvre **Conversation**, ajoute la clé puis sélectionne **Enregistrer les réglages**.
 5. Appuie sur **K2**. Le QR code disparaît et les yeux reviennent. MANU rejoint ton Wi-Fi. Teste « Quelle heure est-il ? ».
 

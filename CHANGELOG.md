@@ -1,6 +1,9 @@
 # Historique de MANU
 
-## v1.0.1 · Écoute et configuration Wi-Fi
+## [v1.0.1](docs/RELEASE-v1.0.1.md) · Écoute et configuration Wi-Fi
+
+- Navigation entre onze README et onze guides A4 fournis dans la release.
+- Génération locale du QR Wi-Fi, puis du QR d’accès au portail quand un téléphone rejoint le réseau.
 
 - Détection de voix et filtrage des bruits courts pour éviter une écoute sans fin après la question.
 - Détection complémentaire de « réponds » à la fin de la demande.

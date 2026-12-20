@@ -6,12 +6,35 @@ import unittest
 from unittest.mock import AsyncMock, MagicMock, patch
 
 from manu.core import Store
-from manu.hardware import render_eyes
+from manu.hardware import render_eyes, setup_qr, qr_matrix
 from manu.main import App
 
 
 @unittest.skipUnless(importlib.util.find_spec("qrcode"),"qrcode")
 class SetupDisplayTests(unittest.IsolatedAsyncioTestCase):
+    async def test_pixel_and_portal(self):
+        from manu.main import watch_setup
+        with patch('manu.hardware.qr_matrix',side_effect=lambda value:value):
+            self.assertEqual(setup_qr(),'WIFI:S:MANU-SETUP;T:nopass;P:;H:false;;')
+        wifi=setup_qr()
+        state={'wifi_qr':wifi}
+        with patch('manu.main.has_station',side_effect=[True,False]):
+            loop=asyncio.get_running_loop()
+            done=asyncio.Event()
+            seen=[]
+            async def tick(*args):
+                seen.append(state['wifi_qr'])
+                if len(seen)==3:
+                    done.set()
+                    await asyncio.Future()
+            with patch('manu.main.asyncio.sleep',tick):
+                task=loop.create_task(watch_setup(state,'wlan0',wifi))
+                try:await asyncio.wait_for(done.wait(),3)
+                finally:
+                    task.cancel()
+                    await asyncio.gather(task,return_exceptions=True)
+            self.assertEqual(seen,[wifi,qr_matrix('http://192.168.77.1/'),wifi])
+
     async def test_switch_display_with_network(self):
         with tempfile.TemporaryDirectory() as d:
             store=Store(d)
@@ -30,7 +53,7 @@ class SetupDisplayTests(unittest.IsolatedAsyncioTestCase):
                  patch('manu.main.create_portal'),patch('manu.main.join_wifi',slow_wifi), \
                  patch('manu.main.Live.run',AsyncMock()):
                 await app.action(1)
-                self.assertEqual(len(app.state['wifi_qr']),25)
+                self.assertEqual(len(app.state['wifi_qr']),29)
                 pen=MagicMock()
                 render_eyes(pen,None,app.state,{},1,'setup')
                 self.assertGreater(pen.rectangle.call_count,100)

@@ -1,7 +1,7 @@
 import asyncio, os, logging, threading, signal, subprocess, contextlib, argparse, re, secrets
 from .core import Store
 from .live import Live
-from .hardware import eyes,buttons,setup_qr
+from .hardware import eyes,buttons,setup_qr,qr_matrix
 from .portal import create_portal
 from .alarms import Alarms
 from .face import Envelope
@@ -43,10 +43,29 @@ def needs_setup(config):
     return not config.get('wifi_ssid') or (
         not config.get('keys') and not config.get('local_boot',False))
 
+def has_station(iface):
+    try:
+        result=subprocess.run(['iw','dev',iface,'station','dump'],capture_output=True,timeout=2)
+        return result.returncode==0 and any(line.startswith(b'Station ') for line in result.stdout.splitlines())
+    except (OSError,subprocess.TimeoutExpired):
+        return False
+
+
+async def watch_setup(state,iface,wifi):
+    # The portal normally opens through the system's captive network probe.
+    # After association, offer its URL directly if that prompt was dismissed.
+    portal=qr_matrix('http://192.168.77.1/')
+    while True:
+        await asyncio.sleep(1)
+        joined=await asyncio.to_thread(has_station,iface)
+        state['wifi_qr']=portal if joined else wifi
+
+
 class App:
     def __init__(self,store):
         self.store=store;self.state={'face':'idle','muted':False};self.live=None;self.server=None;self.dns=None;self.ap=None;self.iface=None;self.lock=asyncio.Lock();self.state['voice_envelope']=Envelope();self.alarms=Alarms(store,self.state);self.state['music']=Music(store);self.runner=Runner(store,self.state,Local(store,self.state))
         self.state['request_stop']=self.request_stop
+        self.setup_display=None
 
     def request_stop(self):
         owner=self.live
@@ -62,6 +81,10 @@ class App:
 
     async def stop(self):
         self.state.pop("wifi_qr",None)
+        if self.setup_display:
+            self.setup_display.cancel()
+            await asyncio.gather(self.setup_display,return_exceptions=True)
+            self.setup_display=None
         if self.live:
             self.live.cancel();await asyncio.gather(self.live,return_exceptions=True);self.live=None
         if self.server:await asyncio.to_thread(self.server.shutdown);self.server.server_close();self.server=None
@@ -135,6 +158,7 @@ class App:
                     self.server=create_portal(self.store,self.state,direct=self.state['open_hotspot']);self.state['face']='setup'
                     try:
                         self.state['wifi_qr']=setup_qr(None if self.state['open_hotspot'] else self.store.ap_password)
+                        self.setup_display=asyncio.create_task(watch_setup(self.state,iface,self.state['wifi_qr']))
                     except (ImportError,ValueError):
                         log.warning('QR indisponible, connexion manuelle à MANU-SETUP')
                 except Exception:log.error('Hotspot indisponible (AP/DNS/port 80)');await self.stop();self.state['face']='error'

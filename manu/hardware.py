@@ -3,10 +3,14 @@ from .face import Face, draw_face
 log=logging.getLogger('manu')
 def setup_qr(password=None):
     """Encode the running access point only. No home network data."""
+    auth='nopass' if password is None else 'WPA'
+    return qr_matrix(f"WIFI:S:MANU-SETUP;T:{auth};P:{password or ''};H:false;;")
+
+
+def qr_matrix(payload):
     import qrcode
-    auth='T:nopass;' if password is None else f'T:WPA;P:{password};'
     qr=qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L,border=0)
-    qr.add_data('WIFI:S:MANU-SETUP;'+auth+';',optimize=0)
+    qr.add_data(payload,optimize=0)
     qr.make(fit=True)
     return tuple(tuple(row) for row in qr.get_matrix())
 
@@ -14,7 +18,7 @@ def setup_qr(password=None):
 def draw_setup(d,matrix):
     # OLED 128x64. Keep pixels square, with a bright quiet zone on all sides.
     size=len(matrix)
-    scale=2 if size<=25 else 1
+    scale=2 if size<=29 else 1
     x0=(128-size*scale)//2
     y0=(64-size*scale)//2
     d.rectangle((x0-8,0,127-x0+8,63),fill=255)
