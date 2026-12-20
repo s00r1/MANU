@@ -6,6 +6,7 @@ from .audio import VOICES
 from .core import edit_keys, shared_pool
 from .voice import BANK
 from . import priority
+from .styles import REGISTERS
 from .personality import PRESETS, DEFAULT_PERSONALITY
 
 TEMPLATE=Path(__file__).with_name('home.html')
@@ -31,7 +32,7 @@ def home(store,state,token):
     options=''.join('<option value="'+escape(v)+'"'+(' selected' if v==c['voice'] else '')+'>'+
                     escape(labels.get(v,v))+'</option>' for v in dict.fromkeys([c['voice'],*labels,*VOICES]))
     import re
-    registers=''.join('<option'+(' selected' if name==register(c) else '')+'>'+escape(name)+'</option>'
+    registers=''.join('<option data-example="'+escape(REGISTERS[name][1],quote=True)+'"'+(' selected' if name==register(c) else '')+'>'+escape(name)+'</option>'
                       for name in PRESETS['register'][1])
     values={'registers':registers,'csrf':token,'ssid':escape(c.get('wifi_ssid',''),quote=True),
             'volume':str(int(c['volume'])),'voices':options,
@@ -40,6 +41,9 @@ def home(store,state,token):
             'direct':'' if c.get('speaker_guard',True) else 'selected',
             'stop':escape(c.get('stop_phrase',priority.DEFAULT),quote=True),
             'wake':escape(c.get('wake_phrase',''),quote=True)}
+    for key in ('intensity','intonation','character','pitch','pace','length','address'):
+        active=c.get('personality',{}).get(key,DEFAULT_PERSONALITY[key])
+        values[key]=''.join('<option'+(' selected' if name==active else '')+'>'+escape(name)+'</option>' for name in PRESETS[key][1])
     return re.sub(r'@@([a-z]+)@@',lambda m:values[m[1]],TEMPLATE.read_text('utf-8'))
 
 
@@ -55,9 +59,13 @@ def update(store,state,data):
         if 'voice' in data:
             if data['voice'] not in VOICES:raise ValueError('Voix inconnue.')
             patch['voice']=data['voice']
+        for key in ('intensity','intonation','character','pitch','pace','length','address'):
+            if key in data:
+                if data[key] not in PRESETS[key][1]:raise ValueError('Réglage de voix inconnu.')
+                patch.setdefault('personality',dict(c.get('personality',{})))[key]=data[key]
         if 'register' in data:
             if data['register'] not in PRESETS['register'][1]:raise ValueError('Style inconnu.')
-            patch['personality']={**c.get('personality',{}),'register':data['register'],**({'language':'Français'} if data['register']!=register(c) else {})}
+            patch['personality']={**patch.get('personality',c.get('personality',{})),'register':data['register'],**({'language':'Français'} if data['register']!=register(c) else {})}
         if 'mode' in data:
             if data['mode'] not in ('guard','direct'):raise ValueError('Mode inconnu.')
             patch['speaker_guard']=data['mode']=='guard'

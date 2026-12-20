@@ -1,4 +1,5 @@
 """Shared, validated personality presets for the portal and model instructions."""
+from .styles import REGISTERS, TONES, ROLES, LEVELS
 PRESETS={
     'language':('Langue de réponse',['Français','Anglais','Arabe','Espagnol','Italien','Allemand']),
     'register':('Registre de français',['Courant','Familier','Banlieue / verlan','Franco-arabe','Soutenu','Professionnel','Très poli','Décontracté','Argot français','Pédagogique','Minimaliste']),
@@ -9,10 +10,15 @@ PRESETS={
     'address':('Façon de s’adresser',['Tutoiement','Vouvoiement','Selon le contexte']),
     'length':('Longueur des réponses',['Courtes','Très courtes','Adaptées au contexte','Détaillées']),
 }
+PRESETS['register']=('Registre de français',list(REGISTERS))
+PRESETS['intensity']=('Intensité du registre',list(LEVELS))
+for key, extra in [('intonation',TONES),('character',ROLES)]:
+    choices=PRESETS[key][1]
+    choices.extend(item for item in extra if item not in choices)
 TRAITS={'humour':'Humour','sarcasm':'Sarcasme','warmth':'Chaleur','energy':'Énergie','curiosity':'Curiosité','initiative':'Initiative','empathy':'Empathie','formality':'Formalité','playfulness':'Esprit joueur'}
 DEFAULT_PERSONALITY={k:v[1][0] for k,v in PRESETS.items()}
 DEFAULT_PERSONALITY.update(
-    register='Banlieue / verlan', intonation='Expressive', pitch='Grave',
+    intensity='Très marqué', register='Banlieue / verlan', intonation='Expressive', pitch='Grave',
     pace='Variable et naturel', character='Pote chambreur', address='Tutoiement',
     length='Courtes', humour=100, sarcasm=90, warmth=40, energy=80,
     curiosity=40, initiative=20, empathy=60, formality=0, playfulness=100)
@@ -39,6 +45,14 @@ def validate_personality(data, inherited=False):
     return result
 def effective(config,profile):
     return {**DEFAULT_PERSONALITY,**validate_personality(config.get('personality',{})),**validate_personality(config.get('profiles',{}).get(profile,{}).get('personality',{}),True)}
+def custom(config, profile):
+    overrides=config.get('profiles',{}).get(profile,{})
+    parts=[]
+    for key,label,legacy in [('style','Style',DEFAULT_STYLE),('tone','Ton',DEFAULT_TONE),('speed','Débit souhaité',DEFAULT_SPEED)]:
+        value=overrides.get(key) or config.get(key)
+        if value and value!=legacy:parts.append(f'{label} : {value}.')
+    return ' '.join(parts)
+
 def instructions(config,profile):
     p=effective(config,profile)
     return ' ; '.join([f'{label} : {p[k]}' for k,(label,_) in PRESETS.items()]+[f'{label} : {p[k]}/100' for k,label in TRAITS.items()])

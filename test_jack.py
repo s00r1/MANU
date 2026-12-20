@@ -12,7 +12,7 @@ class JackTests(unittest.TestCase):
             self.assertEqual(len(silence),2*int(.24*rate))
             lead=jack_lead(rate)
             self.assertTrue(lead.startswith(silence))
-            self.assertTrue(any(lead))
+            self.assertFalse(any(lead))
             self.assertEqual(len(lead),round(rate*.9075)*2)
             self.assertEqual(jack_clip(pcm,rate),lead+pcm+silence)
             self.assertFalse(any(jack_lead(rate,0)))

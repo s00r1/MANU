@@ -98,17 +98,8 @@ def jack_silence(rate):
 
 @lru_cache(maxsize=8)
 def jack_lead(rate,volume=70):
-    # The external speaker sometimes stays silent for ~760 ms after opening.
-    # Keep both tones in the same PCM stream as speech, once per player.
-    amplitude=min(1280,max(0,int(volume))*128)
-    signal=array('h')
-    for frequency,duration in ((440,.25),(660,.3375)):
-        count=round(rate*duration)
-        for i in range(count):
-            ramp=min(1.,i*24000/(rate*440),(count-i)*24000/(rate*1900))
-            signal.append(round(amplitude*math.sin(math.tau*frequency*i/rate)*ramp))
-    if sys.byteorder!='little':signal.byteswap()
-    return jack_silence(rate)+signal.tobytes()+bytes(2*round(rate*.08))
+    # Settle the jack in the same stream without emitting any tone.
+    return bytes(2*round(rate*.9075))
 
 
 def jack_clip(pcm,rate,volume=70):

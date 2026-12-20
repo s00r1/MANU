@@ -38,7 +38,22 @@ button:disabled{opacity:.6}button:active{transform:scale(.99)}.foot{position:sti
 <div class="panel"><div class="row"><i class="icon"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-8v6"/></svg></i><div class="heading"><b>Voix et volume</b><small>La voix de tes conversations</small></div></div>
 <label>Voix Gemini<select name="voice">@@voices@@</select></label>
 <label>Style de langage<select name="register">@@registers@@</select></label>
-<small>Avec « Franco-arabe », MANU glisse parfois « salam », « yallah » ou « wallah » dans ses phrases.</small>
+<small id="sample" aria-live="polite"></small>
+<script>
+const registerSelect=document.querySelector('select[name="register"]');
+function showExample(){document.getElementById('sample').textContent='Exemple · « '+registerSelect.selectedOptions[0].dataset.example+' »'}
+registerSelect.addEventListener('change',showExample);showExample();
+</script>
+<label>Intensité du langage<select name="intensity">@@intensity@@</select></label>
+<label>Intonation<select name="intonation">@@intonation@@</select></label>
+<label>Caractère<select name="character">@@character@@</select></label>
+<details><summary>Rythme et façon de parler</summary>
+<label>Hauteur souhaitée<select name="pitch">@@pitch@@</select></label>
+<label>Débit<select name="pace">@@pace@@</select></label>
+<label>Longueur des réponses<select name="length">@@length@@</select></label>
+<label>Façon de s’adresser<select name="address">@@address@@</select></label>
+</details>
+<small>Les choix propres à un profil restent prioritaires. Les changements prennent effet à la prochaine conversation.</small>
 <label class="row" for="vol">Volume de MANU <output id="pct">@@volume@@ %</output></label>
 <input id="vol" type="range" min="0" max="100" name="volume" value="@@volume@@" oninput="document.getElementById('pct').value=this.value+' %'">
 <small>Radio en cours · K1 baisse le son, K2 le monte, K3 arrête la radio.</small>

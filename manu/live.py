@@ -7,6 +7,8 @@ from datetime import datetime
 from zoneinfo import ZoneInfo
 from .radio import control
 from .local import Speech, Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
+from .styles import direction
+from .personality import effective
 from .audio import normalize_audio, output_audio, jack_silence, jack_lead
 from .alarms import ALARM_TOOL
 from .face import FACE_TOOL, expression
@@ -118,13 +120,14 @@ class Live:
         room=self.state.get('room');group=bool(room and room.group)
         prompt=await asyncio.to_thread(self.store.prompt,profile,not group)
         prompt+=' Ne propose pas de minuteur, de réveil ou de création de profil spontanément. Réponds directement à la demande.'
-        prompt+=" Tu peux régler le volume de ta voix. À la demande explicite, appelle manu_voice_volume puis confirme le niveau retourné. Si le réglage est déjà fait, confirme simplement sans rappeler cet outil. Pour une radio sans critères, lance Chante France. Pour toute autre demande de radio mondiale, appelle manu_media play avec les critères exacts countrycode, tag, language ou name. Ne demande pas de nom de station si un style ou un pays suffit. Respecte les pays et les langues comme deux critères distincts. Respecte la langue et le ton demandés. Commence par une réponse courte et précise, développe à la demande. Le mot réponds en fin de demande est un signal de fin de parole."
+        prompt+=" Tu peux régler le volume de ta voix. À la demande explicite, appelle manu_voice_volume puis confirme le niveau retourné. Si le réglage est déjà fait, confirme simplement sans rappeler cet outil. Pour une radio sans critères, lance Chante France. Pour toute autre demande de radio mondiale, appelle manu_media play avec les critères exacts countrycode, tag, language ou name. Ne demande pas de nom de station si un style ou un pays suffit. Respecte les pays et les langues comme deux critères distincts. Respecte la langue et le ton demandés. Sois précis et respecte la longueur choisie. Le mot réponds en fin de demande est un signal de fin de parole."
         if room and room.enabled:prompt+=room.prompt()
         if group:prompt+='\nDiscussion collective : aucune recherche dans les souvenirs privés. Seules les paroles de ce fil commun sont disponibles ; ne prétends pas connaître le passé individuel.'
         if c.get('free_search',True):
             prompt+=internet.RULES
             prompt+=' Date locale '+datetime.now(ZoneInfo(c['timezone'])).isoformat(timespec='minutes')
             if c.get('weather_city'):prompt+=' Ville météo par défaut '+str(c['weather_city'])[:80]
+        prompt+='\n'+direction(effective(c,profile))
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':prompt}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
         setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEDIA_TOOL,VOLUME_TOOL]+([] if group else [MEMORY_TOOL])}]
         if c.get('free_search',True):setup['tools'][0]['functionDeclarations'].append(internet.TOOL)
