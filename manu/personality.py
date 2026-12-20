@@ -1,7 +1,8 @@
 """Shared, validated personality presets for the portal and model instructions."""
+from .languages import SPEED
 from .styles import REGISTERS, TONES, ROLES, LEVELS
 PRESETS={
-    'language':('Langue de réponse',['Français','Anglais','Arabe','Espagnol','Italien','Allemand']),
+    'language':('Langue de réponse',list(SPEED)),
     'register':('Registre de français',['Courant','Familier','Banlieue / verlan','Franco-arabe','Soutenu','Professionnel','Très poli','Décontracté','Argot français','Pédagogique','Minimaliste']),
     'intonation':('Intonation',['Naturelle','Douce','Dynamique','Expressive','Posée','Enjouée','Monotone','Théâtrale','Narrateur','Confidentielle']),
     'pitch':('Hauteur souhaitée',['Naturelle','Grave','Très grave','Médium','Aiguë','Légèrement aiguë']),
@@ -61,7 +62,7 @@ def language(config,profile):
     lang=effective(config,profile)['language']
     if lang!='Français':return f'Réponds en {lang.lower()}, même quand la question est en français.'
     if effective(config,profile)['register']!='Franco-arabe':
-        return 'Réponds uniquement en français.'
+        return 'Réponds en français par défaut.'
     return (
         'Parle principalement en français et glisse naturellement des expressions arabes courantes. '
         'Par exemple, « salam » pour saluer, « yallah » pour encourager, « saha » pour féliciter, '

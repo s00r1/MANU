@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="312" viewBox="0 0 1120 312" role="img" aria-labelledby="name">
+<title id="name">MANU, compagnon vocal pour NanoPi NEO</title>
+<defs><linearGradient id="bg" x2="1" y2=".5"><stop stop-color="#081728"/><stop offset="1" stop-color="#10424b"/></linearGradient><pattern id="grid" width="20" height="20" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#75ede0" opacity=".19"/></pattern></defs>
+<rect width="1120" height="312" rx="26" fill="url(#bg)"/><rect x="578" width="520" height="312" fill="url(#grid)"/>
+<g font-family="DejaVu Sans,Arial,sans-serif" fill="#f3fffb"><text x="58" y="61" fill="#70e6cd" font-size="16" letter-spacing="3">NANOPI NEO   /   NANOHAT OLED</text>
+<text x="50" y="178" font-size="126" font-weight="bold" letter-spacing="-5">MANU</text>
+<text x="57" y="245" font-size="29">Un regard, une voix, trois boutons.</text></g>
+<g transform="translate(677 38)">
+<rect width="372" height="236" rx="38" fill="#071624" stroke="#438785" stroke-width="2"/>
+<g fill="#9affdf"><rect x="65" y="51" width="90" height="104" rx="41"/><rect x="201" y="51" width="90" height="104" rx="41"/></g>
+<g fill="#071624"><circle cx="99" cy="105" r="24"/><circle cx="235" cy="105" r="24"/></g>
+<path d="M75 191v2m13-7v12m13-19v26m13-20v14m13-8v2m13-15v28m13-34v40m13-30v20m13-14v8m13-18v28m13-38v48m13-36v24m13-14v4m13-10v16m13-22v28m13-19v10m13-6v2" stroke="#6bdeca" stroke-width="6" stroke-linecap="round"/>
+<circle cx="338" cy="42" r="6" fill="#fbb975"/></g></svg>

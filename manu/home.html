@@ -37,6 +37,8 @@ button:disabled{opacity:.6}button:active{transform:scale(.99)}.foot{position:sti
 <form id="quick" method="post" action="/api/settings"><input type="hidden" name="csrf" value="@@csrf@@">
 <div class="panel"><div class="row"><i class="icon"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 10v4m4-8v12m5-15v18m5-14v10m4-8v6"/></svg></i><div class="heading"><b>Voix et volume</b><small>La voix de tes conversations</small></div></div>
 <label>Voix Gemini<select name="voice">@@voices@@</select></label>
+<label>Langue de réponse<select name="language">@@language@@</select></label>
+<small>Dis « Parle en arabe marocain » puis « Reviens au français ». Pour parler toi-même une autre langue, choisis Audio direct dans Conversation. Les dialectes dépendent de Gemini.</small>
 <label>Style de langage<select name="register">@@registers@@</select></label>
 <small id="sample" aria-live="polite"></small>
 <script>
@@ -47,6 +49,11 @@ registerSelect.addEventListener('change',showExample);showExample();
 <label>Intensité du langage<select name="intensity">@@intensity@@</select></label>
 <label>Intonation<select name="intonation">@@intonation@@</select></label>
 <label>Caractère<select name="character">@@character@@</select></label>
+<label class="row" for="tempo">Vitesse de parole <output id="rate"></output></label>
+<input id="tempo" type="range" min="70" max="140" step="1" value="100" aria-describedby="hint">
+<input type="hidden" name="speech_rate" disabled>
+<small id="hint"></small>
+<small>70 % · lent &nbsp; / &nbsp; 100 % · original &nbsp; / &nbsp; 140 % · rapide<br>Enregistre avant de changer de combinaison.</small>
 <details><summary>Rythme et façon de parler</summary>
 <label>Hauteur souhaitée<select name="pitch">@@pitch@@</select></label>
 <label>Débit<select name="pace">@@pace@@</select></label>
@@ -76,10 +83,26 @@ registerSelect.addEventListener('change',showExample);showExample();
 <script>
 const form=document.getElementById('quick'),note=document.getElementById('note');
 function refresh(s){document.getElementById('status').textContent=s.configured?'Gemini Live • clé enregistrée':'Mode local • ajouter une clé'}
+const [offsets,rates]=@@tempo@@;
+const slider=document.getElementById('tempo');
+const field=form.elements.speech_rate,keys=Object.keys(offsets);
+function combo(){return keys.map(k=>form.elements[k].value).join('|')}
+function tempoView(load){
+ const suggested=Math.min(140,Math.max(70,100+keys.reduce((n,k)=>n+offsets[k][form.elements[k].value],0)));
+ const saved=rates[combo()];
+ if(load)slider.value=saved??suggested;
+ field.disabled=false;field.value=slider.value;
+ document.getElementById('rate').textContent=slider.value+' %';
+ document.getElementById('hint').textContent='Débit du style · '+suggested+' %';
+}
+keys.forEach(k=>form.elements[k].addEventListener('change',()=>tempoView(true)));
+slider.oninput=()=>tempoView(false);
+tempoView(true);
 if(window.fetch){
  fetch('/api/status').then(r=>r.json()).then(refresh).catch(()=>{});
- form.onsubmit=async e=>{e.preventDefault();const button=form.querySelector('button');button.disabled=true;
+ form.onsubmit=async e=>{e.preventDefault();const chosen=combo(),speed=field.value;const button=form.querySelector('button');button.disabled=true;
  try{const r=await fetch(form.action,{method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams(new FormData(form))});const data=await r.json();if(!r.ok)throw Error(data.error);
+ rates[chosen]=Number(speed);
  refresh(data);note.className='';note.textContent='Enregistré. Tu peux appuyer sur K2.';form.elements.api_key.value='';form.elements.wifi_password.value=''}
  catch(err){note.className='bad';note.textContent=err.message||'Connexion interrompue. Réessaie.'}finally{button.disabled=false}}
 }

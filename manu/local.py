@@ -3,6 +3,8 @@ import asyncio, json, math, re, unicodedata, contextlib, logging, time, io, wave
 from collections import deque
 from pathlib import Path
 from urllib.parse import urlsplit
+from .tempo import Tempo
+from . import languages
 from .audio import normalize_audio, output_audio, jack_clip
 from .alarms import Alarms
 from .face import expression
@@ -308,6 +310,7 @@ class Local:
                 if not ok:self.state['face']='error'
                 return ok
             with wave.open(io.BytesIO(raw),'rb') as w:rate=w.getframerate();pcm=output_audio(w.readframes(w.getnframes()),c if volume is None else {**c,'volume':volume})
+            pcm=Tempo(c,profile,rate).feed(pcm,final=True)
             pcm=jack_clip(pcm,rate,c['volume'] if volume is None else volume)
             env=self.state.get('voice_envelope')
             q=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r',str(rate),stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
@@ -474,7 +477,7 @@ class Local:
                 if wake:
                     self.state.pop('pending_prompt',None)
                     request=wake_request(text,wake)
-                    adjustment=await self.music.adjust(request) if request else None
+                    adjustment=await self.music.adjust(request) if request and not languages.request(request) else None
                     if adjustment=='voice' and c.get('keys'):
                         self.state['pending_prompt']=f"Volume de voix déjà réglé à {c['volume']} %. Confirme uniquement le niveau obtenu."
                         return 'invité'
@@ -505,6 +508,9 @@ class Local:
                     self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'],c.get('speaker_margin',.10))
                 if wake or time.monotonic()<self.local_until:
                     if not normalize(request):continue
+                    if languages.request(request) and c.get('keys'):
+                        self.state['pending_prompt']=request
+                        return self.local_profile
                     if await self.music.adjust(request):continue
                     self.state['face']='think'
                     response=self.alarms.voice(text,self.local_profile)

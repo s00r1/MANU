@@ -3,6 +3,7 @@ import asyncio
 import json
 import re
 import socket
+from .languages import NAMES,request
 
 FRENCH='Chante France'
 OLD_RTL='http://streaming.radio.rtl2.fr/rtl2-1-44-128'
@@ -28,6 +29,8 @@ def station_query(q):
     return q
 
 def control(s):
+    language=request(s)
+    if language:return "language",language
     s=re.sub(r'^(?:(?:wesh |salut |bonjour )?manu |peux tu |tu peux |s il te plait )+','',s)
     s=s.replace('la tonalite en','la tonalite').replace('la tonalite plus','la tonalite').replace('tonalite en','tonalite')
     s=re.sub(r' (?:s il te plait|merci|manu)$','',s)
@@ -58,7 +61,7 @@ def control(s):
         ('register',{'franco-arabe':'Franco-arabe','familier':'Familier','soutenu':'Soutenu','normal':'Courant','courant':'Courant','banlieue':'Banlieue / verlan'}),
         ('pitch',{'grave':'Grave','aigue':'Aiguë','aigu':'Aiguë','naturelle':'Naturelle'}),
         ('intonation',{'doux':'Douce','douce':'Douce','calme':'Posée','dynamique':'Dynamique','joyeux':'Enjouée','expressive':'Expressive'}),
-        ('language',{'francais':'Français','anglais':'Anglais','arabe':'Arabe','espagnol':'Espagnol','italien':'Italien','allemand':'Allemand'})):
+        ('language',NAMES)):
         if target in options:return key,options[target]
     return None
 
@@ -68,6 +71,8 @@ COMMANDS=['baisse ta voix','monte ta voix','baisse ton volume','augmente ton vol
           'prends une voix plus grave','prends une voix plus douce','prends un ton calme','parle normalement',
           'passe en mode franco arabe','parle en franco arabe','parle en français','parle en anglais','parle en arabe',
           'parle en espagnol','parle en italien','parle en allemand','parle en français familier','parle en français soutenu']
+
+COMMANDS.extend('parle en '+name for name in ('arabe marocain','arabe algérien','arabe tunisien','portugais','japonais','chinois','russe','turc','néerlandais'))
 
 class Channel:
     """Private mpv socket. Wait for decoded playback and acknowledge volume changes."""

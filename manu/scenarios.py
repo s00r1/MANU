@@ -1,6 +1,7 @@
 """Validated, ordered routines. No arbitrary code or shell commands."""
 import asyncio, json, base64, logging, urllib.parse, contextlib, time
 from .internet import research
+from .tempo import Tempo
 from .audio import gain, jack_clip
 from .core import KeyPool, shared_pool
 from .reliability import classify, retry_delay
@@ -78,7 +79,9 @@ class Runner:
                             if s.get('turnComplete'):break
                 # Fail closed for current information if the model supplied no sources.
                 if not pcm or (kind in ('weather','news') and not grounded):return False
-                raw=gain(bytes(pcm),c.get('alarm_volume',75) if volume is None else volume);raw=jack_clip(raw,24000,c.get('alarm_volume',75) if volume is None else volume);env=self.state.get('voice_envelope');self.state['face']='talk'
+                raw=gain(bytes(pcm),c.get('alarm_volume',75) if volume is None else volume)
+                raw=Tempo(c,owner).feed(raw,final=True)
+                raw=jack_clip(raw,24000,c.get('alarm_volume',75) if volume is None else volume);env=self.state.get('voice_envelope');self.state['face']='talk'
                 if env:env.clear();env.push(raw)
                 player=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
                 self.state['speech_player']=player

@@ -2,13 +2,14 @@ import asyncio, json, base64, time, contextlib, urllib.parse, logging
 from .core import KeyPool, shared_pool
 from .endpoint import Endpoint, split_cue
 from .barge import Interruption
-from . import internet, priority
+from . import internet, priority, languages
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from .radio import control
 from .local import Speech, Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
 from .styles import direction
 from .personality import effective
+from .tempo import Tempo
 from .audio import normalize_audio, output_audio, jack_silence, jack_lead
 from .alarms import ALARM_TOOL
 from .face import FACE_TOOL, expression
@@ -34,7 +35,7 @@ class Live:
                 await self.release_resume()
                 await self.stop_monitor()
                 try:
-                    self.state['conversation_active']=False;self.state.pop('greet_on_connect',None);self.state.pop('speaker_handoff',None);self.state.pop('room',None);profile=await local.wait()
+                    self.state['conversation_active']=False;self.state.pop('greet_on_connect',None);self.state.pop('speaker_handoff',None);self.state.pop('room',None);self.state.pop('spoken_language',None);profile=await local.wait()
                 except asyncio.CancelledError:raise
                 except Exception as exc:
                     self.state['face']='error';self.state['message']='Micro ou modèles locaux indisponibles';log.warning('Micro ou Vosk indisponible (%s)',type(exc).__name__);await asyncio.sleep(10);continue
@@ -109,7 +110,9 @@ class Live:
     async def session(self,key,profile,local):
         import websockets
         initial=self.state.get('pending_prompt','')
-        action=await local.music.command(initial) if initial and not control(normalize(initial)) else None
+        target=languages.request(initial)
+        if target:self.state['spoken_language']=target
+        action=await local.music.command(initial) if initial and not target and not control(normalize(initial)) else None
         if action=='propose':
             self.state['pending_prompt']='Dis seulement cette proposition, attends la réponse sans lancer de radio. '+local.music.suggest()
         if action=='playing':
@@ -127,7 +130,11 @@ class Live:
             prompt+=internet.RULES
             prompt+=' Date locale '+datetime.now(ZoneInfo(c['timezone'])).isoformat(timespec='minutes')
             if c.get('weather_city'):prompt+=' Ville météo par défaut '+str(c['weather_city'])[:80]
-        prompt+='\n'+direction(effective(c,profile))
+        style=effective(c,profile)
+        if self.state.get('spoken_language'):style['language']=self.state['spoken_language']
+        prompt+='\n'+direction(style)+'\n'+languages.RULES
+        if self.state.get('spoken_language'):
+            prompt+=' Langue active de la conversation : '+style['language']+'.'
         setup={'model':'models/'+c['model'].removeprefix('models/'), 'generationConfig':{'responseModalities':['AUDIO'],'speechConfig':{'voiceConfig':{'prebuiltVoiceConfig':{'voiceName':c['profiles'].get(profile,{}).get('voice') or c['voice']}}}},'systemInstruction':{'parts':[{'text':prompt}]},'inputAudioTranscription':{},'outputAudioTranscription':{}}
         setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEDIA_TOOL,VOLUME_TOOL]+([] if group else [MEMORY_TOOL])}]
         if c.get('free_search',True):setup['tools'][0]['functionDeclarations'].append(internet.TOOL)
@@ -273,7 +280,8 @@ class Live:
                             return 'sleep'
                         if matches(text,c['sleep_phrase']):return 'sleep'
                         if guard:
-                            action=await local.music.command(text)
+                            target=languages.request(text)
+                            action=None if target else await local.music.command(text)
                             if action=='playing':return 'music'
                             if action in ('propose','declined'):
                                 question=local.music.suggest() if action=='propose' else 'D’accord, on laisse tomber.'
@@ -290,6 +298,8 @@ class Live:
                                 await ws.send(json.dumps(text_turn(notice)))
                                 continue
                             if action=='adjusted':
+                                if (control(normalize(text)) or (None,))[0]=='register':
+                                    self.state.pop('spoken_language',None)
                                 self.state['pending_prompt']='Confirme en quelques mots ce réglage appliqué : '+text
                                 return 'reconnect'
                             d=route(c['profiles'],profile,result,c['speaker_threshold'],c.get('speaker_margin',.10),c['sleep_phrase'])
@@ -307,11 +317,14 @@ class Live:
                                 self.state['speaker_handoff']={'kind':d.kind,'profile':d.profile,'text':d.text,'sample':result}
                                 return 'switch'
                             if d.kind=='send':
+                                target=languages.request(d.text)
+                                if target:self.state['spoken_language']=target
                                 replay=d.text
                                 user.append(d.text);metrics.begin();waiting_since=time.monotonic();self.state['face']='think'
                                 await ws.send(json.dumps(text_turn(d.text)))
             async def receive():
                 nonlocal player,last_activity,speaking,after_turn,audio_played,queued_music,waiting_since,tool_busy,replay
+                tempo=None
                 searches=0
                 while True:
                     msg=json.loads(await ws.recv()); s=msg.get('serverContent',{})
@@ -357,7 +370,7 @@ class Live:
                     if not guard and s.get('inputTranscription',{}).get('text'):
                         user.append(s['inputTranscription']['text']); last_activity=time.monotonic()
                         event=control(normalize(''.join(user)))
-                        if not speaking and event and event[0] not in ('step','volume','voice_step','voice_volume'):
+                        if not speaking and event and event[0] not in ('step','volume','voice_step','voice_volume','language'):
                             if await local.music.adjust(''.join(user))=='adjusted':
                                 self.state['pending_prompt']='Confirme brièvement le nouveau réglage.'
                                 return 'reconnect'
@@ -383,7 +396,12 @@ class Live:
                                 player=await asyncio.create_subprocess_exec('aplay','-q','-D',c['speaker'],'-t','raw','-f','S16_LE','-c','1','-r','24000','--buffer-time=240000','--period-time=20000',stdin=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.DEVNULL)
                             self.state['speech_player']=player
                             self.state['face']='talk'; speaking=True; audio_played=True; last_activity=time.monotonic()
-                            pcm=output_audio(raw,c)
+                            if opening:
+                                if not guard:
+                                    target=languages.request(''.join(user))
+                                    if target:self.state['spoken_language']=target
+                                tempo=Tempo(c,profile,language=self.state.get('spoken_language'))
+                            pcm=tempo.feed(output_audio(raw,c))
                             if opening:pcm=jack_lead(24000,c['volume'])+pcm
                             env=self.state.get('voice_envelope')
                             if barge:barge.push(pcm)
@@ -396,7 +414,9 @@ class Live:
                         fallback=''.join(bot).strip() if s.get('turnComplete') and not s.get('interrupted') and not audio_played and not after_turn else ''
                         if s.get('interrupted'):bot.clear()
                         if player and player.stdin and not player.stdin.is_closing():
-                            tail=jack_silence(24000)
+                            end=tempo.feed(final=True) if tempo and not s.get('interrupted') else b''
+                            if end and self.state.get('voice_envelope'):self.state['voice_envelope'].push(end)
+                            tail=end+jack_silence(24000)
                             if barge:barge.push(tail)
                             player.stdin.write(tail)
                             await asyncio.wait_for(player.stdin.drain(),10)

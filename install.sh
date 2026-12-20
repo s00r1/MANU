@@ -13,7 +13,7 @@ grep -q '^overlay_prefix=sun8i-h3$' /boot/armbianEnv.txt || { echo 'Vérifier le
 export DEBIAN_FRONTEND=noninteractive
 trap 'echo "Installation interrompue (ligne $LINENO). Relancer après correction." >&2' ERR
 apt-get update
-apt-get install -y --no-install-recommends python3 python3-venv python3-pil python3-cffi python3-cbor2 python3-dev python3-smbus python3-libgpiod gpiod alsa-utils i2c-tools hostapd dnsmasq-base network-manager wpasupplicant iproute2 iw rfkill build-essential libjpeg-dev zlib1g-dev libffi-dev curl ca-certificates unzip mpv libspeexdsp1 libwebrtc-audio-processing-1-3 tzdata
+apt-get install -y --no-install-recommends python3 python3-venv python3-pil python3-cffi python3-cbor2 python3-dev python3-smbus python3-libgpiod gpiod alsa-utils i2c-tools hostapd dnsmasq-base network-manager wpasupplicant iproute2 iw rfkill build-essential libjpeg-dev zlib1g-dev libffi-dev curl ca-certificates unzip mpv libsonic0 libspeexdsp1 libwebrtc-audio-processing-1-3 tzdata
 if ! systemctl cat systemd-timesyncd.service >/dev/null 2>&1 && ! systemctl cat chrony.service >/dev/null 2>&1; then
   apt-get install -y --no-install-recommends systemd-timesyncd
 fi

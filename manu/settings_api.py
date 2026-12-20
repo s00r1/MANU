@@ -1,7 +1,8 @@
 """K1 settings shared by the small HTML form and its local HTTP API."""
 from html import escape
 from pathlib import Path
-import copy
+import copy,json
+from .tempo import OFFSETS,combination,suggested
 from .audio import VOICES
 from .core import edit_keys, shared_pool
 from .voice import BANK
@@ -41,9 +42,10 @@ def home(store,state,token):
             'direct':'' if c.get('speaker_guard',True) else 'selected',
             'stop':escape(c.get('stop_phrase',priority.DEFAULT),quote=True),
             'wake':escape(c.get('wake_phrase',''),quote=True)}
-    for key in ('intensity','intonation','character','pitch','pace','length','address'):
+    for key in ('language','intensity','intonation','character','pitch','pace','length','address'):
         active=c.get('personality',{}).get(key,DEFAULT_PERSONALITY[key])
         values[key]=''.join('<option'+(' selected' if name==active else '')+'>'+escape(name)+'</option>' for name in PRESETS[key][1])
+    values['tempo']=json.dumps([OFFSETS,c.get('speech_rates',{})]).replace('<',r'\u003c')
     return re.sub(r'@@([a-z]+)@@',lambda m:values[m[1]],TEMPLATE.read_text('utf-8'))
 
 
@@ -59,13 +61,23 @@ def update(store,state,data):
         if 'voice' in data:
             if data['voice'] not in VOICES:raise ValueError('Voix inconnue.')
             patch['voice']=data['voice']
-        for key in ('intensity','intonation','character','pitch','pace','length','address'):
+        for key in ('language','intensity','intonation','character','pitch','pace','length','address'):
             if key in data:
                 if data[key] not in PRESETS[key][1]:raise ValueError('Réglage de voix inconnu.')
                 patch.setdefault('personality',dict(c.get('personality',{})))[key]=data[key]
         if 'register' in data:
             if data['register'] not in PRESETS['register'][1]:raise ValueError('Style inconnu.')
-            patch['personality']={**patch.get('personality',c.get('personality',{})),'register':data['register'],**({'language':'Français'} if data['register']!=register(c) else {})}
+            patch['personality']={**patch.get('personality',c.get('personality',{})),'register':data['register'],**({'language':'Français'} if 'language' not in data and data['register']!=register(c) else {})}
+        if 'speech_rate' in data:
+            settings={**DEFAULT_PERSONALITY,**patch.get('personality',c.get('personality',{}))}
+            key=combination(settings)
+            rates=dict(c.get('speech_rates',{}))
+            value=str(data['speech_rate'])
+            if not (value.isdecimal() and len(value)<=3 and 70<=int(value)<=140):
+                raise ValueError('Débit attendu entre 70 et 140 %.')
+            if int(value)==suggested(settings):rates.pop(key,None)
+            else:rates[key]=int(value)
+            patch['speech_rates']=rates
         if 'mode' in data:
             if data['mode'] not in ('guard','direct'):raise ValueError('Mode inconnu.')
             patch['speaker_guard']=data['mode']=='guard'
