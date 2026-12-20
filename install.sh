@@ -27,7 +27,7 @@ fi
 install -d -m 755 /opt/manu
 install -d -m 700 /var/lib/manu /var/lib/manu/models /var/lib/manu/music
 python3 -m venv --system-site-packages /opt/manu/venv
-/opt/manu/venv/bin/pip install luma.oled 'vosk==0.3.45' 'websockets>=10.4,<16'
+/opt/manu/venv/bin/pip install luma.oled 'qrcode>=7.4,<9' 'vosk==0.3.45' 'websockets>=10.4,<16'
 # Debian 13 refuses the executable stack requested by the ARMv7 wheel.
 python3 scripts/vosk_arm.py /opt/manu/venv/lib/python*/site-packages/vosk/libvosk.so
 /opt/manu/venv/bin/python -c 'import vosk, websockets, luma.oled, gpiod'

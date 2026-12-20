@@ -1,7 +1,7 @@
 import asyncio, os, logging, threading, signal, subprocess, contextlib, argparse, re, secrets
 from .core import Store
 from .live import Live
-from .hardware import eyes,buttons
+from .hardware import eyes,buttons,setup_qr
 from .portal import create_portal
 from .alarms import Alarms
 from .face import Envelope
@@ -61,6 +61,7 @@ class App:
         self.store.ap_password=code
 
     async def stop(self):
+        self.state.pop("wifi_qr",None)
         if self.live:
             self.live.cancel();await asyncio.gather(self.live,return_exceptions=True);self.live=None
         if self.server:await asyncio.to_thread(self.server.shutdown);self.server.server_close();self.server=None
@@ -132,6 +133,10 @@ class App:
                     await asyncio.sleep(.5)
                     if self.dns.returncode is not None:raise RuntimeError('DNS')
                     self.server=create_portal(self.store,self.state,direct=self.state['open_hotspot']);self.state['face']='setup'
+                    try:
+                        self.state['wifi_qr']=setup_qr(None if self.state['open_hotspot'] else self.store.ap_password)
+                    except (ImportError,ValueError):
+                        log.warning('QR indisponible, connexion manuelle à MANU-SETUP')
                 except Exception:log.error('Hotspot indisponible (AP/DNS/port 80)');await self.stop();self.state['face']='error'
             elif k==2:
                 self.state['face']='think'

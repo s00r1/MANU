@@ -1,7 +1,36 @@
 import time, random, math, threading, logging, pathlib
 from .face import Face, draw_face
 log=logging.getLogger('manu')
+def setup_qr(password=None):
+    """Encode the running access point only. No home network data."""
+    import qrcode
+    auth='T:nopass;' if password is None else f'T:WPA;P:{password};'
+    qr=qrcode.QRCode(error_correction=qrcode.constants.ERROR_CORRECT_L,border=0)
+    qr.add_data('WIFI:S:MANU-SETUP;'+auth+';',optimize=0)
+    qr.make(fit=True)
+    return tuple(tuple(row) for row in qr.get_matrix())
+
+
+def draw_setup(d,matrix):
+    # OLED 128x64. Keep pixels square, with a bright quiet zone on all sides.
+    size=len(matrix)
+    scale=2 if size<=25 else 1
+    x0=(128-size*scale)//2
+    y0=(64-size*scale)//2
+    d.rectangle((x0-8,0,127-x0+8,63),fill=255)
+    for y,row in enumerate(matrix):
+        for x,dark in enumerate(row):
+            if dark:
+                px=x0+x*scale
+                py=y0+y*scale
+                d.rectangle((px,py,px+scale-1,py+scale-1),fill=0)
+
+
 def render_eyes(d,face,state,settings,now,mode,preview=False):
+    matrix=state.get('wifi_qr')
+    if matrix:
+        draw_setup(d,matrix)
+        return
     if preview or mode=='setup' or (mode in ('sleep','error') and settings.get('awake_eyes',False)):
         mode='idle'
     elif mode=='enroll':
@@ -52,6 +81,7 @@ def display_loop(state,c):
             preview=mode=='setup' and now<state.get('face_preview_until',0)
             settings=state.get('face_preview_config',{}) if preview else c
             contrast=max(0,min(255,round(settings.get('eye_brightness',100)*2.55)))
+            if state.get('wifi_qr'):contrast=200
             if brightness!=contrast:device.contrast(contrast);brightness=contrast
             render_eyes(d,face,state,settings,now,mode,preview)
             pixels=im.tobytes()
@@ -60,7 +90,11 @@ def display_loop(state,c):
                 if previous is None:
                     log.info('OLED actif, première image envoyée')
                 previous=pixels
-            state['oled_status']='Affichage OK';time.sleep(max(.002,1/max(8,min(25,c.get('oled_fps',20)))-(time.monotonic()-now)))
+            state['oled_status']='Affichage OK'
+            if state.get('wifi_qr'):
+                time.sleep(.2)
+                continue
+            time.sleep(max(.002,1/max(8,min(25,c.get('oled_fps',20)))-(time.monotonic()-now)))
         except Exception:previous=None;brightness=None;state['oled_status']='Erreur affichage';log.warning('Erreur affichage OLED');return
 
 def buttons(pins,callback,active_low=False):

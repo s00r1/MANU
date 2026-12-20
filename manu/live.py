@@ -1,6 +1,6 @@
 import asyncio, json, base64, time, contextlib, urllib.parse, logging
 from .core import KeyPool, shared_pool
-from .endpoint import Endpoint, split_cue
+from .endpoint import Endpoint, split_cue, ReplyCue
 from .barge import Interruption
 from . import internet, priority, languages
 from datetime import datetime
@@ -113,6 +113,7 @@ class Live:
             self.state.pop('pending_prompt',None)
             if self.state.get('request_stop'):self.state['request_stop']()
             return 'sleep'
+        if initial:self.state['pending_prompt']=initial=split_cue(initial)[0]
         target=languages.request(initial)
         if target:self.state['spoken_language']=target
         action=await local.music.command(initial) if initial and not target and not control(normalize(initial)) else None
@@ -154,7 +155,7 @@ class Live:
             pending=self.state.get('pending_prompt')
             if pending:
                 metrics.begin();await ws.send(json.dumps(text_turn(pending)))
-            endpoint=Endpoint()
+            endpoint=Endpoint(conversational=guard)
             recognizer=await asyncio.to_thread(local.speech.recognizer if guard else lambda: local.speech.sleep_recognizer(c['sleep_phrase']))
             if self.state.pop('greet_on_connect',False) and not pending:
                 await local.say(greeting(c,profile,self.state))
@@ -196,11 +197,13 @@ class Live:
                     if self.state.get('speech_player') is player:self.state.pop('speech_player',None)
                     player=None
             buffered=guard and isinstance(local.speech,Speech)
+            if buffered and hasattr(local.speech,'cls'):
+                endpoint.cue=await asyncio.to_thread(ReplyCue,local.speech)
             frames=asyncio.Queue(maxsize=300)
             newest_voice=0
             for block in lead:frames.put_nowait((0,block))
             barge=Interruption() if buffered else None
-            meter=Endpoint()
+            meter=Endpoint(conversational=guard)
             async def capture():
                 nonlocal last_activity,cut,replay,newest_voice
                 sequence=0
@@ -234,7 +237,7 @@ class Live:
                             # Only the transcript endpoint can commit the turn.
                             meter.reset()
                         elif not meter.quiet:
-                            newest_voice=sequence
+                            if meter.voiced_frames>=2:newest_voice=sequence
                             self.state['face']='listen'
                     if frames.full():
                         raise TimeoutError('Retard de transcription')
@@ -278,7 +281,8 @@ class Live:
                     if self.state.get('alarm_active'):return 'alarm'
                     if speaking and guard:continue
                     if result:
-                        text=split_cue(result.get('text',''))[0]
+                        text,forced=split_cue(result.get('text',''))
+                        result['forced']=forced or result.get('forced',False)
                         result['text']=text
                         if not text and not waiting_since:self.state['face']='listen'
                         if text:last_activity=time.monotonic()
@@ -316,7 +320,7 @@ class Live:
                                 d=type(d)('send',d.profile,deferred.text+' '+d.text)
                             if deferred and d.kind=='ignore':d=deferred
                             deferred=None
-                            if d.kind=='send' and buffered and newest_voice>sequence:
+                            if d.kind=='send' and buffered and newest_voice>sequence and not result.get('forced'):
                                 deferred=d
                                 continue
                             if d.kind=='unknown' and profile=='invité' and (not wants_enrollment(text) or not c.get('auto_enroll',True) or time.monotonic()<getattr(self,'unknown_until',0)):
@@ -474,6 +478,8 @@ class Live:
                 elif mic is not self.monitor:
                     await terminate(mic)
                 if barge:barge.close()
+                for gate in (meter,endpoint):
+                    if gate.detector:gate.detector.close()
                 if reconnect and replay:
                     # Only complete text turns are transferable. Keep partial audio private.
                     self.state['pending_prompt']=replay

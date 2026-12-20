@@ -117,3 +117,47 @@ class ConversationTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(await app.session('dummy','invité',MagicMock()),'sleep')
             stop.assert_called_once()
             self.assertNotIn('pending_prompt',state)
+
+    def test_microphone_noise_does_not_hold_turn_open(self):
+        from unittest.mock import MagicMock
+        from manu.endpoint import Endpoint
+        from array import array
+        def block(level):
+            return array('h',[level,-level]*800).tobytes()
+        for fallback in (False,True):
+            e=Endpoint(conversational=True)
+            e.detector.close()
+            e.detector=MagicMock()
+            e.detector.speech.return_value=None if fallback else True
+            r=MagicMock()
+            r.AcceptWaveform.return_value=False
+            r.PartialResult.return_value='{"partial":"ma question"}'
+            r.FinalResult.return_value='{"text":"ma question"}'
+            for i in range(32):self.assertIsNone(e.decode(r,block(450)))
+            answers=[]
+            for level in [74,91,104,130,86,114,260]*10:
+                result=e.decode(r,block(level))
+                if result:answers.append(result['text'])
+            self.assertEqual(answers,['ma question'])
+            self.assertFalse(e.active)
+
+    def test_spoken_cue_keeps_previous_phrase(self):
+        import json
+        from unittest.mock import MagicMock
+        from manu.endpoint import Endpoint,ReplyCue
+        recognizer=MagicMock()
+        recognizer.AcceptWaveform.side_effect=[True]+[False]*30
+        recognizer.Result.return_value='{"text":"quelle heure est il"}'
+        recognizer.PartialResult.return_value='{"partial":""}'
+        recognizer.FinalResult.return_value='{"text":"réponds"}'
+        e=Endpoint()
+        e.cue=ReplyCue(MagicMock())
+        def result(text):
+            return json.dumps({'text':text,'result':[dict(conf=.93,start=.42,end=.79)]})
+        for phrase in ('qui répond','personne ne répond','la réponse','réponds en arabe'):
+            e.cue.engine.FinalResult.return_value=result(phrase)
+            self.assertFalse(e.cue.matches(bytes(3200)))
+        e.cue.engine.FinalResult.return_value=result('répond')
+        for b in [(350).to_bytes(2,'little')*1600]*12+[bytes(3200)]:
+            self.assertIsNone(e.decode(recognizer,b))
+        self.assertEqual(e.decode(recognizer,bytes(3200)),dict(text='quelle heure est il',forced=True))

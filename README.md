@@ -1,7 +1,7 @@
 ![MANU · Un regard, une voix, trois boutons](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.0/MANU-Mode-emploi-v1.0.0.pdf"><b>Télécharger le mode d’emploi · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/raw/refs/heads/main/docs/MODE%20D%27EMPLOIS.pdf"><b>Télécharger le mode d’emploi · PDF A4</b></a>　·　
   <a href="#installation">Installation</a>　·　
   <a href="#voix">Voix et débit</a>　·　
   <a href="#aide">Dépannage</a>　·　
@@ -9,14 +9,14 @@
 </p>
 
 <p align="center">
-  <img alt="Version 1.0.0" src="https://img.shields.io/badge/MANU-1.0.0-006D67">
+  <img alt="Version 1.0.1" src="https://img.shields.io/badge/MANU-1.0.1-006D67">
   <img alt="Processeur Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Tests Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### [MANU 1.0.0 · Version stable](https://github.com/s00r1/MANU/releases/tag/v1.0.0)
+### MANU 1.0.1 · Réglage par QR code
 
-[**Télécharger le guide utilisateur (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.0/MANU-Mode-emploi-v1.0.0.pdf) · [Le consulter en ligne](docs/MODE%20D%27EMPLOIS.pdf) · [Télécharger MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.0/MANU-v1.0.0.zip)
+[**Télécharger le guide utilisateur (PDF)**](https://github.com/s00r1/MANU/raw/refs/heads/main/docs/MODE%20D%27EMPLOIS.pdf) · [Le consulter en ligne](docs/MODE%20D%27EMPLOIS.pdf) · [Télécharger MANU (ZIP)](https://github.com/s00r1/MANU/archive/refs/heads/main.zip) · [Release 1.0.0](https://github.com/s00r1/MANU/releases/tag/v1.0.0)
 
 **« Wesh Manu, demain à huit heures, donne-moi la météo à Nantes puis lance la radio. »**
 
@@ -87,10 +87,10 @@ Le script installe les dépendances, crée l’environnement Python dans `/opt/m
 ### 3 · Connecter depuis le téléphone
 
 1. Avant de quitter Internet, prépare une [clé Gemini dans Google AI Studio](https://aistudio.google.com/apikey). Vérifie les quotas et conditions du modèle Live sur ton compte.
-2. Appuie sur **K1** hors radio. Rejoins **MANU-SETUP**. Accepte de rester connecté sans Internet.
+2. Appuie sur **K1** hors radio. Dès que le portail est prêt, un QR code remplace les yeux. Scanne-le avec l’appareil photo du téléphone, confirme la connexion à **MANU-SETUP** et reste connecté sans Internet. Si nécessaire, sélectionne ce réseau dans les réglages Wi-Fi.
 3. Si le portail ne s’ouvre pas, saisis **[http://192.168.77.1](http://192.168.77.1)** dans ton navigateur.
 4. Renseigne ton Wi-Fi. Ouvre **Conversation**, ajoute la clé puis sélectionne **Enregistrer les réglages**.
-5. Appuie sur **K2**. La fermeture du portail est normale. MANU rejoint ton Wi-Fi. Teste « Quelle heure est-il ? ».
+5. Appuie sur **K2**. Le QR code disparaît et les yeux reviennent. MANU rejoint ton Wi-Fi. Teste « Quelle heure est-il ? ».
 
 > [!WARNING]
 > Le portail de proximité est ouvert par défaut, sans mot de passe ni code. Une personne à portée peut consulter les historiques et modifier la configuration. Utilise-le dans un lieu privé et ferme-le avec K2 dès que tu as terminé. Ne publie jamais tes clés, tes sauvegardes ou tes fichiers de configuration.

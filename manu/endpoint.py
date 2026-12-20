@@ -1,4 +1,5 @@
 """Fin de parole locale pour blocs PCM mono de 100 ms."""
+import ctypes as ct
 import json
 import re
 from array import array
@@ -12,36 +13,127 @@ def split_cue(text):
     if not match:
         return text, False
     before = text[:match.start()].strip()
+    if re.search(r"\b(?:est|fait|a|reste|va|faut|sera)[ -](?:il|elle)$",before,re.I):
+        return before,True
     if re.search(r"\b(il|elle|on|je|tu|qui|ne|me|te|lui|ça|ca|personne|pas|mot)$", before, re.I):
         return text, False
     return before, True
 
 
-class Endpoint:
+class ReplyCue:
+    """Check only the tail of a pause, independently of open vocabulary Vosk."""
+    def __init__(self,speech):
+        alternatives=['répond','réponds','stop manu','manu stop','[unk]','réponse',
+                      'qui répond','il répond','personne ne répond','quelle heure est il',
+                      'donne moi','bonjour','demain','attends']
+        self.engine=speech.cls(speech.model,16000,json.dumps(alternatives,ensure_ascii=False))
+        self.engine.SetWords(True)
+
+    def matches(self,pcm):
+        self.engine.Reset()
+        self.engine.AcceptWaveform(pcm[-39040:])
+        result=json.loads(self.engine.FinalResult())
+        words=result.get('result',[])
+        if not words or not split_cue(result.get('text',''))[1]:return False
+        last=words[-1]
+        return last.get('conf',0)>=.72 and last.get('end',0)-last.get('start',0)>=.22
+
+
+class VoiceDetector:
+    """Five WebRTC decisions per 100 ms of 16 kHz mono PCM."""
+    handle=None
+
     def __init__(self):
-        self.floor = 55.
+        try:
+            lib=ct.CDLL('libwebrtc-audio-processing-1.so.3')
+            ptr=ct.c_void_p
+            lib.WebRtcVad_Create.restype=ptr
+            lib.WebRtcVad_Init.argtypes=[ptr]
+            lib.WebRtcVad_set_mode.argtypes=[ptr,ct.c_int]
+            lib.WebRtcVad_Process.argtypes=[ptr,ct.c_int,ptr,ct.c_size_t]
+            lib.WebRtcVad_Free.argtypes=[ptr]
+            lib.WebRtcVad_Free.restype=None
+        except (OSError,AttributeError):
+            return
+        self.lib=lib
+        self.handle=lib.WebRtcVad_Create()
+        if self.handle and (lib.WebRtcVad_Init(self.handle) or lib.WebRtcVad_set_mode(self.handle,2)):
+            self.close()
+
+    def close(self):
+        if self.handle:
+            self.lib.WebRtcVad_Free(self.handle)
+            self.handle=None
+
+    def __del__(self):
+        self.close()
+
+    def speech(self,pcm):
+        if not self.handle or len(pcm)!=3200:return None
+        votes=0
+        for start in range(0,3200,640):
+            vote=self.lib.WebRtcVad_Process(self.handle,16000,pcm[start:start+640],320)
+            if vote<0:return None
+            votes+=vote
+        return votes>=2
+
+
+class Endpoint:
+    def __init__(self, conversational=False):
+        self.cue=None
+        self.detector=VoiceDetector() if conversational else None
+        self.floor = 90. if conversational else 55.
         self.reset()
 
     def reset(self):
         self.lead = deque(maxlen=3)
+        self.tail = deque(maxlen=13)
         self.active = False
         self.quiet = self.frames = self.pauses = 0
         self.partial = ""
         self.segments = []
         self.speaker = {}
         self.voiced_frames = self.chunk_frames = 0
+        self.resume_block = None
 
     def accept(self, pcm):
         samples = array('h', pcm)[::5]
         power = (sum(x*x for x in samples)/max(1,len(samples)))**.5
-        # Keep soft syllables after a clear onset. Do not teach the noise
-        # estimator that a softly spoken word is background noise.
-        voiced = power > (max(72, self.floor*1.65) if self.active else max(95, self.floor*2.6))
+        if self.detector:
+            speech=self.detector.speech(pcm)
+            # Quiet background on a high-gain USB mic still has nonzero RMS.
+            # Keep estimating it during pauses, without absorbing loud speech.
+            if speech is None:
+                voiced=power>max(170,self.floor*2.15)
+            else:
+                # WebRTC keeps voting for speech for a while after a loud word.
+                # At USB gain 100 the room alone often measures 70-130 RMS.
+                threshold=max(145,self.floor*1.7)
+                voiced=speech and power>threshold
+            if not voiced:
+                self.floor+=.08*(min(power,self.floor*1.6)-self.floor)
+                self.floor=max(60.,self.floor)
+            # Ignore a single transient in a pause. Replay the first block
+            # when the next block confirms a real continuation.
+            if voiced and not self.active:
+                if self.resume_block is None:
+                    self.resume_block=pcm
+                    self.lead.append(pcm)
+                    return b''
+            if voiced and self.active and self.quiet>=3:
+                if self.resume_block is None:
+                    self.resume_block=pcm
+                    self.frames+=1
+                    return b''
+                pcm=self.resume_block+pcm
+            self.resume_block=None
+        else:
+            voiced=power > (max(72,self.floor*1.65) if self.active else max(95,self.floor*2.6))
+            if not voiced and not self.active:
+                self.floor+=.08*(power-self.floor)
         if voiced:
-            self.voiced_frames += 1
-            self.partial = ""
-        if not voiced and not self.active:
-            self.floor += .08*(power-self.floor)
+            self.voiced_frames+=1
+            self.partial=""
         if not self.active:
             if not voiced:
                 self.lead.append(pcm)
@@ -63,7 +155,7 @@ class Endpoint:
             return 22 if self.voiced_frames>=25 else 16
         if self.voiced_frames>=50 or self.pauses>=2:
             return 19
-        if self.voiced_frames>=20 or self.pauses:
+        if self.voiced_frames>=20 or self.pauses or (self.detector and self.frames-self.quiet>=15):
             return 15
         return 10
 
@@ -74,18 +166,22 @@ class Endpoint:
             self.speaker={k:result[k] for k in ('spk','spk_frames') if k in result}
 
     def decode(self, recognizer, pcm):
+        if self.cue:self.tail.append(pcm)
         data = self.accept(pcm)
         if not data:
             return None
         # The application owns the endpoint. Keep a little silence between
         # clauses but do not spend CPU decoding a long silent tail.
-        if self.quiet<=3:
+        if self.quiet<=(6 if self.detector else 3):
             if recognizer.AcceptWaveform(data):
                 self.remember(json.loads(recognizer.Result()))
                 self.chunk_frames=0
-        if self.quiet in (2,3):
+        if self.quiet in (2,3,6):
             self.partial=json.loads(recognizer.PartialResult()).get('partial','')
-        if self.quiet < self.delay():
+        cue=False
+        if self.quiet==2 and self.cue and not split_cue(self.partial)[1]:
+            cue=self.cue.matches(b''.join(self.tail))
+        if not cue and self.quiet < self.delay():
             # Bound Vosk decoder work without treating a chunk as a complete turn.
             if self.chunk_frames>=300 and not self.quiet:
                 self.remember(json.loads(recognizer.FinalResult()))
@@ -99,7 +195,7 @@ class Endpoint:
         self.reset()
         text, forced = split_cue(result.get('text',''))
         result['text'] = text
-        result['forced'] = forced
+        result['forced'] = forced or cue
         return result
 
 

@@ -1,5 +1,12 @@
 # Historique de MANU
 
+## v1.0.1 · Écoute et configuration Wi-Fi
+
+- Détection de voix et filtrage des bruits courts pour éviter une écoute sans fin après la question.
+- Détection complémentaire de « réponds » à la fin de la demande.
+- QR code Wi-Fi sur le NanoHat quand le portail K1 est prêt. Retour aux yeux avec K2. Le smartphone peut demander une confirmation.
+- Pour mettre à jour une carte, relancer l’installation afin d’ajouter la dépendance Python qrcode.
+
 ## [v1.0.0](docs/RELEASE-v1.0.0.md) · Première version stable
 
 - [Mode d’emploi à télécharger](https://github.com/s00r1/MANU/releases/download/v1.0.0/MANU-Mode-emploi-v1.0.0.pdf) et archive accompagnée de sommes de contrôle.
