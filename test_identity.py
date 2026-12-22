@@ -16,7 +16,7 @@ from manu.portal import create_portal
 from manu.radio import listen
 from manu.settings_api import home, update
 from manu.styles import direction
-from manu.turns import route
+from manu.turns import route, note_speaker, speaker_status
 from manu.voice import greeting, phrases
 
 
@@ -74,6 +74,24 @@ class Settings(unittest.TestCase):
         self.assertNotIn('voiceprints',c['profiles']['Anaïs'])
         with self.assertRaises(ValueError):update(self.store,{},dict(new_profile='Anais'))
         with self.assertRaises(ValueError):update(self.store,{},dict(new_profile='Bob'))
+
+    def test_last_speaker_diagnostic_never_stores_audio_or_guesses(self):
+        state={}
+        c=self.store.config
+        sample=dict(spk_frames=110,spk=[1.,0.],text='private words')
+        note_speaker(state,c,sample,'invité')
+        self.assertIn('Aucune voix apprise',speaker_status(state,c))
+        c['profiles']['Alice']=dict(voice_consent=True,voiceprints=[[1.,0.]])
+        note_speaker(state,c,{},'invité')
+        self.assertIn('trop brève',speaker_status(state,c))
+        note_speaker(state,c,sample,'Alice')
+        self.assertIn('Voix reconnue — Alice',home(self.store,state,'nonce'))
+        self.assertNotIn('private words',str(state))
+        self.assertNotIn('spk',str(state))
+        del c['profiles']['Alice']
+        self.assertNotIn('Alice',speaker_status(state,c))
+        c['speaker_guard']=False
+        self.assertIn('Audio direct',speaker_status(state,c))
 
     def test_invalid_edit_is_atomic(self):
         s = self.store

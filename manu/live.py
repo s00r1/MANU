@@ -15,7 +15,7 @@ from .alarms import ALARM_TOOL
 from .face import FACE_TOOL, expression
 from .memory import MEMORY_TOOL
 from .reliability import Calls, classify, retry_delay
-from .turns import route, Metrics, text_turn
+from .turns import route, Metrics, text_turn, note_speaker
 from .enrollment import enroll, enroll_group
 from .room import Room
 from .local import local_answer, wants_enrollment
@@ -100,7 +100,7 @@ class Live:
                                 profile=await (enroll_group(local,handoff['sample']) if room.enabled and room.participants and c.get('quick_group_enroll',True) else enroll(local,handoff['sample']))
                                 if profile=='invité':self.unknown_until=time.monotonic()+120
                                 break
-                            if room.join(profile):await asyncio.to_thread(self.store.mark_seen,profile)
+                            if room.join(profile) or not room.enabled:await asyncio.to_thread(self.store.mark_seen,profile)
                             self.state['profile']=profile;local.local_profile=profile;self.state['pending_prompt']=handoff['text']
                             self.calls=Calls();metrics.switches+=1;network_attempts=0
                             continue
@@ -170,6 +170,13 @@ class Live:
         if self.state.get('spoken_language'):
             prompt+=' Langue active de la conversation : '+style['language']+'.'
         prompt+=custom(c,profile)
+        if profile=='invité':
+            prompt+=('\nLe micro n’a identifié aucun profil avec certitude. Ne devine jamais le prénom '
+                     'à partir du contexte et ne prétends pas avoir reconnu la voix. Si on te demande '
+                     'qui parle, précise que le profil invité est actif et propose une phrase plus longue.'
+                     if guard else '\nAudio direct. L’identification est inactive. Ne prétends pas avoir reconnu la voix.')
+        else:
+            prompt+='\nSi on te demande quelle voix tu reconnais, indique uniquement le profil actif, '+profile+'.'
         # Last, after all examples and memories. Do not model a literal cue.
         prompt+=('\nLa longueur et la fin demandées par la personne priment sur le style par défaut. '
                  'Achève ta dernière phrase naturellement, puis garde le silence. '
@@ -385,6 +392,7 @@ class Live:
                                 return 'reconnect'
                             d=route(c['profiles'],profile,result,c['speaker_threshold'],c.get('speaker_margin',.10),c['sleep_phrase'])
                             if d.kind=='sleep':return 'sleep'
+                            if d.kind!='ignore':note_speaker(self.state,c,result,d.profile)
                             if wants_enrollment(text) and c.get('auto_enroll',True) and (d.kind!='unknown' or not result.get('spk')):
                                 self.state['speaker_handoff']={'kind':'enroll','profile':d.profile,'sample':result}
                                 return 'switch'

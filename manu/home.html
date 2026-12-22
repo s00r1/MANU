@@ -75,6 +75,7 @@ registerSelect.addEventListener('change',showExample);showExample();
 <small>Ces consignes passent avant le personnage et les consignes individuelles. Laisse vide pour garder le style choisi.</small>
 <label>Reconnaissance<select name="mode" id="mode"><option value="guard" @@guard@@>Profils vocaux</option><option value="direct" @@direct@@>Audio direct · plus rapide</option></select></label>
 <small id="how">@@learned@@ voix apprise(s). En mode Profils vocaux, chaque phrase est identifiée et transcrite ici en français. Gemini reçoit le texte. En audio direct, Google reçoit le son et la conversation reste en invité.</small>
+<p class="tip" id="speaker-check">@@speakercheck@@</p>
 <label>Nouvelle personne (facultatif)<input name="new_profile" maxlength="60" placeholder="Prénom de la personne" autocomplete="off"></label>
 <small>Pour chaque personne, enregistre puis appuie sur K2. Elle donne son accord à voix haute et répète trois phrases. La reconnaissance s’active après l’apprentissage. <a href="/advanced#people">Voir ou réapprendre les voix</a></small>
 <label>Ajouter une clé Gemini<input type="password" name="api_key" autocomplete="new-password" placeholder="Laisser vide pour conserver"></label>

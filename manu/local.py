@@ -373,6 +373,7 @@ class Local:
         if self.speech is None:
             self.speech=await asyncio.to_thread(Speech,self.store.path/'models');self.state['speech_engine']=self.speech
         from .enrollment import enroll, voice_vector, ask
+        from .turns import note_speaker
         r=self.speech.recognizer();mic=None
         detector=None
         recent=deque(maxlen=100)
@@ -539,6 +540,7 @@ class Local:
                     await self.music.stop()
                     self.local_profile=(identify(c['profiles'],voice_vector(result),c['speaker_threshold'],c.get('speaker_margin',.10))
                                         if c.get('speaker_guard',True) else 'invité')
+                    note_speaker(self.state,c,result,self.local_profile)
                     request=wake_request(text,wake,c['name'])
                     if not request and not self.state.get('alarm_active'):
                         await terminate(mic)

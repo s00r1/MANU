@@ -6,6 +6,7 @@ from .tempo import OFFSETS,combination,suggested
 from .audio import VOICES
 from .core import edit_keys, shared_pool
 from .voice import BANK
+from .turns import speaker_status
 from . import priority, identity
 from .styles import REGISTERS
 from .personality import PRESETS, DEFAULT_PERSONALITY, style_text
@@ -39,7 +40,7 @@ def home(store,state,token):
     enrolled=sum(bool(p.get('voiceprints') and p.get('voice_consent'))
                  for n,p in c['profiles'].items() if n!='invité')
     values={'name':escape(c['name']),'style':escape(style_text(c)),
-            'learned':str(enrolled),'registers':registers,'csrf':token,'ssid':escape(c.get('wifi_ssid',''),quote=True),
+            'speakercheck':escape(speaker_status(state,c)),'learned':str(enrolled),'registers':registers,'csrf':token,'ssid':escape(c.get('wifi_ssid',''),quote=True),
             'volume':str(int(c['volume'])),'voices':options,
             'mode':'Clé enregistrée' if c['keys'] else 'Clé à ajouter',
             'guard':'selected' if c.get('speaker_guard',True) else '',
