@@ -129,8 +129,8 @@ Die Auswahl gilt für das laufende Gespräch. Die Startsprache legst du unter **
 ### Erweiterte Einstellungen
 
 - **Personnalité** · 24 Sprachstile, 22 Betonungen und 23 Charaktere. Regle Humor, Sarkasmus, Herzlichkeit, Energie, Neugier, Eigeninitiative, Empathie, Förmlichkeit und Verspieltheit.
-- **Personnes** · Erfasse Stimmen mit Einwilligung. Profile haben Vorrang vor globalen Einstellungen. Persönliche Erinnerungen bleiben vom Gruppengespräch getrennt. Sprecher können verwechselt werden.
-- **Conversation** · Ändere Aktivierungs- und Stoppformel. Profils vocaux erkennt Sprecher lokal und sendet Text. Audio direct sendet Ton an Gemini. Lokale Befehle bleiben französisch.
+- **Personnes** · Lege für jede Person ein Profil an, speichere und drücke K2. Jede Person stimmt mündlich zu und wiederholt drei Sätze. **Profils vocaux** transkribiert jede Frage lokal auf Französisch und sendet den Text an Gemini. Bei Unsicherheit gilt der Gastmodus. Private Erinnerungen bleiben vom Gruppengespräch getrennt.
+- **Conversation** · Benenne den Assistenten um und prüfe nach dem Speichern die angezeigten Befehle. Bei **Léo** funktionieren „Wesh Léo“, „Léo“ oder „Stop Léo“. Eigene Befehle ersetzen diese Varianten. Gemeinsame Anweisungen haben Vorrang vor Rollen und individuellen Vorgaben. Mit K2 übernehmen.
 - **Audio et matériel** · Teste Mikrofon und Lautsprecher. Regle Verstärkung, Rauschschwelle und Lautstärken. Die Klinkenbuchse erfordert Aktivlautsprecher. USB dient eventuell nur zur Stromversorgung.
 - **Visage** · Vorschau der Augen, Form, Ausdruck, Blinzeln und Helligkeit.
 - **Musique** · Richte Sender und lokale Dateien ein. Die Suche nach Name, Sprache, Genre und Land hängt von Radio Browser und verfügbaren Streams ab.

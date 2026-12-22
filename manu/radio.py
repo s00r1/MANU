@@ -127,20 +127,21 @@ def heard(words):
     return phrase if pos>=0 else None
 
 
-def listen(recognizer,pcm,armed=False,wake='wesh manu',stop_phrase='Manu stop'):
-    from .priority import matches_stop
+def listen(recognizer,pcm,armed=False,wake='wesh manu',stop_phrase='Manu stop',name='Manu'):
+    from .priority import matches_stop,wake_phrases,plain
     done=recognizer.AcceptWaveform(pcm)
     result=json.loads(recognizer.Result() if done else recognizer.PartialResult())
     text=result.get('text') or result.get('partial','')
-    if matches_stop(text,stop_phrase):
+    if matches_stop(text,stop_phrase,name):
         recognizer.Reset()
         return 'priority_stop'
     # A broadcast can contain command words. Require an address first.
-    greeting=next((phrase for phrase in (wake,'wesh manu','salut manu','bonjour manu') if phrase and ' '+phrase+' ' in ' '+text+' '),None)
-    addressed=bool(greeting) or 'manu' in text.split()
-    tail=text.rsplit(greeting or 'manu',1)[-1] if addressed else text
+    text=plain(text)
+    greeting=next((plain(phrase) for phrase in wake_phrases(wake,name) if ' '+plain(phrase)+' ' in ' '+text+' '),None)
+    addressed=bool(greeting)
+    tail=text.rsplit(greeting,1)[-1] if addressed else text
     phrase=heard(tail) if armed or addressed else None
     if phrase or len(text)>220:recognizer.Reset()
     if phrase:return phrase
-    if greeting and not armed:return 'manu'
+    if greeting and not armed and (greeting!=plain(name) or plain(wake)==greeting):return 'manu'
     return ''

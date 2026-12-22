@@ -129,8 +129,8 @@ Değişiklik geçerli sohbet boyunca sürer. Başlangıç dilini K1’de **Langu
 ### Gelişmiş ayarlar
 
 - **Personnalité** · 24 konuşma tarzı, 22 tonlama ve 23 karakter. Mizah, alaycılık, sıcaklık, enerji, merak, girişkenlik, empati, resmiyet ve şakacılığı ayarla.
-- **Personnes** · Sesleri izin alarak kaydet. Profil tercihleri genel ayarlardan önceliklidir. Kişisel anılar grup sohbetinden ayrı tutulur. Konuşmacı yanlış tanınabilir.
-- **Conversation** · Uyandırma ve durdurma ifadelerini değiştir. Profils vocaux konuşmacıyı yerel olarak tanır ve metin gönderir. Audio direct sesi Gemini’ye gönderir. Yerel komutlar Fransızcadır.
+- **Personnes** · Her kişi için bir profil oluşturun, kaydedin ve K2’ye basın. Herkes sesli onay verir ve üç cümleyi tekrarlar. **Profils vocaux** her Fransızca isteği cihazda yazıya döker ve metni Gemini’ye gönderir. Ses belirsizse misafir modu kullanılır. Özel anılar grup konuşmasından ayrı tutulur.
+- **Conversation** · Asistanın adını değiştirin ve kaydettikten sonra görünen komutları kontrol edin. **Léo** için “Wesh Léo”, “Léo” veya “Stop Léo” deyin. Özel komutlar bu seçeneklerin yerini alır. Ortak talimatlar karakter ve bireysel talimatlardan önce gelir. Uygulamak için K2’ye basın.
 - **Audio et matériel** · Mikrofon ve hoparlörü dene. Kazanç, gürültü eşiği ve ses düzeylerini ayarla. Jak çıkışı aktif hoparlör gerektirir. USB kablosu yalnızca güç sağlıyor olabilir.
 - **Visage** · Gözleri önizle, şekli, ifadeyi, göz kırpmayı ve parlaklığı ayarla.
 - **Musique** · İstasyonları ve yerel dosyaları ayarla. Ad, dil, tür ve ülkeye göre arama Radio Browser’a ve yayınların kullanılabilirliğine bağlıdır.

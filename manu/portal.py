@@ -7,8 +7,8 @@ from .scenarios import parse_lines
 from .face import EXPRESSIONS
 from .audio import devices, audio_choices, test_audio, VOICES
 from .core import edit_keys, shared_pool
-from . import priority
-from .personality import PRESETS, TRAITS, DEFAULT_PERSONALITY, validate_personality
+from . import identity, vocabulary
+from .personality import style_text, PRESETS, TRAITS, DEFAULT_PERSONALITY, validate_personality
 from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
 E=lambda s:html.escape(str(s),quote=True)
 STYLE='''<meta name="viewport" content="width=device-width, initial-scale=1"><style>body{background:#10141c;color:#e8eef6;font:16px system-ui;max-width:760px;margin:auto;padding:20px}h1{color:#a7eaff}section{background:#1b2330;border:1px solid #334052;padding:18px;border-radius:16px;margin:12px 0}label{display:block;margin:12px 0 4px}input,textarea,select{box-sizing:border-box;width:100%;padding:12px;background:#101722;color:white;border:1px solid #526075;border-radius:8px;font:inherit}button{background:#b3edff;border:0;border-radius:9px;padding:13px;font-weight:bold;margin:10px 0}small{color:#a9b5c5}pre{white-space:pre-wrap;overflow-wrap:anywhere}input[type=checkbox]{width:auto} input[type=range]{padding:0;accent-color:#b3edff} nav{display:flex;flex-wrap:wrap;gap:8px} a{color:#a7eaff} nav a{padding:7px;background:#1b2330;border-radius:6px} h2{scroll-margin-top:82px}nav{position:sticky;top:0;z-index:3;background:#10141c;padding:8px 0;overflow:auto;flex-wrap:nowrap}nav a{white-space:nowrap;flex-shrink:0}details{border:1px solid #334052;padding:12px;border-radius:12px;margin:12px 0}summary{cursor:pointer;font-weight:650;color:#b3edff}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #b3edff;outline-offset:2px} @media(max-width:480px){body{padding:12px}section{padding:13px}} @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}</style>'''
@@ -105,14 +105,14 @@ def create_portal(store,state,host='192.168.77.1',port=80,*,direct=False):
                 return f'<label for="{k}">{E(title)} : <output id="out_{k}">{val}</output> %</label><input id="{k}" name="{k}" type="range" min="{low}" max="{high}" value="{val}" oninput="document.getElementById(&quot;out_{k}&quot;).textContent=this.value">'
             opts=''.join(f'<option {"selected" if n==selected else ""}>{E(n)}</option>' for n in c['profiles'])
             history='\n'.join(f'{r}: {s}' for r,s in store.history(selected,1000))
-            b='<a href="/simple">← Accueil</a><h1>Réglages avancés</h1><p><a href="/diagnostics">Diagnostic matériel et connexion</a></p><nav><a href="#wifi">Wi-Fi</a><a href="#gemini">IA</a><a href="#voice">Voix</a><a href="#people">Personnes</a><a href="#music">Musique</a><a href="#audio">Audio</a><a href="#clock">Heure &amp; réveils</a><a href="#face">Visage</a></nav><form method="post" action="/save"><input type="hidden" name="csrf" value="'+token+'">'
+            b='<a href="/simple">← Accueil</a><h1>Réglages avancés</h1><p><a href="/diagnostics">Diagnostic matériel et connexion</a></p><nav><a href="#wifi">Wi-Fi</a><a href="#gemini">IA</a><a href="#voice">Voix</a><a href="#people">Personnes</a><a href="#music">Musique</a><a href="#audio">Audio</a><a href="#clock">Heure &amp; réveils</a><a href="#face">Visage</a></nav><form method="post" action="/save"><input type="hidden" name="full_form" value="1"><input type="hidden" name="csrf" value="'+token+'">'
             b+='<section id="wifi"><h2>Connexion Wi-Fi</h2>'+field('wifi_ssid','Nom du réseau')+field('wifi_password','Mot de passe (vide = conserver)','password','')+field('interface','Interface Wi-Fi')+f'<label><input type="checkbox" name="open_hotspot" {"checked" if c.get("open_hotspot",True) else ""}> Hotspot K1 ouvert (sans mot de passe Wi-Fi ni code web)</label><small>Toute personne connectée peut consulter les historiques et modifier les réglages. K2 ferme le portail. Décoche pour activer WPA2 au prochain K1.</small></section>'
             pool=shared_pool(state,c['keys'])
             key_rows=''.join(f'<label><input type="checkbox" name="remove_key_{k["index"]}"> Retirer clé n°{k["index"]} — '+('active' if k['active'] else 'disponible' if k['available'] else 'refusée' if k['retry_seconds'] is None else f'pause {k["retry_seconds"]} s')+'</label>' for k in pool.status())
             b+='<section id="gemini"><h2>Gemini Live • clés API</h2>'+field('model','Identifiant du modèle')+'<p><a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer">Créer une clé Gemini dans AI Studio</a> (Internet requis ; à ouvrir avant K1).</p>'+f'<p>{len(c["keys"])} clé(s) enregistrée(s). Elles ne sont jamais affichées.</p>'+key_rows+area('keys','Nouvelles clés : une par ligne (32 maximum)')+'<label>Mode de gestion des clés</label><select name="keys_mode"><option value="append">Ajouter aux clés existantes</option><option value="replace">Remplacer la liste par les nouvelles clés</option></select><label><input type="checkbox" name="remove_keys"> Supprimer toutes les clés</label><small>Reconnexion automatique après quota sur une autre clé autorisée. Les quotas restent partagés au niveau du projet Google.</small>'+f'<input type="hidden" name="free_search_form" value="1"><label><input type="checkbox" name="free_search" {"checked" if c.get("free_search",True) else ""}> Recherche web sans clé supplémentaire</label><small>Les mots clés ou la ville sont envoyés aux services publics concernés. Web, météo, sport, actualités et autres sources. Des limites de requêtes peuvent s’appliquer.</small><label><input type="checkbox" name="search"  {"checked" if c["search"] else ""}> Recherche Google (vérifier le tarif du projet)</label></section>'
-            b+='<section id="voice"><h2>Personnalité</h2>'+field('name','Nom')+choice('voice','Voix Gemini',VOICES,c['voice'])+field('tone','Tonalité')+field('speed','Débit souhaité')+area('style','Langage et comportement',c['style'])+personality_fields('global_',c.get('personality',{}))+field('wake_phrase','Phrase de réveil (ex. Wesh Manu)')+field('stop_phrase','Phrase d’arrêt immédiat (comme K3)')+field('sleep_phrase','Autre phrase de veille en conversation')+f'<label><input type="checkbox" name="auto_enroll" {"checked" if c.get("auto_enroll",True) else ""}> Autoriser la commande « apprends ma voix » (accord oral obligatoire)</label>'+field('idle_seconds','Veille automatique (secondes)','number')+'</section>'
+            b+='<section id="voice"><h2>Personnalité</h2>'+field('name','Nom')+choice('voice','Voix Gemini',VOICES,c['voice'])+field('tone','Tonalité')+field('speed','Débit souhaité')+area('style','Instructions pour tous (prioritaires sur le personnage et les profils)',style_text(c))+personality_fields('global_',c.get('personality',{}))+'<p>Les phrases contenant le nom suivent le renommage. Tu peux aussi les remplacer par deux commandes indépendantes.</p>'+field('wake_phrase','Phrase de réveil')+field('stop_phrase','Phrase d’arrêt immédiat (comme K3)')+field('sleep_phrase','Autre phrase de veille en conversation')+f'<label><input type="checkbox" name="auto_enroll" {"checked" if c.get("auto_enroll",True) else ""}> Autoriser la commande « apprends ma voix » (accord oral obligatoire)</label>'+field('idle_seconds','Veille automatique (secondes)','number')+'</section>'
             links=' '.join('<a style="color:#a7eaff" href="/?profile='+urllib.parse.quote(n,safe='')+'#people">'+E(n)+' ('+('voix apprise' if c['profiles'][n].get('voiceprints') else 'invité' if n=='invité' else 'à apprendre')+')</a>' for n in c['profiles'])
-            b+='<section id="people"><h2>Personnes et mémoire</h2><p>'+E(len(c['profiles'])-1)+' personne(s) enregistrée(s), plus le mode invité.</p><label for="person_filter">Rechercher une personne</label><input id="person_filter" type="search" placeholder="Prénom" autocomplete="off" oninput="filterPeople()"><div id="person_links" style="display:flex;flex-wrap:wrap;gap:8px">'+links+'</div><script>function filterPeople(){const q=document.getElementById("person_filter").value.toLocaleLowerCase();for(const a of document.querySelectorAll("#person_links a")){a.hidden=!a.textContent.toLocaleLowerCase().includes(q);}}</script><input type="hidden" name="selected_profile" value="'+E(selected)+'"><h3>'+E(selected)+'</h3><label>Nouveau profil (facultatif ; les réglages ci-dessous seront appliqués au nouveau profil, puis apprentissage au prochain K2)</label><input name="new_profile" maxlength="60">'+area('profile_style','Langage du profil',p.get('style',''))+area('profile_tone','Ton personnalisé',p.get('tone',''))+choice('profile_voice','Voix spécifique',['']+VOICES,p.get('voice',''))+field('profile_speed','Débit spécifique',value=p.get('speed',''))+area('preferences','Préférences mémorisées',p.get('preferences',''))+personality_fields('person_',p.get('personality',{}),True)
+            b+='<section id="people"><h2>Personnes et mémoire</h2><p>'+E(len(c['profiles'])-1)+' personne(s) enregistrée(s), plus le mode invité.</p><label for="person_filter">Rechercher une personne</label><input id="person_filter" type="search" placeholder="Prénom" autocomplete="off" oninput="filterPeople()"><div id="person_links" style="display:flex;flex-wrap:wrap;gap:8px">'+links+'</div><script>function filterPeople(){const q=document.getElementById("person_filter").value.toLocaleLowerCase();for(const a of document.querySelectorAll("#person_links a")){a.hidden=!a.textContent.toLocaleLowerCase().includes(q);}}</script><input type="hidden" name="selected_profile" value="'+E(selected)+'"><h3>'+E(selected)+'</h3><label>Nouveau profil (facultatif). Saisis un prénom différent puis enregistre. Seuls les champs individuels modifiés sont repris. Après K2, donne ton accord oral et répète trois phrases. Les profils vocaux s’activent après apprentissage.</label><input name="new_profile" maxlength="60">'+area('profile_style','Instructions individuelles complémentaires',p.get('style',''))+area('profile_tone','Ton personnalisé',p.get('tone',''))+choice('profile_voice','Voix spécifique',['']+VOICES,p.get('voice',''))+field('profile_speed','Débit spécifique',value=p.get('speed',''))+area('preferences','Préférences mémorisées',p.get('preferences',''))+personality_fields('person_',p.get('personality',{}),True)
             if selected!='invité':
                 b+=f'<p>Échantillons vocaux : {len(p.get("voiceprints",[]))} (2 à 3 pour un profil appris)</p><label><input type="checkbox" name="voice_consent" {"checked" if p.get("voice_consent") else ""}> Cette personne accepte la reconnaissance vocale et la mémoire individuelle.</label><label><input type="checkbox" name="enroll"> Enregistrer la voix au prochain K2 (MANU pose trois questions et demande l’accord oral)</label><label><input type="checkbox" name="forget_voice"> Supprimer les empreintes vocales</label><label><input type="checkbox" name="delete_profile"> Supprimer ce profil, ses préférences et ses conversations</label>'
             if selected!='invité':
@@ -178,7 +178,7 @@ window.addEventListener('hashchange',chooseSection);chooseSection();
                 except OSError:return self.payload({'error':'Enregistrement impossible.'},status=500)
                 if 'application/json' in self.headers.get('Accept',''):
                     return self.payload(result)
-                return self.reply('<h1>Réglages enregistrés</h1><p>Appuie sur K2 pour revenir au Wi-Fi.</p><a href="/simple">Retour</a>')
+                return self.reply('<h1>Réglages enregistrés</h1><p>'+E(result['confirmation'])+'</p><a href="/simple">Retour</a>')
             if self.path=='/login':
                 ip=self.client_address[0]; now=time.monotonic()
                 with attempt_lock:
@@ -212,18 +212,32 @@ window.addEventListener('hashchange',chooseSection);chooseSection();
                 self.send_response(200);self.send_header('Content-Type','text/plain; charset=utf-8');self.send_header('Cache-Control','no-store');self.send_header('Content-Length',str(len(msg)));self.end_headers();self.wfile.write(msg);return
             if self.path!='/save' or not self.authorized() or not same_token(data.get('csrf',''),token):return self.reply('Accès refusé',403)
             c=store.config;notices=[]
-            try:stop_phrase=priority.validate(data.get('stop_phrase',c.get('stop_phrase',priority.DEFAULT)),data.get('wake_phrase',c['wake_phrase']))
-            except ValueError as exc:return self.reply(str(exc),400)
             with store.lock:
-                c['stop_phrase']=stop_phrase
+                try:patch=identity.resolve(c,data,state)
+                except ValueError as exc:return self.reply(E(exc),400)
+                if len(data.get('style',''))>4000:return self.reply('Limite les instructions à 4 000 caractères.',400)
+                full=data.get('full_form')=='1'
                 old=data.get('selected_profile',c['active_profile']);old=old if old in c['profiles'] else 'invité'
-                new=data.get('new_profile','').strip()[:60]
-                creating=bool(new and new.casefold() not in {n.casefold() for n in c['profiles']})
+                new=identity.label(data.get('new_profile',''))
+                if new and (len(new)>60 or not vocabulary.words(new)):return self.reply('Vérifie le prénom du nouveau profil.',400)
+                creating=bool(new and vocabulary.plain(new) not in {vocabulary.plain(n) for n in c['profiles']})
+                if new and not creating:return self.reply('Ce prénom existe déjà. Sélectionne le profil correspondant.',400)
+                before=(c['name'],c['style'],c['tone'],c['speed'])
+                c.update(patch)
                 if creating:
+                    # The browser posts every field for the previously displayed person.
+                    previous=c['profiles'][old]
+                    for k in ('voice','speed','tone','style','preferences'):
+                        field=k if k=='preferences' else 'profile_'+k
+                        if data.get(field,'').replace('\r\n','\n')==previous.get(k,'').replace('\r\n','\n'):
+                            data.pop(field,None)
+                    for k,v in previous.get('personality',{}).items():
+                        if data.get('person_'+k)==str(v):data.pop('person_'+k)
                     old=new;c['profiles'][old]={'style':'','tone':'','preferences':'','personality':{},'voice_consent':False}
                 p=c['profiles'][old]
-                for key in ('name','voice','tone','speed','style','model','wifi_ssid','interface','oled_driver','wake_phrase','sleep_phrase'):
-                    if key in data:c[key]=data[key].strip()[:4000]
+                previous_instructions=tuple(p.get(k,'') for k in ('style','tone','speed','preferences'))
+                for key in ('voice','tone','speed','style','model','wifi_ssid','interface','oled_driver','sleep_phrase'):
+                    if key in data:c[key]=data[key].replace('\r\n','\n').strip()[:4000]
                 for k,cmd in [('mic','arecord'),('speaker','aplay')]:
                     if data.get(k) in [*audio_choices(cmd),c[k]]:c[k]=data[k]
                 for key in ('oled_bus','oled_address','idle_seconds','volume'):
@@ -258,7 +272,7 @@ window.addEventListener('hashchange',chooseSection);chooseSection();
                 c['idle_seconds']=max(15,min(3600,c['idle_seconds']));c['volume']=max(0,min(100,c['volume']));c['oled_bus']=max(0,min(16,c['oled_bus']));c['oled_address']=max(3,min(119,c['oled_address']))
                 if c['oled_driver'] not in ('ssd1306','sh1106'):c['oled_driver']='ssd1306'
                 if c['voice'] not in VOICES:c['voice']='Puck'
-                try:c['speaker_threshold']=max(.5,min(.95,float(data.get('speaker_threshold',.72))))
+                try:c['speaker_threshold']=max(.5,min(.95,float(data.get('speaker_threshold',c.get('speaker_threshold',.72)))))
                 except ValueError:pass
                 if data.get('wifi_password'):c['wifi_password']=data['wifi_password']
                 removed=[i for i in range(1,len(c['keys'])+1) if 'remove_key_'+str(i) in data]
@@ -269,24 +283,29 @@ window.addEventListener('hashchange',chooseSection);chooseSection();
                 for k,low,high in [('response_timeout',10,120),('oled_fps',8,25),('group_turn_limit',4,40)]:
                     try:c[k]=max(low,min(high,int(data[k])))
                     except (KeyError,ValueError):pass
-                c['search']='search' in data
+                if full or 'search' in data:c['search']='search' in data
                 if 'free_search_form' in data:c['free_search']='free_search' in data
-                if not c.get('wake_phrase','').strip():c['wake_phrase']='wesh manu'
                 if not c.get('sleep_phrase','').strip():c['sleep_phrase']='ta gueule wesh'
-                for flag in ('guest_memory','full_duplex','gpio_active_low','open_hotspot','auto_enroll','speaker_guard','group_context','quick_group_enroll'):c[flag]=flag in data
+                for flag in ('guest_memory','full_duplex','gpio_active_low','open_hotspot','auto_enroll','speaker_guard','group_context','quick_group_enroll'):
+                    if full or flag in data:c[flag]=flag in data
                 c['personality']=validate_personality({k:data.get('global_'+k) for k in (*PRESETS,*TRAITS)}) if any('global_'+k in data for k in (*PRESETS,*TRAITS)) else c.get('personality',{})
-                c['stations']={}
+                if 'stations' in data:c['stations']={}
                 for line in data.get('stations','').splitlines():
                     name,sep,url=line.partition('|')
                     if sep and name.strip() and url.strip().startswith(('https://','http://')):c['stations'][name.strip()[:100]]=url.strip()[:2048]
-                p['voice']=data.get('profile_voice','')[:100];p['speed']=data.get('profile_speed','')[:100]
+                for k in ('voice','speed'):
+                    if 'profile_'+k in data:p[k]=data['profile_'+k][:100]
                 if any('person_'+k in data for k in (*PRESETS,*TRAITS)):p['personality']=validate_personality({k:data.get('person_'+k) for k in (*PRESETS,*TRAITS)},True)
-                if old!='invité':
-                    p['voice_consent']='voice_consent' in data
-                    if not p['voice_consent'] or 'forget_voice' in data:p.pop('voiceprints',None)
-                    if 'enroll' in data and p['voice_consent']:c['enroll_profile']=old
-                    elif c.get('enroll_profile')==old:c['enroll_profile']=''
-                for k,form in [('style','profile_style'),('tone','profile_tone'),('preferences','preferences')]:p[k]=data.get(form,'')[:4000]
+                if not creating and old!='invité':
+                    if full or 'voice_consent' in data:p['voice_consent']='voice_consent' in data
+                    if not p.get('voice_consent') or 'forget_voice' in data:p.pop('voiceprints',None)
+                    if 'enroll' in data and 'forget_voice' not in data:c['enroll_profile']=old
+                    elif c.get('enroll_profile')==old and ('forget_voice' in data or (full and not p.get('voice_consent'))):c['enroll_profile']=''
+                for k,form in [('style','profile_style'),('tone','profile_tone'),('preferences','preferences')]:
+                    if form in data:p[k]=data[form].replace('\r\n','\n')[:8000 if k=='preferences' else 4000]
+                if before!=(c['name'],c['style'],c['tone'],c['speed']):c['instruction_epoch']=secrets.token_hex(8)
+                if previous_instructions!=tuple(p.get(k,'') for k in ('style','tone','speed','preferences')):
+                    p['instruction_epoch']=secrets.token_hex(8)
                 if 'clear_history' in data:store.clear(old)
                 if 'clear_facts' in data:store.clear_facts(old);p['preferences']=''
                 if not creating and old!='invité' and 'delete_profile' in data:
@@ -310,5 +329,5 @@ window.addEventListener('hashchange',chooseSection);chooseSection();
                     if 'snooze_alarm' in data:notices.append(alarms.stop(5))
                     elif 'stop_alarm' in data:notices.append(alarms.stop())
                 except (ValueError,TypeError,OverflowError) as e:notices.append('Réveil : '+str(e))
-            self.reply('<h1>Réglages enregistrés</h1>'+''.join('<p>'+E(n)+'</p>' for n in notices)+'<p>Appuie sur K2 pour démarrer, ou retourne aux réglages.</p><a href="/">Retour</a>')
+            self.reply('<h1>Réglages enregistrés</h1>'+''.join('<p>'+E(n)+'</p>' for n in notices)+'<p>'+E(identity.confirmation(c))+'</p><a href="/">Retour</a>')
     server=ThreadingHTTPServer((host,port),Handler);threading.Thread(target=server.serve_forever,daemon=True).start();return server

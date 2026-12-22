@@ -129,8 +129,8 @@ Le changement vaut pour la discussion en cours. Pour fixer la langue de départ,
 ### Les réglages avancés
 
 - **Personnalité** · 24 registres, 22 intonations et 23 caractères. Ajuste aussi humour, sarcasme, chaleur, énergie, curiosité, initiative, empathie, formalité et esprit joueur.
-- **Personnes** · Enregistre une voix avec le consentement de la personne. Les réglages propres au profil priment sur les choix globaux. Les souvenirs de chaque personne restent séparés du fil collectif. Une identification vocale peut se tromper.
-- **Conversation** · Modifie les phrases de réveil et d’arrêt. Profils vocaux identifie localement et transmet le texte. Audio direct envoie le son à Gemini. Les commandes locales restent en français.
+- **Personnes** · Crée un profil par personne, enregistre et presse K2. Chaque personne donne son accord à voix haute et répète trois phrases. Dans **Profils vocaux**, chaque demande est transcrite localement en français et le texte part vers Gemini. Une voix incertaine reste en invité. Les souvenirs privés sont séparés du fil collectif.
+- **Conversation** · Renomme l’assistant, puis vérifie les phrases affichées après enregistrement. Avec **Léo**, essaie « Wesh Léo », « Léo » ou « Stop Léo ». Des commandes personnalisées remplacent ces variantes. Les instructions pour tous priment sur le personnage et les compléments individuels. Presse K2 pour appliquer.
 - **Audio et matériel** · Teste le micro et l’enceinte, ajuste gain, seuil de bruit et volumes. L’enceinte jack doit être amplifiée. Un câble USB peut uniquement servir à l’alimenter.
 - **Visage** · Prévisualise les yeux, règle forme, expressivité, clignements et luminosité.
 - **Musique** · Configure stations et fichiers locaux. La recherche par nom, langue, genre et pays dépend de Radio Browser et de la disponibilité des flux.

@@ -129,8 +129,8 @@ El cambio dura esta conversación. Elige **Langue de réponse** en K1 para fijar
 ### Ajustes avanzados
 
 - **Personnalité** · 24 registros, 22 entonaciones y 23 caracteres. Ajusta humor, sarcasmo, calidez, energía, curiosidad, iniciativa, empatía, formalidad y espíritu juguetón.
-- **Personnes** · Registra la voz con permiso. El perfil prevalece sobre los ajustes generales. Los recuerdos personales se mantienen separados del diálogo colectivo. La identificación puede fallar.
-- **Conversation** · Cambia las frases de activación y parada. Profils vocaux identifica localmente y envía texto. Audio direct envía sonido a Gemini. Las órdenes locales siguen en francés.
+- **Personnes** · Crea un perfil por persona, guarda y pulsa K2. Cada persona da su consentimiento de viva voz y repite tres frases. **Profils vocaux** transcribe cada pregunta en francés en el dispositivo y envía el texto a Gemini. Si hay dudas, se usa el modo invitado. La memoria privada queda separada de la conversación grupal.
+- **Conversation** · Cambia el nombre y comprueba las frases que aparecen al guardar. Con **Léo**, prueba «Wesh Léo», «Léo» o «Stop Léo». Los comandos personalizados sustituyen esas variantes. Las instrucciones generales tienen prioridad sobre el personaje y las individuales. Pulsa K2 para aplicar los cambios.
 - **Audio et matériel** · Prueba micro y altavoz. Ajusta ganancia, umbral de ruido y volúmenes. El altavoz con jack debe ser amplificado. El USB puede servir solo para alimentarlo.
 - **Visage** · Previsualiza los ojos y ajusta forma, expresividad, parpadeo y brillo.
 - **Musique** · Configura emisoras y archivos locales. La búsqueda por nombre, idioma, género y país depende de Radio Browser y de los flujos disponibles.

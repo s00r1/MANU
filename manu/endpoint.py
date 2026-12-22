@@ -50,8 +50,8 @@ def direct_cue(word):
 
 class ReplyCue:
     """Check only the tail of a pause, independently of open vocabulary Vosk."""
-    def __init__(self,speech):
-        alternatives=['répond','réponds','stop manu','manu stop','[unk]','réponse',
+    def __init__(self,speech,stops=()):
+        alternatives=['répond','réponds',*stops,'[unk]','réponse',
                       'qui répond','il répond','personne ne répond','quelle heure est il',
                       'donne moi','bonjour','demain','attends']
         self.engine=speech.cls(speech.model,16000,json.dumps(alternatives,ensure_ascii=False))

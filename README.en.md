@@ -129,8 +129,8 @@ The switch lasts for the current conversation. Set **Langue de réponse** in K1 
 ### Advanced settings
 
 - **Personnalité** · 24 registers, 22 intonations and 23 characters. Adjust humour, sarcasm, warmth, energy, curiosity, initiative, empathy, formality and playfulness.
-- **Personnes** · Enrol voices with consent. Profile choices override global settings. Personal memories stay separate from the group conversation. Speaker identification can be wrong.
-- **Conversation** · Change wake and stop phrases. Profils vocaux identifies the speaker locally and sends text. Audio direct sends audio to Gemini. Local commands remain in French.
+- **Personnes** · Create one profile per person, save and press K2. Each person gives spoken consent and repeats three sentences. **Profils vocaux** transcribes each request locally in French and sends the text to Gemini. Uncertain matches stay in guest mode. Private memories stay separate from the shared thread.
+- **Conversation** · Rename the assistant and check the phrases shown after saving. With **Léo**, try “Wesh Léo”, “Léo” or “Stop Léo”. Custom commands replace those variants. Shared instructions take precedence over character presets and individual instructions. Press K2 to apply.
 - **Audio et matériel** · Test the mic and speaker. Adjust gain, noise gate and volumes. The jack needs a powered speaker. A USB cable may supply power only.
 - **Visage** · Preview the eyes and adjust shape, expression, blinking and brightness.
 - **Musique** · Set up stations and local files. Searches by name, language, genre and country depend on Radio Browser and stream availability.

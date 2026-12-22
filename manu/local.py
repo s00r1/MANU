@@ -8,7 +8,7 @@ from . import languages
 from .audio import normalize_audio, output_audio, jack_clip
 from .alarms import Alarms
 from .face import expression
-from . import world, priority
+from . import world, priority, vocabulary
 from .radio import RAP_FR, RTL, OLD_RTL, listen, STATIONS, FRENCH, BACKUP, COMMANDS, Channel, control, station_query
 from .endpoint import split_cue, load_model, Endpoint
 from .voice import phrases, cached_audio
@@ -23,10 +23,10 @@ def matches(text, phrase):
     p=normalize(phrase)
     return bool(p) and (' '+p+' ') in (' '+normalize(text)+' ')
 
-def wake_request(text,phrase):
+def wake_request(text,phrase,name='Manu'):
     """Keep the command spoken after the wake phrase, not the wake phrase itself."""
-    value=normalize(text)
-    for key in (normalize(phrase),'salut manu','manu'):
+    value=vocabulary.plain(text)
+    for key in (vocabulary.plain(phrase),'salut '+vocabulary.plain(name),vocabulary.plain(name)):
         if key and (value==key or value.startswith(key+' ')):
             return value[len(key):].strip()
     return value
@@ -36,17 +36,43 @@ def cosine(a,b):
     den=math.sqrt(sum(x*x for x in a)*sum(y*y for y in b))
     return sum(x*y for x,y in zip(a,b))/den if den else -1
 
+def speaker_scores(profiles,vector):
+    # Compare against a normalized voice centroid. A single lucky match with
+    # one training phrase should not decide who gets a private conversation.
+    if not vector:return []
+    scores=[]
+    for name,p in profiles.items():
+        if name=='invité' or not p.get('voice_consent'):continue
+        samples=[]
+        for x in p.get('voiceprints') or ():
+            if not isinstance(x,list) or len(x)!=len(vector):continue
+            if not all(isinstance(v,(int,float)) and math.isfinite(v) for v in x):continue
+            norm=math.sqrt(sum(v*v for v in x))
+            if norm:samples.append([v/norm for v in x])
+        if samples:
+            center=[sum(values) for values in zip(*samples)]
+            scores.append((cosine(vector,center),name))
+    return sorted(scores,reverse=True)
+
+
 def identify(profiles, vector, threshold=.72, margin=.10):
-    if not vector:return 'invité'
-    scores=sorted(((max((cosine(vector,x) for x in p.get('voiceprints',[])),default=-1),n) for n,p in profiles.items() if n!='invité' and p.get('voice_consent')),reverse=True)
+    scores=speaker_scores(profiles,vector)
     if not scores or scores[0][0]<threshold or (len(scores)>1 and scores[0][0]-scores[1][0]<margin):return 'invité'
     return scores[0][1]
 
-WAKE_WORDS=('wesh manu','salut manu','bonjour manu')
 
-def wake_match(text,phrase):
-    options=WAKE_WORDS if normalize(phrase)=='wesh manu' else (phrase,)
-    return next((key for key in options if matches(text,key)),None)
+def wake_match(text,phrase,name='Manu'):
+    heard=' '+vocabulary.plain(text)+' '
+    for key in priority.wake_phrases(phrase,name):
+        command=vocabulary.plain(key)
+        # A bare name is a convenience for a standalone call. In a long
+        # sentence the restricted decoder can mistake arbitrary words for it.
+        if command==vocabulary.plain(name) and command!=vocabulary.plain(phrase):
+            if heard.strip()==command:return key
+        elif ' '+command+' ' in heard:
+            before=heard.partition(' '+command+' ')[0].split()
+            if vocabulary.plain(name) not in before:return key
+    return None
 
 
 MEDIA_TOOL['parameters']['properties'].update({
@@ -68,10 +94,17 @@ class Speech:
         engine=self.cls(self.model,16000,json.dumps(grammar,ensure_ascii=False))
         engine.SetWords(True)
         return engine
-    def radio_recognizer(self,wake,stop_phrase=priority.DEFAULT):
-        return self.cls(self.model,16000,json.dumps([*COMMANDS,*WAKE_WORDS,'manu',wake,*priority.stop_phrases(stop_phrase),'[unk]'],ensure_ascii=False))
-    def wake_recognizer(self):
-        r=self.cls(self.model,16000,json.dumps([*WAKE_WORDS,'[unk]']))
+    def radio_recognizer(self,wake,stop_phrase=priority.DEFAULT,name='Manu'):
+        return vocabulary.decoder(self,[*priority.wake_phrases(wake,name),
+                                        *priority.stop_phrases(stop_phrase,name)],COMMANDS)
+    def wake_recognizer(self,wake='wesh manu',name='Manu',stop=priority.DEFAULT,previous=''):
+        # Give the decoder ordinary speech and the former name as competing
+        # hypotheses. Only wake_match may activate a conversation.
+        background=['bonjour je','salut je','je veux','je voudrais','bonjour à tous',
+                    'oui','non','merci','ça va','je vais','salut ça va','tu peux']
+        if previous and (old:=vocabulary.spoken(self.model,previous)):
+            background.append(old)
+        r=vocabulary.decoder(self,[*priority.wake_phrases(wake,name),*priority.stop_phrases(stop,name)],background)
         r.SetSpkModel(self.spk)
         return r
 
@@ -286,10 +319,10 @@ class Music:
                 if any(normalize(n)==q for n in self.catalog()):return 'playing' if await self.play(q) else 'missing'
         return None
 
-def local_answer(text):
+def local_answer(text,name='Manu'):
     value=normalize(text)
-    if value in ('bonjour','salut','coucou','bonjour manu','salut manu'):return phrases['hello']
-    if value in ('qui es tu','comment tu t appelles','comment tu t appelles manu'):return phrases['who']
+    if value in ('bonjour','salut','coucou','bonjour '+normalize(name),'salut '+normalize(name)):return phrases['hello']
+    if value in ('qui es tu','comment tu t appelles','comment tu t appelles '+normalize(name)):return f'Je m’appelle {name}.'
     if value in ('merci','au revoir','a bientot'):return phrases['bye']
     return phrases['offline']
 
@@ -346,9 +379,9 @@ class Local:
         radio=None;radio_pcm=bytearray();armed_until=0.
         focused=False
         wake_gate=Endpoint()
-        if normalize(c['wake_phrase'])=='wesh manu' and isinstance(self.speech,Speech):
-            detector=self.speech.wake_recognizer()
-        # Guided enrolment and manual K2 work without a wake-word.
+        if isinstance(self.speech,Speech):
+            detector=self.speech.wake_recognizer(c['wake_phrase'],c['name'],c['stop_phrase'],c.get('previous_name',''))
+        # Guided enrolment and manual K3 work without a wake-word.
         async def manual():
             self.state.pop('pending_prompt',None)
             await self.music.stop()
@@ -404,7 +437,7 @@ class Local:
                         return 'invité'
                 if self.music.playing and not self.state.get('alarm_active') and isinstance(self.speech,Speech):
                     if radio is None:
-                        radio=await asyncio.to_thread(self.speech.radio_recognizer,c['wake_phrase'],c['stop_phrase'])
+                        radio=await asyncio.to_thread(self.speech.radio_recognizer,c['wake_phrase'],c['stop_phrase'],c['name'])
                     radio_pcm.extend(normalize_audio(chunk,c))
                     if len(radio_pcm)<9600:continue
                     channel=self.music.channel
@@ -413,7 +446,7 @@ class Local:
                             armed_until=0.
                             radio.Reset()
                             await asyncio.wait_for(channel.volume(c['music_volume']),2)
-                        words=await asyncio.to_thread(listen,radio,bytes(radio_pcm),bool(armed_until),c['wake_phrase'],c['stop_phrase'])
+                        words=await asyncio.to_thread(listen,radio,bytes(radio_pcm),bool(armed_until),c['wake_phrase'],c['stop_phrase'],c['name'])
                         radio_pcm.clear()
                         if not words:continue
                         if words=='priority_stop':
@@ -453,22 +486,30 @@ class Local:
                         wake_gate.reset()
                     continue
                 text=result.get('text','')
-                wake=wake_match(text,c['wake_phrase'])
+                wake=wake_match(text,c['wake_phrase'],c['name'])
                 if idle:
                     # Only replay a possible command, never send grammar placeholders.
-                    if wake and '[unk]' in text.split(wake,1)[-1]:
+                    if wake and priority.matches_stop(text,c['stop_phrase'],c['name']):
+                        recent.clear();wake_gate.reset()
+                        continue
+                    if wake and text.split(wake,1)[-1].strip():
                         def decode_request(audio):
                             r.Reset()
                             r.AcceptWaveform(audio)
                             return json.loads(r.FinalResult())
                         full=await asyncio.to_thread(decode_request,b''.join(recent))
-                        key=wake_match(full.get('text',''),c['wake_phrase'])
+                        key=wake_match(full.get('text',''),c['wake_phrase'],c['name'])
                         if key:
                             result,text,wake=full,full['text'],key
                         else:text=wake
+                    elif wake:
+                        # Discard leading background noise and partial grammar fragments.
+                        text=wake
                     recent.clear();wake_gate.reset()
                     if not wake:continue
-                if priority.matches_stop(text,c['stop_phrase']):
+                    if wake in text:
+                        text=text[text.index(wake):]
+                if priority.matches_stop(text,c['stop_phrase'],c['name']):
                     if self.state.get('request_stop'):self.state['request_stop']()
                     continue
                 # Remove the hand-off before parsing alarms, music and language.
@@ -487,7 +528,7 @@ class Local:
                         continue
                 if wake:
                     self.state.pop('pending_prompt',None)
-                    request=wake_request(text,wake)
+                    request=wake_request(text,wake,c['name'])
                     adjustment=await self.music.adjust(request) if request and not languages.request(request) else None
                     if adjustment=='voice' and c.get('keys'):
                         self.state['pending_prompt']=f"Volume de voix déjà réglé à {c['volume']} %. Confirme uniquement le niveau obtenu."
@@ -496,8 +537,9 @@ class Local:
                         r.Reset()
                         continue
                     await self.music.stop()
-                    self.local_profile=identify(c['profiles'],voice_vector(result),c['speaker_threshold'],c.get('speaker_margin',.10))
-                    request=wake_request(text,wake)
+                    self.local_profile=(identify(c['profiles'],voice_vector(result),c['speaker_threshold'],c.get('speaker_margin',.10))
+                                        if c.get('speaker_guard',True) else 'invité')
+                    request=wake_request(text,wake,c['name'])
                     if not request and not self.state.get('alarm_active'):
                         await terminate(mic)
                         mic=None
@@ -507,7 +549,7 @@ class Local:
                         await self.say(phrases['ready'])
                         self.local_until=time.monotonic()+14
                         continue
-                request=wake_request(text,wake) if wake else text
+                request=wake_request(text,wake,c['name']) if wake else text
                 if (wake or time.monotonic()<self.local_until) and c.get('auto_enroll',True) and wants_enrollment(request):
                     await terminate(mic)
                     mic=None
@@ -537,7 +579,7 @@ class Local:
                                 continue
                             await terminate(mic)
                             mic=None
-                            await self.say(local_answer(request))
+                            await self.say(local_answer(request,c['name']))
                             self.local_until=0
                             continue
                         if wake or (time.monotonic()<self.local_until and c.get("keys")):

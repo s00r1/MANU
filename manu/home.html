@@ -20,8 +20,8 @@ summary{cursor:pointer;list-style:none}summary::-webkit-details-marker{display:n
 .icon{display:grid;place-items:center;flex:none;width:40px;height:40px;background:#dff4e9;color:#176650;border-radius:14px}
 svg{display:block}.warm{background:#ffead8;color:#ad4b21}.blue{background:#e8ebff;color:#494ead}
 label{display:block;margin:16px 0 0;font-weight:600;font-size:14px}
-input,select,button{font:inherit;font-size:16px;width:100%;border-radius:12px}
-input,select{margin:6px 0;padding:12px;border:1px solid #cddad6;background:#f8faf9;color:#182b30;min-width:0}
+input,textarea,select,button{font:inherit;font-size:16px;width:100%;border-radius:12px}
+input,textarea,select{margin:6px 0;padding:12px;border:1px solid #cddad6;background:#f8faf9;color:#182b30;min-width:0}
 input[type=range]{accent-color:#14785d;padding:0;cursor:pointer;margin:12px 0}
 a{color:#176550;font-weight:650;text-underline-offset:3px}button{background:#166a55;color:white;font-weight:700;cursor:pointer;border:none;padding:15px}
 button:disabled{opacity:.6}button:active{transform:scale(.99)}.foot{position:sticky;bottom:0;padding:14px 0 9px;background:#f3f5f2;flex-direction:column;gap:7px}
@@ -65,12 +65,18 @@ registerSelect.addEventListener('change',showExample);showExample();
 <input id="vol" type="range" min="0" max="100" name="volume" value="@@volume@@" oninput="document.getElementById('pct').value=this.value+' %'">
 <small>Radio en cours · K1 baisse le son, K2 le monte, K3 arrête la radio.</small>
 </div>
-<details><summary><i class="icon warm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></i><div class="heading"><b>Conversation</b><small>Dis « @@wake@@ » ou appuie sur K3</small></div></summary>
+<details><summary><i class="icon warm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></i><div class="heading"><b>Conversation</b><small id="wakehint">Dis « @@wake@@ » ou appuie sur K3</small></div></summary>
+<label>Nom de l’assistant<input name="name" value="@@name@@" required maxlength="48"></label>
+<small>En changeant le nom, les deux phrases reprennent le nouveau nom à l’enregistrement. Tu peux aussi choisir des phrases indépendantes.</small>
 <label>Phrase de réveil<input name="wake_phrase" value="@@wake@@" required maxlength="60"></label>
 <label>Phrase d’arrêt immédiat<input name="stop_phrase" value="@@stop@@" required maxlength="60"></label>
-<small>Par défaut, « Stop Manu » et « Manu stop » coupent la discussion comme K3. Une phrase personnalisée remplace ces deux commandes. Choisis des mots français distincts du réveil.</small>
+<small>Avec « wesh » suivi du nom, tu peux aussi dire le nom seul. Avec le nom suivi de « stop », les deux ordres fonctionnent. Une autre phrase remplace ces variantes. Choisis des mots distincts que le micro français peut reconnaître.</small>
+<label>Instructions personnalisées pour tous<textarea name="style" rows="4" maxlength="4000" placeholder="Parle calmement et reste sérieux.">@@style@@</textarea></label>
+<small>Ces consignes passent avant le personnage et les consignes individuelles. Laisse vide pour garder le style choisi.</small>
 <label>Reconnaissance<select name="mode" id="mode"><option value="guard" @@guard@@>Profils vocaux</option><option value="direct" @@direct@@>Audio direct · plus rapide</option></select></label>
-<small id="how">En mode profils, la voix est identifiée sur l’appareil et le texte part vers Gemini. En audio direct, le son part vers Google et le profil reste fixe.</small>
+<small id="how">@@learned@@ voix apprise(s). En mode Profils vocaux, chaque phrase est identifiée et transcrite ici en français. Gemini reçoit le texte. En audio direct, Google reçoit le son et la conversation reste en invité.</small>
+<label>Nouvelle personne (facultatif)<input name="new_profile" maxlength="60" placeholder="Prénom de la personne" autocomplete="off"></label>
+<small>Pour chaque personne, enregistre puis appuie sur K2. Elle donne son accord à voix haute et répète trois phrases. La reconnaissance s’active après l’apprentissage. <a href="/advanced#people">Voir ou réapprendre les voix</a></small>
 <label>Ajouter une clé Gemini<input type="password" name="api_key" autocomplete="new-password" placeholder="Laisser vide pour conserver"></label>
 <small>La clé existante reste masquée. Utilise un réseau de confiance.</small></details>
 <details><summary><i class="icon blue"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-3 8 0M12 20v.2"/></svg></i><div class="heading"><b>Réseau Wi-Fi</b><small>@@ssid@@</small></div></summary>
@@ -103,7 +109,9 @@ if(window.fetch){
  form.onsubmit=async e=>{e.preventDefault();const chosen=combo(),speed=field.value;const button=form.querySelector('button');button.disabled=true;
  try{const r=await fetch(form.action,{method:'POST',headers:{Accept:'application/json'},body:new URLSearchParams(new FormData(form))});const data=await r.json();if(!r.ok)throw Error(data.error);
  rates[chosen]=Number(speed);
- refresh(data);note.className='';note.textContent='Enregistré. Tu peux appuyer sur K2.';form.elements.api_key.value='';form.elements.wifi_password.value=''}
+ for(const key of ['name','wake_phrase','stop_phrase'])form.elements.namedItem(key).value=data[key];
+ document.getElementById('wakehint').textContent='Dis « '+data.wake_phrase+' » ou appuie sur K3';
+ refresh(data);note.className='';note.textContent=data.confirmation;form.elements.new_profile.value='';form.elements.api_key.value='';form.elements.wifi_password.value=''}
  catch(err){note.className='bad';note.textContent=err.message||'Connexion interrompue. Réessaie.'}finally{button.disabled=false}}
 }
 </script></main></body></html>

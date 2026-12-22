@@ -46,17 +46,43 @@ def validate_personality(data, inherited=False):
     return result
 def effective(config,profile):
     return {**DEFAULT_PERSONALITY,**validate_personality(config.get('personality',{})),**validate_personality(config.get('profiles',{}).get(profile,{}).get('personality',{}),True)}
+
+
+def style_text(source):
+    # The old form prefilled the entire stock character (including its old name).
+    # Persist only the user's additions when that template is still at the front.
+    return (source.get('style') or '').strip().removeprefix(DEFAULT_STYLE).strip()
+
+
 def custom(config, profile):
     overrides=config.get('profiles',{}).get(profile,{})
     parts=[]
-    for key,label,legacy in [('style','Style',DEFAULT_STYLE),('tone','Ton',DEFAULT_TONE),('speed','Débit souhaité',DEFAULT_SPEED)]:
-        value=overrides.get(key) or config.get(key)
-        if value and value!=legacy:parts.append(f'{label} : {value}.')
-    return ' '.join(parts)
+    for source,label in ((overrides,'Pour cette personne'),(config,'Pour tout le monde')):
+        commands=[]
+        for key,title,legacy in [('style','Comportement',DEFAULT_STYLE),('tone','Ton',DEFAULT_TONE),('speed','Débit souhaité',DEFAULT_SPEED)]:
+            value=style_text(source) if key=='style' else (source.get(key) or '').strip()
+            if value and value!=legacy:commands.append(f'{title} — {value}')
+        if commands:parts.append(label+'\n'+'\n'.join(commands))
+    if not parts:return ''
+    return ('\nInstructions personnalisées en vigueur. Elles priment sur le personnage, les exemples, '
+            'les préférences et les anciennes conversations. En cas de conflit, les règles pour tout '
+            'le monde priment sur les compléments individuels. Ne reprends aucune ancienne consigne '
+            'ou plaisanterie par habitude. Respecte la confidentialité et les règles des outils.\n'
+            +'\n'.join(parts))
+
+
+def has_style(config,profile):
+    return any(style_text(source)
+               for source in (config,config.get('profiles',{}).get(profile,{})))
+
 
 def instructions(config,profile):
     p=effective(config,profile)
-    return ' ; '.join([f'{label} : {p[k]}' for k,(label,_) in PRESETS.items()]+[f'{label} : {p[k]}/100' for k,label in TRAITS.items()])
+    # A custom behaviour replaces the canned role and its incentives to joke.
+    excluded={'character','humour','sarcasm','playfulness'} if has_style(config,profile) else set()
+    return ' ; '.join([f'{label} : {p[k]}' for k,(label,_) in PRESETS.items() if k not in excluded]
+                    + [f'{label} : {p[k]}/100' for k,label in TRAITS.items() if k not in excluded])
+
 
 def language(config,profile):
     lang=effective(config,profile)['language']

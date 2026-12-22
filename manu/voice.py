@@ -18,9 +18,9 @@ phrases = {
     "check": "Bonjour, voici ma nouvelle voix.",
     "yes": "D’accord !",
     "who": "Je m’appelle Manu.",
-    "first": "Phrase un sur trois. Répète après moi. Bonjour Manu, tu peux apprendre à reconnaître ma voix.",
+    "first": "Phrase un sur trois. Répète après moi. Ce matin je vais au marché pour acheter des fruits et des légumes.",
     "second": "Phrase deux sur trois. Répète après moi. Je parle tranquillement pour apprendre à reconnaître ma voix.",
-    "third": "Phrase trois sur trois. Répète après moi. Bonjour Manu, tu peux apprendre à reconnaître ma voix."
+    "third": "Phrase trois sur trois. Répète après moi. Demain après le déjeuner nous irons nous promener au bord de la mer."
 }
 BANK = Path(__file__).with_name('voice_fr')
 INDEX = {line: name for name, line in phrases.items()}
@@ -37,9 +37,9 @@ def cached_audio(text):
 
 
 def greeting(config, profile, state):
-    from .personality import effective
+    from .personality import effective, has_style
     chosen=config.get('profiles',{}).get(profile,{}).get('voice') or config.get('voice')
-    if chosen!='Puck' or effective(config,profile)['character']!='Pote chambreur':
+    if has_style(config,profile) or chosen!='Puck' or effective(config,profile)['character']!='Pote chambreur':
         return phrases['ready']
     index=state.get('greeting_index',0)%3
     state['greeting_index']=index+1

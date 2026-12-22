@@ -60,15 +60,19 @@ LEVELS = {
     'Très marqué':'Dès les premiers mots et à chaque tour informel, utilise une ou deux expressions typiques, varie-les.',
 }
 
-def direction(p):
+def direction(p,personalized=False):
     rule, sample = REGISTERS[p['register']]
     lines = ['Direction de jeu pour la réponse orale, à appliquer sans la lire.']
     if p['language']=='Français':
-        lines.extend([p['register']+' : '+rule, LEVELS[p['intensity']],
-                      'Exemple de diction à adapter sans le répéter : « '+sample+' »'])
+        if personalized:
+            lines.append('Registre souhaité '+p['register']+', si compatible avec les instructions personnalisées.')
+        else:
+            lines.extend([p['register']+' : '+rule, LEVELS[p['intensity']],
+                          'Exemple de diction à adapter sans le répéter : « '+sample+' »'])
     else:
         lines.append('Parle en '+p['language']+'.')
-    lines.extend([ROLES.get(p['character'],'Incarne le rôle '+p['character']+'.'),
+    if not personalized:lines.append(ROLES.get(p['character'],'Incarne le rôle '+p['character']+'.'))
+    lines.extend([
                   TONES.get(p['intonation'],'Intonation '+p['intonation']+'.'),
                   f"Hauteur {p['pitch']}, débit {p['pace']}. Respecte le mode d’adresse {p['address']} et la longueur par défaut {p['length']}.",
                   "Si la personne demande des détails, une histoire ou une lecture intégrale, "

@@ -8,9 +8,9 @@ log=logging.getLogger('manu')
 # Fast first pass only. A free-form retry accepts names outside this vocabulary.
 NAME_HINTS=["je m'appelle","mon prénom est","je suis",*["pierre","paul","marie","jean","alice","luc","claire","thomas","julie","louis","sophie","nicolas","pauline","maxime","hugo","emma","michel","lucas","marc","david"]]
 PHRASES=(
-    'bonjour manu tu peux apprendre à reconnaître ma voix',
+    'ce matin je vais au marché pour acheter des fruits et des légumes',
     'je parle tranquillement pour apprendre à reconnaître ma voix',
-    'bonjour manu tu peux apprendre à reconnaître ma voix',
+    'demain après le déjeuner nous irons nous promener au bord de la mer',
 )
 INTRO=re.compile(r"^(?:(?:bonjour|salut|wesh)(?: manu)?[ ,]+)?(?:je m['’ ]?appell?e?|mon (?:pré)?nom (?:est|c['’ ]est)|moi c['’ ]est|c['’ ]est|je suis)\s+",re.I)
 
@@ -98,7 +98,7 @@ async def enroll(local,initial=None,target=None):
                 answer=await ask(local,'Quel est ton prénom ? Dis seulement ton prénom.')
                 name=extract_name(answer.get('text',''))
             if not name:
-                await local.say('Je n’ai pas compris le prénom. Aucun profil enregistré. Dis wesh Manu pour réessayer.')
+                await local.say('Je n’ai pas compris le prénom. Aucun profil enregistré. Dis '+c['wake_phrase']+' pour réessayer.')
                 return 'invité'
             if matching_name(c['profiles'],name):
                 await local.say('Ce prénom existe déjà. Je ne peux pas associer cette voix sans vérification. Tu peux continuer en invité ou utiliser les réglages K1.')
@@ -118,12 +118,12 @@ async def enroll(local,initial=None,target=None):
             for attempt in range(2):
                 prompt=(f'Phrase {i+1} sur trois. Répète après moi. ' if attempt==0 else
                         'Je n’ai pas pu vérifier ta voix. Répète lentement, sans pause. ')
-                result=await ask(local,prompt+q if attempt else phrases[('first','second','third')[i]],phrase=q)
+                result=await ask(local,prompt+q+'.' if attempt else phrases[('first','second','third')[i]],phrase=q)
                 vector=voice_vector(result)
                 if vector and (not vectors or min(cosine(vector,x) for x in vectors)>=.55):
                     vectors.append(vector);state['message']=f'Voix {i+1}/3';break
             else:
-                await local.say('Les échantillons ne sont pas assez fiables. Profil non enregistré. Tu peux recommencer en disant wesh Manu.')
+                await local.say('Les échantillons ne sont pas assez fiables. Profil non enregistré. Tu peux recommencer en disant '+c['wake_phrase']+'.')
                 return 'invité'
         # Avoid registering another existing voice under a different name.
         if any(identify(c['profiles'],v,c['speaker_threshold'],c.get('speaker_margin',.10)) not in ('invité',name) for v in vectors):
@@ -133,6 +133,7 @@ async def enroll(local,initial=None,target=None):
             if not target and matching_name(c['profiles'],name):return 'invité'
             if target and name not in c['profiles']:return 'invité'
             p=c['profiles'].setdefault(name,{'style':'','tone':'','preferences':''})
+            c['speaker_guard']=True
             p['voiceprints']=vectors;p['voice_consent']=True;p['enrolled_at']=time.time()
             store.save()
         log.info('Profil vocal enregistré avec trois échantillons')
@@ -178,6 +179,7 @@ async def enroll_group(local,initial):
             return 'invité'
         with store.lock:
             if matching_name(c['profiles'],name):return 'invité'
+            c['speaker_guard']=True
             c['profiles'][name]={'style':'','tone':'','preferences':'','personality':{},
                 'voiceprints':[first,second],'voice_consent':True,'enrolled_at':time.time(),
                 'enrollment_method':'group','last_seen':time.time()}

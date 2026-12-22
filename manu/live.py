@@ -8,7 +8,7 @@ from zoneinfo import ZoneInfo
 from .radio import control
 from .local import Speech, Local, open_mic, terminate, matches, normalize, MEDIA_TOOL
 from .styles import direction
-from .personality import effective
+from .personality import effective, custom, has_style
 from .playback import Playback
 from .audio import normalize_audio
 from .alarms import ALARM_TOOL
@@ -75,13 +75,13 @@ class Live:
                         await self.release_resume()
                         request=self.state.pop('pending_prompt','')
                         local.local_until=0
-                        await local.say(local_answer(request) if not c.get('keys') else phrases['lost'])
+                        await local.say(local_answer(request,c['name']) if not c.get('keys') else phrases['lost'])
                         break
                     try:
                         if not self.monitor and self.state.get('request_stop') and isinstance(local.speech,Speech):
                             phrase=c.get('stop_phrase',priority.DEFAULT)
-                            engine=await asyncio.to_thread(priority.recognizer,local.speech,phrase)
-                            self.monitor=priority.Monitor(await open_mic(c),engine,phrase,self.state)
+                            engine=await asyncio.to_thread(priority.recognizer,local.speech,phrase,c['name'],c['wake_phrase'])
+                            self.monitor=priority.Monitor(await open_mic(c),engine,phrase,self.state,c['name'])
                         result=await self.session(key,profile,local)
                         if result=='interrupt':
                             network_attempts=0
@@ -91,9 +91,13 @@ class Live:
                             handoff=self.state.pop('speaker_handoff',None)
                             if not handoff:break
                             profile=handoff['profile']
+                            if handoff['kind']=='enroll' and c.get('auto_enroll',True):
+                                await self.stop_monitor()
+                                await enroll(local,handoff['sample'])
+                                break
                             if handoff['kind']=='unknown' and wants_enrollment(handoff['text']) and c.get('auto_enroll',True) and time.monotonic()>=self.unknown_until:
                                 await self.stop_monitor()
-                                profile=await (enroll_group(local,handoff['sample']) if room.enabled and c.get('quick_group_enroll',True) else enroll(local,handoff['sample']))
+                                profile=await (enroll_group(local,handoff['sample']) if room.enabled and room.participants and c.get('quick_group_enroll',True) else enroll(local,handoff['sample']))
                                 if profile=='invité':self.unknown_until=time.monotonic()+120
                                 break
                             if room.join(profile):await asyncio.to_thread(self.store.mark_seen,profile)
@@ -135,7 +139,7 @@ class Live:
 
     async def session(self,key,profile,local):
         initial=self.state.get('pending_prompt','')
-        if priority.matches_stop(initial,self.store.config.get('stop_phrase',priority.DEFAULT)):
+        if priority.matches_stop(initial,self.store.config.get('stop_phrase',priority.DEFAULT),self.store.config['name']):
             self.state.pop('pending_prompt',None)
             if self.state.get('request_stop'):self.state['request_stop']()
             return 'sleep'
@@ -151,7 +155,7 @@ class Live:
         c=self.store.config; self.state['face']='listen' if self.resume else 'think';guard=c.get('speaker_guard',True);metrics=self.state.setdefault('metrics',Metrics())
         url='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?'+urllib.parse.urlencode({'key':key})
         room=self.state.get('room');group=bool(room and room.group)
-        prompt=await asyncio.to_thread(self.store.prompt,profile,not group)
+        prompt=await asyncio.to_thread(self.store.prompt,profile,not group,live=True)
         prompt+=' Ne propose pas de minuteur, de réveil ou de création de profil spontanément. Va droit au but.'
         prompt+=" Tu peux régler le volume de ta voix. À la demande explicite, appelle manu_voice_volume puis confirme le niveau retourné. Si le réglage est déjà fait, confirme simplement sans rappeler cet outil. Pour une radio sans critères, lance Chante France. Pour toute autre demande de radio mondiale, appelle manu_media play avec les critères exacts countrycode, tag, language ou name. Ne demande pas de nom de station si un style ou un pays suffit. Respecte les pays et les langues comme deux critères distincts. Respecte la langue et le ton demandés. Sois précis et respecte la longueur choisie."
         if room and room.enabled:prompt+=room.prompt()
@@ -162,9 +166,10 @@ class Live:
             if c.get('weather_city'):prompt+=' Ville météo par défaut '+str(c['weather_city'])[:80]
         style=effective(c,profile)
         if self.state.get('spoken_language'):style['language']=self.state['spoken_language']
-        prompt+='\n'+direction(style)+'\n'+languages.RULES
+        prompt+='\n'+direction(style,has_style(c,profile))+'\n'+languages.RULES
         if self.state.get('spoken_language'):
             prompt+=' Langue active de la conversation : '+style['language']+'.'
+        prompt+=custom(c,profile)
         # Last, after all examples and memories. Do not model a literal cue.
         prompt+=('\nLa longueur et la fin demandées par la personne priment sur le style par défaut. '
                  'Achève ta dernière phrase naturellement, puis garde le silence. '
@@ -231,7 +236,7 @@ class Live:
                     player=None
             buffered=guard and isinstance(local.speech,Speech)
             if buffered and hasattr(local.speech,'cls'):
-                endpoint.cue=await asyncio.to_thread(ReplyCue,local.speech)
+                endpoint.cue=await asyncio.to_thread(ReplyCue,local.speech,priority.stop_phrases(c['stop_phrase'],c['name']))
             frames=asyncio.Queue(maxsize=300)
             newest_voice=0
             for block in lead:frames.put_nowait((0,block))
@@ -337,7 +342,7 @@ class Live:
                         result['text']=text
                         if not text and not waiting_since:self.state['face']='listen'
                         if text:last_activity=time.monotonic()
-                        if priority.matches_stop(text,c.get('stop_phrase',priority.DEFAULT)):
+                        if priority.matches_stop(text,c.get('stop_phrase',priority.DEFAULT),c['name']):
                             if self.state.get('request_stop'):self.state['request_stop']()
                             return 'sleep'
                         if matches(text,c['sleep_phrase']):return 'sleep'
@@ -380,6 +385,9 @@ class Live:
                                 return 'reconnect'
                             d=route(c['profiles'],profile,result,c['speaker_threshold'],c.get('speaker_margin',.10),c['sleep_phrase'])
                             if d.kind=='sleep':return 'sleep'
+                            if wants_enrollment(text) and c.get('auto_enroll',True) and (d.kind!='unknown' or not result.get('spk')):
+                                self.state['speaker_handoff']={'kind':'enroll','profile':d.profile,'sample':result}
+                                return 'switch'
                             if deferred and d.kind=='send' and d.profile==deferred.profile:
                                 d=type(d)('send',d.profile,deferred.text+' '+d.text)
                             if deferred and d.kind=='ignore':d=deferred
@@ -473,10 +481,13 @@ class Live:
                         if user and user[-1][-1].isalnum() and CUE.fullmatch(part):
                             part=' '+part
                         user.append(part); last_activity=time.monotonic()
-                        if priority.matches_stop(''.join(user),c.get('stop_phrase',priority.DEFAULT)):
+                        if priority.matches_stop(''.join(user),c.get('stop_phrase',priority.DEFAULT),c['name']):
                             if self.state.get('request_stop'):self.state['request_stop']()
                             return 'sleep'
                         request,forced=split_cue(''.join(user))
+                        if c.get('auto_enroll',True) and wants_enrollment(request):
+                            self.state['speaker_handoff']={'kind':'enroll','profile':'invité','sample':{}}
+                            return 'switch'
                         event=control(normalize(request))
                         if not speaking and event and event[0] not in ('step','volume','voice_step','voice_volume','language'):
                             if await local.music.adjust(request)=='adjusted':

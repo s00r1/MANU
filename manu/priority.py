@@ -2,47 +2,57 @@
 import asyncio
 import json
 import logging
-import re
-import unicodedata
+from .vocabulary import words as tokens, decoder, plain, spoken
 
 DEFAULT='Manu stop'
 
 
-def tokens(text):
-    text=unicodedata.normalize('NFC',text.casefold())
-    return ' '.join(re.findall(r'[^\W_]+',text))
-
-
-def validate(phrase,wake):
-    if not isinstance(phrase,str) or not isinstance(wake,str):raise ValueError('Phrase invalide.')
-    if not tokens(wake):raise ValueError('Choisis une phrase de réveil prononçable.')
-    value=tokens(phrase)
-    if not value or len(phrase)>60 or len(value.split())>7:
-        raise ValueError('Choisis une phrase d’arrêt courte, de 1 à 7 mots.')
-    for start in (wake,'wesh manu','salut manu','bonjour manu'):
-        if ' '+value+' ' in ' '+tokens(start)+' ':
-            raise ValueError('La phrase d’arrêt doit être distincte du réveil.')
-    return phrase.strip()
-
-
-def stop_phrases(phrase):
-    value=tokens(phrase or '')
-    if value in ('manu stop','stop manu'):
-        return ('manu stop','stop manu')
+def wake_phrases(phrase, name='Manu'):
+    value = tokens(phrase)
+    name = tokens(name)
+    if value == 'wesh ' + name:
+        return ('wesh ' + name, 'salut ' + name, 'bonjour ' + name, name)
     return (value,) if value else ()
 
 
-def matches_stop(text,phrase):
-    words=' '+tokens(text)+' '
-    return any(' '+option+' ' in words for option in stop_phrases(phrase))
+def stop_phrases(phrase, name='Manu'):
+    value = tokens(phrase or '')
+    name = tokens(name)
+    pair = (name + ' stop', 'stop ' + name)
+    if value in pair:
+        return pair
+    return (value,) if value else ()
 
 
-def recognizer(speech,phrase):
-    grammar=[*stop_phrases(phrase),'[unk]','wesh manu','bonjour manu','salut manu']
-    # Give a small Vosk grammar alternatives to forcing a command out of
-    # ordinary French speech, especially the speaker's own output.
-    grammar.extend("mais non stoppe stop manu ça merci réponds maintenant la mer le mon me une tu et on un pas je nous en est pour de du il ton à dans des se avec voilà cette tout histoire".split())
-    engine=speech.cls(speech.model,16000,json.dumps(list(dict.fromkeys(grammar)),ensure_ascii=False))
+def validate(phrase, wake, name='Manu', speech=None):
+    if not isinstance(phrase,str) or not isinstance(wake,str):raise ValueError('Phrase invalide.')
+    if not tokens(wake) or len(tokens(wake).split())>7:
+        raise ValueError('Choisis une phrase de réveil de 1 à 7 mots.')
+    if not tokens(phrase) or len(phrase)>60 or len(tokens(phrase).split())>7:
+        raise ValueError('Choisis une phrase d’arrêt courte, de 1 à 7 mots.')
+    starts = wake_phrases(wake, name)
+    stops = stop_phrases(phrase, name)
+    model = getattr(speech, 'model', None)
+    if model is not None:
+        starts = [spoken(model, s) for s in starts]
+        stops = [spoken(model, s) for s in stops]
+        if not all((*starts, *stops)):
+            raise ValueError('Le micro ne reconnaît pas tous ces mots. Garde le nom et choisis deux phrases en français, ou écris le nom comme il se prononce.')
+    for start in starts:
+        for stop in stops:
+            if ' '+plain(stop)+' ' in ' '+plain(start)+' ':
+                raise ValueError('La phrase d’arrêt doit être distincte du réveil.')
+    return phrase.strip()
+
+
+def matches_stop(text,phrase,name='Manu'):
+    words=' '+plain(text)+' '
+    return any(' '+plain(option)+' ' in words for option in stop_phrases(phrase,name))
+
+
+def recognizer(speech,phrase,name='Manu',wake='wesh manu'):
+    extras="mais non stoppe stop ça merci réponds maintenant la mer le mon me une tu et on un pas je nous en est pour de du il ton à dans des se avec voilà cette tout histoire".split()
+    engine=decoder(speech, [*stop_phrases(phrase,name), *wake_phrases(wake,name)], extras)
     engine.SetWords(True)
     # Vosk's word-level partials contain committed words, unlike the rapidly
     # changing greedy partial text which can hallucinate the wake name.
@@ -50,21 +60,21 @@ def recognizer(speech,phrase):
     return engine
 
 
-def hypothesis(engine,pcm,phrase):
+def hypothesis(engine,pcm,phrase,name='Manu'):
     complete=engine.AcceptWaveform(pcm)
     data=json.loads(engine.Result() if complete else engine.PartialResult())
     text=data.get('text') or data.get('partial','')
     if len(text)>200:engine.Reset()
-    match=matches_stop(text,phrase)
+    match=matches_stop(text,phrase,name)
     words=data.get("result") or data.get("partial_result") or []
     confident=all(item.get("conf",1.)>=.65 for item in words if item.get("word")!="[unk]")
-    return match,complete,bool(words) and confident and standalone(text,phrase)
+    return match,complete,bool(words) and confident and standalone(text,phrase,name)
 
 
-def standalone(text,phrase):
+def standalone(text,phrase,name='Manu'):
     """During speech, reject accidental subphrases in a longer hypothesis."""
     value=tokens(text)
-    for command in stop_phrases(phrase):
+    for command in stop_phrases(phrase,name):
         for prefix in ("","wesh ","salut ","bonjour "):
             if value in (prefix+command,prefix+command+" merci"):
                 return True
@@ -87,7 +97,8 @@ class StopGate:
 
 
 class Monitor:
-    def __init__(self,mic,engine,phrase,state):
+    def __init__(self,mic,engine,phrase,state,name='Manu'):
+        self.name=name
         self.mic=mic
         self.engine=engine
         self.phrase=phrase
@@ -128,7 +139,7 @@ class Monitor:
                 playing=self.state.get("speech_player") is not None or self.state.get("face")=="talk"
                 # Final results for the last syllables arrive after ALSA drains.
                 echo_blocks=6 if playing else max(0,echo_blocks-1)
-                match,final,isolated=await asyncio.to_thread(hypothesis,self.engine,block,self.phrase)
+                match,final,isolated=await asyncio.to_thread(hypothesis,self.engine,block,self.phrase,self.name)
                 if gate.accept(match,final,echo_blocks>0,isolated):
                     logging.getLogger('manu').info('Arrêt vocal prioritaire')
                     self.state['request_stop']()

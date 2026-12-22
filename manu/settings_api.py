@@ -1,14 +1,14 @@
 """K1 settings shared by the small HTML form and its local HTTP API."""
 from html import escape
 from pathlib import Path
-import copy,json
+import copy,json,secrets
 from .tempo import OFFSETS,combination,suggested
 from .audio import VOICES
 from .core import edit_keys, shared_pool
 from .voice import BANK
-from . import priority
+from . import priority, identity
 from .styles import REGISTERS
-from .personality import PRESETS, DEFAULT_PERSONALITY
+from .personality import PRESETS, DEFAULT_PERSONALITY, style_text
 
 TEMPLATE=Path(__file__).with_name('home.html')
 
@@ -19,7 +19,8 @@ def register(c):
 
 def status(store,state):
     c=store.config
-    return {'register':register(c),'configured':bool(c['keys']), 'model':c['model'], 'voice':c['voice'],
+    return {'name':c['name'],'wake_phrase':c['wake_phrase'],'stop_phrase':c['stop_phrase'],
+            'confirmation':identity.confirmation(c),'register':register(c),'configured':bool(c['keys']), 'model':c['model'], 'voice':c['voice'],
             'volume':c['volume'], 'speaker_guard':c.get('speaker_guard',True),
             'profiles':max(0,len(c['profiles'])-1),
             'oled':state.get('oled_status','Non vérifié'),
@@ -35,7 +36,10 @@ def home(store,state,token):
     import re
     registers=''.join('<option data-example="'+escape(REGISTERS[name][1],quote=True)+'"'+(' selected' if name==register(c) else '')+'>'+escape(name)+'</option>'
                       for name in PRESETS['register'][1])
-    values={'registers':registers,'csrf':token,'ssid':escape(c.get('wifi_ssid',''),quote=True),
+    enrolled=sum(bool(p.get('voiceprints') and p.get('voice_consent'))
+                 for n,p in c['profiles'].items() if n!='invité')
+    values={'name':escape(c['name']),'style':escape(style_text(c)),
+            'learned':str(enrolled),'registers':registers,'csrf':token,'ssid':escape(c.get('wifi_ssid',''),quote=True),
             'volume':str(int(c['volume'])),'voices':options,
             'mode':'Clé enregistrée' if c['keys'] else 'Clé à ajouter',
             'guard':'selected' if c.get('speaker_guard',True) else '',
@@ -52,7 +56,19 @@ def home(store,state,token):
 def update(store,state,data):
     with store.lock:
         c=store.config
-        patch={}
+        patch=identity.resolve(c,data,state)
+        if 'style' in data:
+            if len(data['style'])>4000:raise ValueError('Limite les instructions à 4 000 caractères.')
+            patch['style']=data['style'].replace('\r\n','\n').strip()
+        if data.get('new_profile','').strip():
+            name=identity.label(data['new_profile'])
+            if len(name)>60 or not priority.tokens(name):raise ValueError('Vérifie le prénom du nouveau profil.')
+            if any(priority.plain(k)==priority.plain(name) for k in c['profiles']):
+                raise ValueError('Ce prénom existe déjà. Ouvre Profils pour réapprendre une voix.')
+            if c.get('enroll_profile'):
+                raise ValueError('Un apprentissage est déjà prévu. Appuie sur K2 pour le terminer.')
+            patch['profiles']={**c['profiles'],name:dict(style='',tone='',preferences='',personality={},voice_consent=False)}
+            patch.update(active_profile=name,enroll_profile=name)
         if 'volume' in data:
             try:volume=int(data['volume'])
             except (TypeError,ValueError):raise ValueError('Volume incorrect.')
@@ -81,13 +97,10 @@ def update(store,state,data):
         if 'mode' in data:
             if data['mode'] not in ('guard','direct'):raise ValueError('Mode inconnu.')
             patch['speaker_guard']=data['mode']=='guard'
-        for key,limit in [('wifi_ssid',32),('wake_phrase',60)]:
-            if key in data:
-                val=data[key].strip()
-                if not val or len(val.encode())>limit:raise ValueError('Vérifie le réseau et la phrase de réveil.')
-                patch[key]=val
-        if 'stop_phrase' in data or 'wake_phrase' in data:
-            patch['stop_phrase']=priority.validate(data.get('stop_phrase',c.get('stop_phrase',priority.DEFAULT)),patch.get('wake_phrase',c['wake_phrase']))
+        if 'wifi_ssid' in data:
+            val=data['wifi_ssid'].strip()
+            if not val or len(val.encode())>32:raise ValueError('Vérifie le nom du réseau Wi-Fi.')
+            patch['wifi_ssid']=val
         if data.get('wifi_password'):
             patch['wifi_password']=data['wifi_password']
         elif patch.get('wifi_ssid',c['wifi_ssid'])!=c['wifi_ssid']:
@@ -98,6 +111,8 @@ def update(store,state,data):
                 raise ValueError('Vérifie la clé Gemini.')
             patch['keys']=edit_keys(c['keys'],new)
             if new not in patch['keys']:raise ValueError('Liste de clés pleine.')
+        if any(patch.get(k,c[k])!=c[k] for k in ('style','name')):
+            patch['instruction_epoch']=secrets.token_hex(8)
         old=copy.copy(c)
         try:
             c.update(patch)
