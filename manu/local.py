@@ -8,12 +8,12 @@ from . import languages
 from .audio import normalize_audio, output_audio, jack_clip
 from .alarms import Alarms
 from .face import expression
-from . import world, priority, vocabulary
+from . import world, priority, vocabulary, youtube
 from .radio import RAP_FR, RTL, OLD_RTL, listen, STATIONS, FRENCH, BACKUP, COMMANDS, Channel, control, station_query
 from .endpoint import split_cue, load_model, Endpoint
 from .voice import phrases, cached_audio
 log=logging.getLogger('manu')
-MEDIA_TOOL={'name':'manu_media','description':'Pilote les fichiers locaux et toutes les radios mondiales. list ne couvre que les favoris. Pour toute radio utilise play avec les filtres demandés, sans inventer de lien et sans limiter le choix aux favoris. Utilise query pour un fichier ou un favori. Appelle avant de confirmer. Pour une programmation future, utilise plutôt manu_alarm.','parameters':{'type':'OBJECT','properties':{'action':{'type':'STRING','enum':['list','play','stop','status']},'query':{'type':'STRING'}},'required':['action']}}
+MEDIA_TOOL={'name':'manu_media','description':'Lance un titre sur YouTube, un fichier local ou une radio. Pour écouter une chanson précise sur YouTube, utilise action play, source youtube et query avec le titre, l’artiste et la version si précisée, sans URL ni filtre radio. Pour une radio ou un fichier, omets source. list ne couvre que les favoris. Pour toute radio utilise play avec les filtres demandés, sans inventer de lien et sans limiter le choix aux favoris. Utilise query pour un fichier ou un favori. Appelle avant de confirmer. Pour une programmation future, utilise plutôt manu_alarm.','parameters':{'type':'OBJECT','properties':{'action':{'type':'STRING','enum':['list','play','stop','status']},'query':{'type':'STRING'},'source':{'type':'STRING','enum':['youtube','radio','local']}},'required':['action']}}
 
 def normalize(text):
     s=unicodedata.normalize('NFKD',text.casefold())
@@ -129,11 +129,12 @@ class Music:
     def __init__(self,store):
         self.store=store; self.proc=None;self.current=None;self.channel=None;self.volume_lock=asyncio.Lock();self.tuning=False
         self.offers=[];self.offer_until=0.;self.source=None
+        self.youtube_error=''
     @property
     def playing(self):return self.proc is not None and self.proc.returncode is None
     async def stop(self):
         channel=self.channel
-        self.proc=self.channel=self.current=None
+        self.proc=self.channel=self.current=self.source=None
         if channel:await channel.close()
 
     async def change_volume(self,delta,absolute=False):
@@ -256,7 +257,24 @@ class Music:
             self.offers=[(n,songs[n],False) for n in fallback if n not in [x[0] for x in picks]]
         return await self._attempt(picks)
 
-    async def _attempt(self,choices):
+    async def play_youtube(self,term):
+        self.tuning=True
+        self.offers.clear()
+        self.offer_until=0.
+        self.youtube_error=''
+        try:
+            track=await youtube.resolve(term)
+            if 'error' in track:
+                self.youtube_error=track['error']
+            elif await self._attempt([(track['title'],track['url'],True)],youtube_track=True):
+                return True
+            else:
+                self.youtube_error=youtube.UNAVAILABLE
+            return False
+        finally:
+            self.tuning=False
+
+    async def _attempt(self,choices,*,youtube_track=False):
         if not choices:return False
         await self.stop()
         c=self.store.config
@@ -267,7 +285,7 @@ class Music:
                 except asyncio.TimeoutError:continue
             channel=Channel()
             try:
-                await asyncio.wait_for(channel.start(url,c['speaker'],c.get('music_volume',55),remote=remote),7)
+                await asyncio.wait_for(channel.start(url,c['speaker'],c.get('music_volume',55),remote=remote),12 if youtube_track else 7)
             except asyncio.CancelledError:
                 await channel.close()
                 raise
@@ -278,7 +296,7 @@ class Music:
             self.channel=channel
             self.proc=channel.proc
             self.current=name
-            self.source=url
+            self.source='youtube' if youtube_track else url
             return True
         return False
 
@@ -288,6 +306,10 @@ class Music:
         if action=='status':return {'ok':True,'playing':self.playing,'titre':self.current if self.playing else None}
         if action=='stop':await self.stop();return {'ok':True,'message':'Musique arrêtée.'}
         if action=='play':
+            if args.get('source')=='youtube':
+                ok=await self.play_youtube(args.get('query',''))
+                return {'ok':ok,'playing':ok,'titre':self.current if ok else None,
+                        'message':'Lecture YouTube démarrée.' if ok else self.youtube_error}
             query=str(args.get('query',''))[:150]
             params=world.filters(args)
             if not params and query and not world.simple_query(normalize(query)) and not any(normalize(n)==normalize(station_query(normalize(query))) for n in self.catalog()):
@@ -300,6 +322,9 @@ class Music:
         if follow:return follow
         if control(s)==('stop',None):await self.stop();return 'stopped'
         if control(s):return await self.adjust(s)
+        term=youtube.request(text)
+        if term is not None:
+            return 'playing' if await self.play_youtube(term) else 'youtube_error'
         if re.search(r'\b(dans|demain|reveil|minuteur|alarme|heure|heures|minutes)\b',s):return None
         s=re.sub(r'^(?:je voudrais|je veux|peux tu|tu peux) (?:ecouter |mettre )?','',s)
         s=re.sub(r'^(?:met|mettre|mais|mes) ','mets ',s)
@@ -429,6 +454,11 @@ class Local:
                     if detector:detector.Reset()
                     recent.clear();wake_gate.reset()
                     continue
+                if self.music.source=='youtube' and not self.music.playing:
+                    # A finite song ends normally. Never turn its EOF into a radio retry.
+                    await self.music.stop()
+                    self.local_until=0.
+                    self.state['face']='sleep'
                 if (self.music.current and not self.music.playing and
                         str(self.music.source).startswith(('http://','https://')) and
                         not self.state.get('scenario_active') and not self.state.get('alarm_active')):
@@ -576,7 +606,11 @@ class Local:
                         if matches(text,phrase):expression(self.state,emotion);break
                     else:
                         if not c.get('keys') and not self.alarms.is_complex(text):
-                            if await self.music.command(request):
+                            action=await self.music.command(request)
+                            if action:
+                                if action=='youtube_error':
+                                    self.state['message']=self.music.youtube_error
+                                    self.state['face']='error'
                                 self.local_until=0
                                 continue
                             await terminate(mic)

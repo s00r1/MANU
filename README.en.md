@@ -58,6 +58,10 @@ Vosk handles wake phrases and local commands on the board. Online conversation a
 
 During radio playback, say “Wesh Manu”, wait for the volume to drop and give your command within seven seconds. “Baisse le son” lowers the active source. “Baisse ta voix” lowers MANU’s replies. If a stream is unavailable, try a suggested station or a different genre.
 
+**To play a specific song on YouTube**, say in French “Fais-moi écouter Papaoutai de Stromae sur YouTube”. MANU plays one track and returns to standby. K1 lowers the music volume, K2 raises it and K3 stops playback. If local French speech recognition mishears the title, try Gemini’s **Audio direct** mode.
+
+The `install.sh` script on the `main` branch installs this feature, which is unavailable in version 1.0.3. Playback requires internet access. MANU sends search terms to YouTube without signing in to a personal account. Using `yt-dlp`, `mpv` streams audio from public videos without keeping a copy of the song. Some videos are unavailable.
+
 <a id="installation"></a>
 ## Install on a new board
 

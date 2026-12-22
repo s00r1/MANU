@@ -58,6 +58,10 @@ Vosk, uyandırma ifadesini ve yerel komutları cihazda tanır. Çevrimiçi sohbe
 
 Radyo çalarken “Wesh Manu” de, sesin kısılmasını bekle ve yedi saniye içinde komut ver. “Baisse le son” etkin kaynağın sesini, “Baisse ta voix” MANU’nun yanıt sesini kısar. Yayın açılmazsa önerilen bir istasyonu veya başka bir türü dene.
 
+**YouTube’da belirli bir şarkıyı dinlemek için** Fransızca “Fais-moi écouter Papaoutai de Stromae sur YouTube” de. MANU tek bir şarkı çaldıktan sonra bekleme moduna döner. K1 müziğin sesini kısar, K2 açar, K3 ise çalmayı durdurur. Cihazdaki Fransızca konuşma tanıma sistemi şarkının adını yanlış anlarsa Gemini’nin **Audio direct** modunu deneyebilirsin.
+
+`main` dalındaki `install.sh` betiği, 1.0.3 sürümünde bulunmayan bu özelliği kurar. Şarkıyı dinlemek için internet bağlantısı gerekir. MANU, kişisel bir hesapla oturum açmadan arama terimlerini YouTube’a gönderir. `mpv`, `yt-dlp` yardımıyla herkese açık videoların sesini internet üzerinden çalar ve şarkının bir kopyasını cihazda tutmaz. Bazı videolar oynatılamayabilir.
+
 <a id="installation"></a>
 ## Yeni bir karta kurulum
 

@@ -191,7 +191,7 @@ class App:
                 busy=(state.get('face') not in ('idle','sleep','muted') or
                       any(state.get(key) for key in ('manual_wake','manual_active',
                           'conversation_active','onboarding','alarm_active','scenario_active')) or
-                      state['music'].playing or (player is not None and player.returncode is None))
+                      state['music'].playing or state['music'].tuning or (player is not None and player.returncode is None))
                 if voice_owner is None and not self.server and not busy and not state.get('muted'):
                     state['manual_wake']=True
                     if not self.live or self.live.done():

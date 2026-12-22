@@ -58,6 +58,10 @@ Vosk erkennt Aktivierungswörter und lokale Befehle auf dem Gerät. Für Onlineg
 
 Sag beim Radiohören „Wesh Manu“, warte, bis es leiser wird, und gib innerhalb von sieben Sekunden den Befehl. „Baisse le son“ senkt die Lautstärke der aktiven Quelle, „Baisse ta voix“ die der Antworten. Fällt ein Stream aus, probiere einen vorgeschlagenen Sender oder ein anderes Genre.
 
+**Um ein bestimmtes Lied auf YouTube zu hören**, sag auf Französisch „Fais-moi écouter Papaoutai de Stromae sur YouTube“. MANU spielt einen einzelnen Titel und kehrt danach in den Standby-Modus zurück. Mit K1 stellst du die Musik leiser, mit K2 lauter und mit K3 stoppst du die Wiedergabe. Falls die lokale Spracherkennung für Französisch den Titel falsch versteht, probiere den Modus **Audio direct** von Gemini aus.
+
+Das Skript `install.sh` aus dem Branch `main` installiert diese Funktion, die in Version 1.0.3 noch fehlt. Die Wiedergabe erfordert eine Internetverbindung. MANU sendet die Suchbegriffe an YouTube, ohne sich mit einem persönlichen Konto anzumelden. Mit `yt-dlp` streamt `mpv` den Ton öffentlicher Videos, ohne das Lied dauerhaft zu speichern. Manche Videos sind nicht verfügbar.
+
 <a id="installation"></a>
 ## Installation auf einer neuen Platine
 

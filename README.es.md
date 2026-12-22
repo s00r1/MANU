@@ -58,6 +58,10 @@ Vosk reconoce la activación y las órdenes locales en la placa. La conversació
 
 Con la radio encendida, di «Wesh Manu», espera a que baje el volumen y da la orden en siete segundos. «Baisse le son» controla la fuente activa. «Baisse ta voix» ajusta la voz de MANU. Si falla la emisión, acepta otra emisora o cambia de género.
 
+**Para escuchar una canción concreta en YouTube**, di en francés «Fais-moi écouter Papaoutai de Stromae sur YouTube». MANU reproduce una sola canción y vuelve al modo de espera. K1 baja el volumen de la música, K2 lo sube y K3 detiene la reproducción. Si el reconocimiento de voz local en francés no entiende bien el título, prueba el modo **Audio direct** de Gemini.
+
+El script `install.sh` de la rama `main` instala esta función, que no está incluida en la versión 1.0.3. Necesitas conexión a Internet. MANU envía los términos de búsqueda a YouTube sin iniciar sesión con una cuenta personal. Con ayuda de `yt-dlp`, `mpv` reproduce en línea el audio de vídeos públicos sin guardar una copia de la canción. Algunos vídeos no están disponibles.
+
 <a id="installation"></a>
 ## Instalar en una placa nueva
 

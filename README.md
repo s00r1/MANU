@@ -58,6 +58,10 @@ Le réveil et les commandes locales utilisent Vosk sur la carte. La conversation
 
 Pendant la radio, dis « Wesh Manu », attends la baisse du son, puis donne ta commande dans les sept secondes. « Baisse le son » vise la source active. « Baisse ta voix » règle les réponses de MANU. En cas de flux indisponible, essaie une station proposée ou change de genre.
 
+**Pour écouter un titre sur YouTube**, dis « Fais-moi écouter Papaoutai de Stromae sur YouTube ». MANU joue un seul morceau puis revient en veille. K1 baisse le volume de la musique, K2 l’augmente et K3 arrête la lecture. Si la reconnaissance locale en français comprend mal le titre, essaie le mode **Audio direct** de Gemini.
+
+Le script `install.sh` de la branche `main` installe cette fonction, absente de la version 1.0.3. La lecture nécessite Internet. MANU envoie les termes de recherche à YouTube sans utiliser de compte personnel. Avec `yt-dlp`, `mpv` lit en continu l’audio des vidéos publiques sans conserver de fichier musical. Certaines vidéos sont indisponibles.
+
 <a id="installation"></a>
 ## Installer sur une carte neuve
 

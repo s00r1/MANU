@@ -42,7 +42,7 @@ def control(s):
         return 'voice_step',sign*int(voice[3] or 10)
     if s in ('parle moins fort','parle plus bas','tu parles trop fort','moins fort quand tu parles'):return 'voice_step',-10
     if s in ('parle plus fort','parle plus haut'):return 'voice_step',10
-    if re.fullmatch(r'(?:arrete|arreter|coupe|stop|stoppe|eteins|enleve)(?: moi)?(?: la| le)?(?: radio| musique| son| poste| lecture)?',s):
+    if re.fullmatch(r'(?:arrete|arreter|coupe|stop|stoppe|eteins|enleve)(?: moi)?(?: la| le)?(?: radio| musique| son| poste| lecture| youtube| you tube| chanson| morceau)?',s):
         return 'stop',None
     m=re.fullmatch(r'(monte|augmente|hausse|mets|met|baisse|diminue|descends|reduit|reduis)(?: moi)?(?: un peu)?(?: le| la)? (?:son|volume|musique|radio)(?: de la radio| de la musique| de ta voix)?(?: un peu)?(?: (?:a|de) (\d{1,3})(?: pour cent)?)?',s)
     if m:
@@ -65,7 +65,7 @@ def control(s):
         if target in options:return key,options[target]
     return None
 
-COMMANDS=['baisse ta voix','monte ta voix','baisse ton volume','augmente ton volume','parle plus bas','coupe la radio','arrête la radio','stop la radio','coupe la musique','arrête la musique','stop musique',
+COMMANDS=['coupe youtube','arrête youtube','stop youtube','coupe la chanson','arrête la musique','coupe le morceau','baisse ta voix','monte ta voix','baisse ton volume','augmente ton volume','parle plus bas','coupe la radio','arrête la radio','stop la radio','coupe la musique','stop musique',
           'monte le son','baisse le son','monte le volume','baisse le volume','augmente le volume','diminue le volume',
           'plus fort','moins fort','parle plus fort','parle moins fort','parle plus grave','parle plus aigu',
           'prends une voix plus grave','prends une voix plus douce','prends un ton calme','parle normalement',
@@ -122,7 +122,9 @@ def heard(words):
     # Match the most recent complete phrase even with radio noise on either side.
     words=words.replace('baisse le fort','baisse le son').replace('monte le fort','monte le son')
     padded=' '+words.replace('[unk]',' ').strip()+' '
-    matches=[(padded.rfind(' '+cmd+' '),len(cmd),cmd) for cmd in COMMANDS]
+    from .vocabulary import plain
+    padded=' '+plain(padded)+' '
+    matches=[(padded.rfind(' '+plain(cmd)+' '),len(cmd),cmd) for cmd in COMMANDS]
     pos,_,phrase=max(matches)
     return phrase if pos>=0 else None
 

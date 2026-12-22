@@ -2,7 +2,7 @@ import asyncio, json, base64, time, urllib.parse, logging
 from .core import KeyPool, shared_pool
 from .endpoint import CUE, Endpoint, split_cue, clean_reply, ReplyCue, direct_cue
 from .barge import Interruption
-from . import internet, priority, languages
+from . import internet, priority, languages, youtube
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from .radio import control
@@ -75,6 +75,9 @@ class Live:
                         await self.release_resume()
                         request=self.state.pop('pending_prompt','')
                         local.local_until=0
+                        if not c.get('keys') and youtube.request(request) is not None:
+                            await local.music.command(request)
+                            break
                         await local.say(local_answer(request,c['name']) if not c.get('keys') else phrases['lost'])
                         break
                     try:
@@ -147,6 +150,8 @@ class Live:
         target=languages.request(initial)
         if target:self.state['spoken_language']=target
         action=await local.music.command(initial) if initial and not target and not control(normalize(initial)) else None
+        if action=='youtube_error':
+            self.state['pending_prompt']='Dis uniquement ceci et attends la réponse sans appeler d’outil. '+local.music.youtube_error
         if action=='propose':
             self.state['pending_prompt']='Dis seulement cette proposition, attends la réponse sans lancer de radio. '+local.music.suggest()
         if action=='playing':
@@ -158,6 +163,11 @@ class Live:
         prompt=await asyncio.to_thread(self.store.prompt,profile,not group,live=True)
         prompt+=' Ne propose pas de minuteur, de réveil ou de création de profil spontanément. Va droit au but.'
         prompt+=" Tu peux régler le volume de ta voix. À la demande explicite, appelle manu_voice_volume puis confirme le niveau retourné. Si le réglage est déjà fait, confirme simplement sans rappeler cet outil. Pour une radio sans critères, lance Chante France. Pour toute autre demande de radio mondiale, appelle manu_media play avec les critères exacts countrycode, tag, language ou name. Ne demande pas de nom de station si un style ou un pays suffit. Respecte les pays et les langues comme deux critères distincts. Respecte la langue et le ton demandés. Sois précis et respecte la longueur choisie."
+        prompt+=(' Pour écouter un morceau précis sur YouTube, appelle directement manu_media avec action play, '
+                 'source youtube et query contenant seulement le titre et si possible l’artiste et la version. '
+                 'Pour un titre et un artiste précis sans source indiquée, préfère YouTube sauf demande de radio ou de fichier local. '
+                 'Corrige les erreurs phonétiques évidentes de transcription. Si le morceau manque, demande son titre. '
+                 'Ne lance ni radio ni recherche web à la place. Une lecture en attente ne doit pas être annoncée comme réussie.')
         if room and room.enabled:prompt+=room.prompt()
         if group:prompt+='\nDiscussion collective : aucune recherche dans les souvenirs privés. Seules les paroles de ce fil commun sont disponibles ; ne prétends pas connaître le passé individuel.'
         if c.get('free_search',True):
@@ -369,10 +379,13 @@ class Live:
                         if guard:
                             # Do not trigger device actions from an incomplete clause.
                             continuing=deferred or (buffered and newest_voice>sequence)
+                            if not continuing and youtube.request(text) is not None:self.state['face']='think'
                             action=None if continuing or languages.request(text) else await local.music.command(text)
                             if action=='playing':return 'music'
-                            if action in ('propose','declined'):
-                                question=local.music.suggest() if action=='propose' else 'D’accord, on laisse tomber.'
+                            if action in ('propose','declined','youtube_error'):
+                                if action=='youtube_error':question=local.music.youtube_error
+                                elif action=='propose':question=local.music.suggest()
+                                else:question='D’accord, on laisse tomber.'
                                 waiting_since=time.monotonic()
                                 self.state['face']='think'
                                 await ws.send(json.dumps(text_turn('Dis seulement ceci sans appeler d’outil et attends ma réponse. '+question)))
@@ -420,6 +433,8 @@ class Live:
                 searches=0
                 awaiting_ack=False
                 inbox=[]
+                queued_id=None
+                handled=False
                 while True:
                     try:
                         msg=inbox.pop(0) if inbox else json.loads(await ws.recv())
@@ -431,6 +446,9 @@ class Live:
                         try:await stop_player(drain=True)
                         except Exception as exc:log.warning('Fin de lecture ALSA impossible (%s)',type(exc).__name__)
                         raise
+                    if msg.get('toolCall') or msg.get('toolCallCancellation'):handled=True
+                    if queued_id and queued_id in msg.get('toolCallCancellation',{}).get('ids',[]):
+                        queued_music=queued_id=None
                     if 'goAway' in msg:
                         # This is advance notice, not an instruction to cut a turn.
                         if not (speaking or waiting_since or s):return 'reconnect'
@@ -455,7 +473,7 @@ class Live:
                         self.state['face']='think';tool_busy=True;responses=[]
                         for call in msg['toolCall'].get('functionCalls',[]):
                             async def dispatch(name,args):
-                                nonlocal after_turn,queued_music,searches
+                                nonlocal after_turn,queued_music,queued_id,searches
                                 if name=='manu_recherche':
                                     searches+=1
                                     if searches>4:return {'ok':False,'message':'Limite atteinte, résume les éléments déjà vérifiés.'}
@@ -473,8 +491,12 @@ class Live:
                                 if name=='manu_media':
                                     if args.get('action')=='play':
                                         queued_music=dict(args)
+                                        term=youtube.request(request_text())
+                                        if term is not None and args.get('source')!='youtube':
+                                            queued_music={'action':'play','source':'youtube','query':term}
+                                        queued_id=call.get('id')
                                         return {'ok':True,'pending':True,'message':'Lecture demandée, vérification après la réponse vocale. Ne dis pas qu’elle a déjà démarré.'}
-                                    if args.get('action')=='stop':queued_music=None
+                                    if args.get('action')=='stop':queued_music=queued_id=None
                                     return await local.music.act(args)
                                 return {'ok':False,'message':'Action inconnue.'}
                             if not hasattr(self,'calls'):self.calls=Calls()
@@ -529,6 +551,13 @@ class Live:
                         cue_frames=0
                         searches=0
                         if completed and self.pool:self.pool.healthy(key)
+                        # Direct audio sometimes yields just an acknowledgement. Only
+                        # act on an explicit play request, never revive a cancelled tool.
+                        if completed and not guard and not handled and not queued_music:
+                            term=youtube.request(request_text())
+                            if term is not None:
+                                queued_music={'action':'play','source':'youtube','query':term}
+                        handled=False
                         # Some Live turns deliver transcription without PCM. Use local voice only if no audio was received.
                         fallback=clean_reply(''.join(bot),request_text()) if completed and not audio_played else ''
                         if s.get('interrupted'):bot.clear()
@@ -546,7 +575,11 @@ class Live:
                         await persist(completed=completed)
                         audio_played=False
                         if queued_music is not None and completed:
-                            result=await local.music.act(queued_music);queued_music=None
+                            self.state['face']='think'
+                            tool_busy=True
+                            try:result=await local.music.act(queued_music)
+                            finally:tool_busy=False
+                            queued_music=queued_id=None
                             if result.get('playing'):return 'music'
                             speaking=True
                             await local.say(result['message'])

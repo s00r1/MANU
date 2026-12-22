@@ -58,6 +58,10 @@ Vosk riconosce sul dispositivo la frase di attivazione e i comandi locali. La co
 
 Con la radio accesa di’ «Wesh Manu», aspetta che il volume scenda e dai il comando entro sette secondi. «Baisse le son» abbassa il volume della sorgente attiva, «Baisse ta voix» quello delle risposte. Se il flusso non è disponibile, prova una stazione suggerita o un altro genere.
 
+**Per ascoltare un brano specifico su YouTube**, di’ in francese «Fais-moi écouter Papaoutai de Stromae sur YouTube». MANU riproduce un solo brano e torna in standby. K1 abbassa il volume della musica, K2 lo alza e K3 interrompe la riproduzione. Se il riconoscimento vocale locale in francese fraintende il titolo, prova la modalità **Audio direct** di Gemini.
+
+Lo script `install.sh` del ramo `main` installa questa funzione, assente nella versione 1.0.3. Per la riproduzione serve una connessione a Internet. MANU invia i termini di ricerca a YouTube senza accedere a un account personale. Con l’aiuto di `yt-dlp`, `mpv` riproduce in streaming l’audio dei video pubblici senza conservare una copia del brano. Alcuni video non sono disponibili.
+
 <a id="installation"></a>
 ## Installazione su una nuova scheda
 

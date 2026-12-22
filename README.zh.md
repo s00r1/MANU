@@ -58,6 +58,10 @@ Vosk 在设备上识别唤醒词和本地指令。在线对话和语音合成使
 
 播放电台时说“Wesh Manu”，等音量降低后，在七秒内发出指令。“Baisse le son”降低当前音源的音量，“Baisse ta voix”降低 MANU 回答时的音量。播放源不可用时，可试试推荐的电台或换一种音乐风格。
 
+**想听 YouTube 上的某首歌时**，请用法语说“Fais-moi écouter Papaoutai de Stromae sur YouTube”。MANU 只播放一首歌，播完后回到待机状态。按 K1 调低音乐音量，按 K2 调高音量，按 K3 停止播放。如果本地法语语音识别把歌名听错了，可以试试 Gemini 的 **Audio direct** 模式。
+
+运行 `main` 分支的 `install.sh` 即可安装此功能，1.0.3 版尚未包含此功能。播放需要联网。MANU 会将搜索词发送给 YouTube，无需登录个人账号。`mpv` 借助 `yt-dlp` 在线播放公开视频的音频，不会在设备上保留歌曲文件。部分视频可能无法播放。
+
 <a id="installation"></a>
 ## 在新开发板上安装
 
