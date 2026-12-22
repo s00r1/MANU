@@ -3,7 +3,7 @@
 ![MANU · One look, one voice, three buttons](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-EN-v1.0.3.pdf"><b>Download the user guide · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guide-EN-v1.0.4.pdf"><b>Download the user guide · A4 PDF</b></a>　·　
   <a href="#installation">Installation</a>　·　
   <a href="#voix">Voice and speed</a>　·　
   <a href="#aide">Troubleshooting</a>　·　
@@ -11,14 +11,16 @@
 </p>
 
 <p align="center">
-  <img alt="Version 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
+  <img alt="Version 1.0.4" src="https://img.shields.io/badge/MANU-1.0.4-006D67">
   <img alt="Allwinner H3 processor" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python tests" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.3 · Wi-Fi setup and QR code
+### MANU 1.0.4 · Assistant name, voice profiles and YouTube
 
-[**Download the user guide (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-EN-v1.0.3.pdf) · [Read online](docs/guides/MANU-Guide-EN-v1.0.3.pdf) · [Download MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [All guides (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [Release 1.0.3](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
+[**Download the user guide (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guide-EN-v1.0.4.pdf) · [Read online](docs/guides/MANU-Guide-EN-v1.0.4.pdf) · [Download MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-v1.0.4.zip) · [All guides (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guides-v1.0.4.zip) · [Release 1.0.4](https://github.com/s00r1/MANU/releases/tag/v1.0.4)
+
+Under **K1 → Conversation**, you can rename MANU, set shared instructions that take priority and see who MANU recognised on the last request. To play a song on YouTube, ask for it by title and artist.
 
 **“Wesh Manu, tomorrow at eight, give me the weather in Nantes and then turn on the radio.”**
 
@@ -26,16 +28,16 @@ MANU is a French-speaking voice companion for the **NanoPi NEO v1 H3**. The Nano
 
 Vosk handles wake phrases and local commands on the board. Online conversation and speech synthesis use Gemini Live and require internet access and a compatible key.
 
-> **Already set up MANU?** Start with [the three buttons](#boutons). Giving MANU as a gift? Print the [pocket guide](docs/guides/MANU-Guide-EN-v1.0.3.pdf) single-sided on portrait A4 at 100%. Fold each sheet along both dotted lines without cutting. Panel 16 includes the repository QR code and full address. Read the 16 panels from left to right with each sheet unfolded.
+> **Already set up MANU?** Start with [the three buttons](#boutons). Giving MANU as a gift? Print the [pocket guide](docs/guides/MANU-Guide-EN-v1.0.4.pdf) single-sided on portrait A4 at 100%. Fold each sheet along both dotted lines without cutting. Panel 16 includes the repository QR code and full address. Read the 16 panels from left to right with each sheet unfolded.
 
 <a id="boutons"></a>
 ## Your three controls
 
-| Button | Everyday use | While the radio is playing |
+| Button | Everyday use | During radio or YouTube playback |
 |:---:|---|---|
 | **K1** | End the conversation and open settings | Volume −10 points |
 | **K2** | Close settings, reconnect to Wi-Fi and start listening | Volume +10 points |
-| **K3** | Start a conversation from standby or stop an active conversation or alarm | Stop the radio |
+| **K3** | Start a conversation from standby or stop an active conversation or alarm | Stop playback |
 
 **To speak**, say “Wesh Manu” or press K3. Wait for the listening dot. A natural pause is enough. Finish with “réponds” if needed. To stop, say **“Stop Manu”** or **“Manu stop”**. A custom stop phrase in K1 replaces both. MANU waits about a second after a short reply and up to 2.2 seconds for an unfinished sentence. Audio direct uses [Gemini’s end-of-speech detection](https://aistudio.google.com/docs/live-api/capabilities). In a noisy or echoing room, K3 acts directly on the device.
 
@@ -60,7 +62,7 @@ During radio playback, say “Wesh Manu”, wait for the volume to drop and give
 
 **To play a specific song on YouTube**, say in French “Fais-moi écouter Papaoutai de Stromae sur YouTube”. MANU plays one track and returns to standby. K1 lowers the music volume, K2 raises it and K3 stops playback. If local French speech recognition mishears the title, try Gemini’s **Audio direct** mode.
 
-The `install.sh` script on the `main` branch installs this feature, which is unavailable in version 1.0.3. Playback requires internet access. MANU sends search terms to YouTube without signing in to a personal account. Using `yt-dlp`, `mpv` streams audio from public videos without keeping a copy of the song. Some videos are unavailable.
+On an existing installation, update the source files and rerun `sudo bash install.sh` to install `yt-dlp` and `mpv`. Playback requires internet access. MANU sends search terms to YouTube without signing in to a personal account. It streams audio from public videos without keeping a copy of the song. Some videos are unavailable.
 
 <a id="installation"></a>
 ## Install on a new board
@@ -95,7 +97,7 @@ The script installs dependencies, creates the Python environment in `/opt/manu/v
 ### 3 · Connect from your phone
 
 1. Before going offline, get a [Gemini key from Google AI Studio](https://aistudio.google.com/apikey). Check your account’s Live model quotas and terms.
-2. Stop the radio and press **K1**. A QR code replaces the eyes once the portal is ready. Scan it with your phone, confirm **MANU-SETUP** and stay connected without internet. You can also select it in Wi-Fi settings. If the network is slow to appear, refresh the Wi-Fi list. Press K1 again to restart MANU-SETUP on another channel.
+2. If the radio or a YouTube track is playing, stop it with K3. Press **K1**. A QR code replaces the eyes once the portal is ready. Scan it with your phone, confirm **MANU-SETUP** and stay connected without internet. You can also select it in Wi-Fi settings. If the network is slow to appear, refresh the Wi-Fi list. Press K1 again to restart MANU-SETUP on another channel.
 3. The NanoPi generates both codes offline. If you see a network list, select **MANU-SETUP**. Once connected, open the portal notification or scan the second QR code. Alternatively enter **[http://192.168.77.1](http://192.168.77.1)** in your browser.
 4. Enter your Wi-Fi details. Open **Conversation**, add the key and select **Enregistrer les réglages**.
 5. Press **K2**. The QR code disappears and the eyes return. MANU joins your Wi-Fi. Try “Quelle heure est-il?”
@@ -133,8 +135,8 @@ The switch lasts for the current conversation. Set **Langue de réponse** in K1 
 ### Advanced settings
 
 - **Personnalité** · 24 registers, 22 intonations and 23 characters. Adjust humour, sarcasm, warmth, energy, curiosity, initiative, empathy, formality and playfulness.
-- **Personnes** · Create one profile per person, save and press K2. Each person gives spoken consent and repeats three sentences. **Profils vocaux** transcribes each request locally in French and sends the text to Gemini. Uncertain matches stay in guest mode. Private memories stay separate from the shared thread.
-- **Conversation** · Rename the assistant and check the phrases shown after saving. With **Léo**, try “Wesh Léo”, “Léo” or “Stop Léo”. Custom commands replace those variants. Shared instructions take precedence over character presets and individual instructions. Press K2 to apply.
+- **Personnes** · Enter a first name under **K1 → Conversation → Nouvelle personne**, save and press **K2**. The person gives spoken consent and repeats the three French sentences prompted by MANU. **Profils vocaux** transcribes each request locally in French and sends the text to Gemini. Uncertain matches stay in guest mode. Private memories stay separate from the shared thread. Say “Crée-moi un profil” or “Apprends ma voix” in French. MANU checks for a match first. If your name already exists, open **Profils**, select it and tick **Enregistrer la voix au prochain K2**. Save, then press **K2** to retrain your voice without creating a duplicate.
+- **Conversation** · Change **Nom de l’assistant** from Manu to **Léo** and save. Check the wake and stop phrases displayed, then press K2. By default, say “Wesh Léo” or “Léo” to wake the assistant and “Stop Léo” or “Léo stop” to stop it. Custom phrases replace the corresponding variants. The instructions under **Instructions personnalisées pour tous** take priority over character presets and individual instructions.
 - **Audio et matériel** · Test the mic and speaker. Adjust gain, noise gate and volumes. The jack needs a powered speaker. A USB cable may supply power only.
 - **Visage** · Preview the eyes and adjust shape, expression, blinking and brightness.
 - **Musique** · Set up stations and local files. Searches by name, language, genre and country depend on Radio Browser and stream availability.
@@ -148,7 +150,7 @@ The switch lasts for the current conversation. Set **Langue de réponse** in K1 
 | OLED eyes, buttons and K1 portal | Gemini Live conversation and voice |
 | Wake detection and local commands | Search, news and weather |
 | Clock, alarm triggering and tones | Announcements generated at trigger time |
-| Playing files on the board | Finding and streaming radio stations |
+| Playing files on the board | Finding and streaming radio stations and YouTube tracks |
 
 Built-in public searches need no extra key. Providers receive relevant search terms. Coverage, dates and availability vary. Ask for sources and verify important facts. Keep a separate alarm for critical deadlines.
 
@@ -157,8 +159,10 @@ Built-in public searches need no extra key. Providers receive relevant search te
 
 | Symptom | First check |
 |---|---|
-| No portal | Stop the radio with K3, press K1, join MANU-SETUP and open the HTTP address in panel 02. |
+| No portal | Stop playback with K3, press K1, join MANU-SETUP and open the HTTP address in panel 02. |
 | No wake response | Try K3, test the USB mic and check the wake phrase and gain. |
+| Voice not recognised | In **Profils vocaux** mode, say a full sentence after waking MANU. Reopen **K1 → Conversation** to see the last voice check. If you’re still a guest, try speaking alone in a quiet room or select **Voir ou réapprendre les voix**. |
+| YouTube track unavailable | Check the internet connection, give the title and artist or try another version of the song. |
 | Cut-off reply | Move the mic away from the speaker. Lower gain if echo causes interruptions. |
 | Missing first word | Check speaker standby. MANU inserts about 908 ms of silence when opening the jack. |
 | Unexpected speed | Check the active profile and all seven choices. Run `dpkg -s libsonic0` on the board. |

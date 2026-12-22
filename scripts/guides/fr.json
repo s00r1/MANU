@@ -1,0 +1,295 @@
+{
+  "title": "Mode d’emploi",
+  "sections": [
+    "Prise en main",
+    "Voix et langues",
+    "Au quotidien",
+    "Réglages et aide"
+  ],
+  "panels": [
+    {
+      "title": "Premiers pas",
+      "rows": [
+        {
+          "label": "Branche tes accessoires",
+          "text": "Sur ton NanoPi déjà installé et hors tension, branche le micro USB et l’adaptateur Wi-Fi. Relie une enceinte amplifiée à la prise jack."
+        },
+        {
+          "label": "Attends le démarrage",
+          "text": "Allume l’enceinte puis MANU. Au premier démarrage, prépare ton téléphone et passe au volet 02. Déjà connecté ? Attends les yeux."
+        },
+        {
+          "label": "Pose ta première question",
+          "text": "Dis « Wesh Manu » ou appuie sur K3. Attends le petit point, puis demande « Quelle heure est-il ? »"
+        }
+      ]
+    },
+    {
+      "title": "Connecter le Wi-Fi",
+      "rows": [
+        {
+          "label": "",
+          "text": "Avant de quitter Internet, copie ta clé Gemini Live depuis aistudio.google.com/apikey. Coupe la musique avec K3 si elle joue, puis appuie sur K1 si tu vois les yeux."
+        },
+        {
+          "label": "",
+          "text": "Scanne le QR ou choisis MANU-SETUP sur ton téléphone. Réseau absent ? Actualise la liste Wi-Fi et, si nécessaire, appuie de nouveau sur K1. Reste connecté même sans Internet."
+        },
+        {
+          "label": "",
+          "text": "Si le menu ne s’ouvre pas, scanne le second QR ou tape http://192.168.77.1 dans ton navigateur."
+        },
+        {
+          "label": "",
+          "text": "Dans Réseau Wi-Fi, saisis le nom et le mot de passe de ta box. Colle la clé dans Conversation. Touche Enregistrer les réglages puis appuie sur K2. Les yeux reviennent."
+        }
+      ]
+    },
+    {
+      "title": "Les trois boutons",
+      "rows": [
+        {
+          "label": "",
+          "text": "Ouvre les réglages. Si la radio ou YouTube joue, K1 baisse le volume de 10 points."
+        },
+        {
+          "label": "",
+          "text": "Ferme les réglages et reconnecte MANU au Wi-Fi. Pendant la musique, K2 monte le volume de 10 points."
+        },
+        {
+          "label": "",
+          "text": "En veille, lance une conversation. Sinon, coupe le dialogue, la recherche d’un titre, la musique ou l’alarme."
+        },
+        {
+          "label": "",
+          "text": "MANU-SETUP est ouvert sans mot de passe. Les personnes proches peuvent lire l’historique et modifier les réglages. Termine par K2."
+        }
+      ]
+    },
+    {
+      "title": "À toi de parler",
+      "rows": [
+        {
+          "label": "",
+          "text": "Le point clignote, MANU t’écoute. Parle puis fais une pause. Pour l’inviter à répondre plus vite, tu peux dire « Quelle heure est-il, réponds » et attendre un instant."
+        },
+        {
+          "label": "",
+          "text": "Les sourcils se lèvent, MANU prépare sa réponse. Inutile de répéter ta question."
+        },
+        {
+          "label": "",
+          "text": "Les barres suivent sa voix. Pour interrompre la réponse et revenir en veille, appuie sur K3."
+        },
+        {
+          "label": "",
+          "text": "Quand MANU t’écoute, dis « Stop Manu » ou « Manu stop » pour terminer la discussion. Si tu as changé la phrase d’arrêt, utilise la tienne."
+        }
+      ]
+    },
+    {
+      "title": "Choisir le mode d’écoute",
+      "rows": [
+        {
+          "label": "Parler français",
+          "text": "Tu parles français ? Dans Conversation, garde Profils vocaux. MANU reconnaît la personne et transcrit le français sur la carte. Gemini reçoit le texte."
+        },
+        {
+          "label": "Parler une autre langue",
+          "text": "Pour parler toi-même une autre langue, ouvre Conversation puis Reconnaissance. Choisis Audio direct, enregistre et appuie sur K2."
+        },
+        {
+          "label": "Ce qui part vers Gemini",
+          "text": "Avec Audio direct, le son part vers Gemini et la reconnaissance des personnes est suspendue. Les commandes locales restent en français."
+        }
+      ]
+    },
+    {
+      "title": "Changer de langue",
+      "rows": [
+        {
+          "label": "Pour cet échange",
+          "text": "Dis « Parle en arabe », puis pose ta question. Pour changer la langue des prochaines discussions, règle Langue de réponse dans Voix et volume."
+        },
+        {
+          "label": "Pour préciser un dialecte",
+          "text": "Tu peux préciser la région avec « Parle en arabe marocain ». Si le résultat te déçoit, essaie la langue standard. La précision dépend de Gemini."
+        },
+        {
+          "label": "Pour une traduction",
+          "text": "Dis « Traduis bonsoir en italien » pour une traduction unique. Pour revenir au français pendant une discussion, dis « Reviens au français »."
+        }
+      ]
+    },
+    {
+      "title": "Un assistant à ton goût",
+      "rows": [
+        {
+          "label": "Le style de voix",
+          "text": "Dans Voix et volume, règle le langage, le caractère et l’intonation. Essaie Banlieue / verlan ou Franco-arabe."
+        },
+        {
+          "label": "Le nom et les commandes",
+          "text": "Dans Conversation, choisis par exemple Léo. Enregistre et vérifie les phrases affichées. Essaie « Wesh Léo », « Léo » et « Stop Léo ». Des phrases personnalisées remplacent ces variantes."
+        },
+        {
+          "label": "Les consignes communes",
+          "text": "Dans Instructions personnalisées pour tous, écris « Reste sérieux, sans blagues ». Cette règle prime sur le personnage et les consignes individuelles. Enregistre puis appuie sur K2."
+        }
+      ]
+    },
+    {
+      "title": "Ajuster le débit",
+      "rows": [
+        {
+          "label": "La vitesse proposée",
+          "text": "Choisis la langue, le style, l’intensité, le caractère, l’intonation, la hauteur et le débit. MANU propose une vitesse pour cette combinaison."
+        },
+        {
+          "label": "Ton réglage",
+          "text": "Déplace Vitesse de parole de 70 à 140 %. À 100 %, tu entends le rythme original. Essaie 90 % pour une explication détaillée."
+        },
+        {
+          "label": "Un débit par style",
+          "text": "Enregistre avant de changer de style. En reprenant les mêmes choix, tu retrouves ta vitesse. Un profil personnel peut être prioritaire. La radio garde son rythme."
+        }
+      ]
+    },
+    {
+      "title": "Radio et YouTube",
+      "rows": [
+        {
+          "label": "Choisir une station",
+          "text": "« Mets une radio de rap français ». Si le flux échoue, essaie la station proposée. Retrouve tes favoris et fichiers locaux dans Musique et radio."
+        },
+        {
+          "label": "Écouter un titre en ligne",
+          "text": "« Fais-moi écouter Papaoutai de Stromae sur YouTube ». Donne le titre et l’artiste. Attends quelques secondes. MANU lit un seul morceau puis se remet en veille. Certains titres sont indisponibles."
+        },
+        {
+          "label": "Commander à la voix",
+          "text": "Dis « Wesh Manu ». Quand le son baisse, dis « Baisse le son » ou « Coupe la musique » dans les sept secondes. « Baisse ta voix » règle les réponses de MANU."
+        }
+      ]
+    },
+    {
+      "title": "Chercher sur Internet",
+      "rows": [
+        {
+          "label": "Météo ou actualités",
+          "text": "Donne une ville et une période. Essaie « Quel temps fera-t-il à Nantes samedi ? » ou « Quoi de neuf sur l’OM ? »"
+        },
+        {
+          "label": "Vérifier une réponse",
+          "text": "Précise « Donne-moi la date et la source de chaque article ». Les résultats peuvent être anciens ou incomplets. Vérifie les informations importantes."
+        },
+        {
+          "label": "Programmer une recherche",
+          "text": "Pour enchaîner des actions, essaie « Demain à huit heures, donne-moi la météo à Nantes, puis les infos, puis lance RTL2 ». Contrôle le programme au volet 12."
+        }
+      ]
+    },
+    {
+      "title": "Alarmes et rappels",
+      "rows": [
+        {
+          "label": "Durée ou heure fixe",
+          "text": "« Mets un minuteur de huit minutes » mesure une durée. « Réveille-moi demain à sept heures » fixe une heure. Attends la confirmation."
+        },
+        {
+          "label": "Date et message",
+          "text": "Pour un rappel précis, dis « Rappelle-moi le 20 décembre 2027 à 11 h 25 de reprendre le dossier des visites ». Contrôle la date, le texte et les répétitions dans Réveils."
+        },
+        {
+          "label": "Arrêter ou reporter",
+          "text": "K3 arrête la sonnerie. « Encore cinq minutes » la reporte. Laisse MANU allumé. Prévois une autre alarme pour un rendez-vous impératif."
+        }
+      ]
+    },
+    {
+      "title": "Créer une routine",
+      "rows": [
+        {
+          "label": "Choisir le moment",
+          "text": "Ouvre Réveils. Vérifie le fuseau horaire et l’heure, surtout après une panne. Donne un nom au réveil, choisis sa date ou un délai et les jours de répétition."
+        },
+        {
+          "label": "Enchaîner les actions",
+          "text": "Dans Actions du scénario, ajoute jusqu’à 12 étapes. Essaie une sonnerie, un message, la météo, une pause, des infos, puis de la musique et un arrêt."
+        },
+        {
+          "label": "Faire un essai",
+          "text": "Teste avec un délai de deux minutes. Enregistre, quitte par K2 et vérifie le volume. Les annonces en ligne demandent Internet et une clé valide. K3 arrête l’alarme."
+        }
+      ]
+    },
+    {
+      "title": "Reconnaître les voix",
+      "rows": [
+        {
+          "label": "À la voix",
+          "text": "Dis « Crée-moi un profil » ou « Apprends ma voix ». MANU vérifie d’abord si ta voix est connue."
+        },
+        {
+          "label": "Ajouter une personne",
+          "text": "Dans K1, ouvre Conversation, choisis Profils vocaux puis saisis un prénom dans Nouvelle personne. Enregistre et appuie sur K2."
+        },
+        {
+          "label": "Apprendre sa voix",
+          "text": "Au calme, la personne donne son accord à voix haute puis répète trois phrases. Recommence pour chacun."
+        },
+        {
+          "label": "Vérifier qui parle",
+          "text": "Après une question de plusieurs secondes, reviens dans Conversation. Lis le dernier résultat. Si MANU hésite, il reste en invité. Ouvre Profils pour réapprendre une voix ou régler ses préférences."
+        }
+      ]
+    },
+    {
+      "title": "Régler le son et les yeux",
+      "rows": [
+        {
+          "label": "Tester le micro et le son",
+          "text": "Ouvre Tous les réglages puis Audio et matériel. Choisis le micro USB et la sortie jack ou USB. À volume modéré, teste le haut-parleur puis le micro. Parle dès l’appui, la réécoute suit après trois secondes."
+        },
+        {
+          "label": "Éviter l’écho",
+          "text": "Si MANU s’interrompt seul, éloigne le micro de l’enceinte puis réduis le gain. S’il t’entend mal, monte le gain par petits pas. La voix, la radio et les alarmes ont chacune leur volume."
+        },
+        {
+          "label": "Animer les yeux",
+          "text": "Sous Visage, prévisualise la forme des yeux, la luminosité, les clignements et l’expression. Enregistre, puis appuie sur K2 pour revoir les yeux."
+        }
+      ]
+    },
+    {
+      "title": "En cas de souci",
+      "rows": [
+        {
+          "label": "Aucune réponse",
+          "text": "Essaie K3, puis les tests du volet 14. Après un changement de box, reprends le volet 02. Vérifie la clé et ses quotas si le son fonctionne mais que le dialogue échoue."
+        },
+        {
+          "label": "Son interrompu",
+          "text": "Éloigne le micro de l’enceinte. Après une coupure réseau, demande « Reprends à partir de… » en citant les derniers mots entendus."
+        },
+        {
+          "label": "Écran noir",
+          "text": "Vérifie l’alimentation. Débranche MANU avant de repositionner le NanoHat. Si besoin, demande à la personne qui l’a installé de vérifier le service et le bus I²C."
+        }
+      ]
+    },
+    {
+      "title": "Aide et mises à jour",
+      "rows": [
+        {
+          "label": "",
+          "text": "Quitte les réglages avec K2. Reconnecte ton téléphone à Internet. Scanne ce code ou saisis l’adresse pour retrouver l’installation, les mises à jour et le dépannage."
+        },
+        {
+          "label": "",
+          "text": "Pour demander de l’aide, précise la version et les touches utilisées. Masque les mots de passe, les clés et les conversations privées."
+        }
+      ]
+    }
+  ]
+}

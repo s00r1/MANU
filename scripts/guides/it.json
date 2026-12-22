@@ -1,0 +1,295 @@
+{
+  "title": "Manuale utente",
+  "sections": [
+    "Primi passi",
+    "Voce e lingue",
+    "Uso quotidiano",
+    "Impostazioni e assistenza"
+  ],
+  "panels": [
+    {
+      "title": "Primi passi",
+      "rows": [
+        {
+          "label": "Collega i dispositivi",
+          "text": "A scheda spenta, monta il NanoHat. Collega microfono USB e adattatore Wi-Fi con modalità access point. Collega una cassa amplificata all’uscita audio."
+        },
+        {
+          "label": "Attendi l’avvio",
+          "text": "Accendi e attendi la comparsa degli occhi. Al primo avvio segui il riquadro 02. In seguito basta attendere la connessione."
+        },
+        {
+          "label": "Fai la prima domanda",
+          "text": "Di’ «Wesh Manu» o premi K3. Aspetta il puntino e chiedi l’ora con «Quelle heure est-il ?». Per parlare italiano, vedi il riquadro 05."
+        }
+      ]
+    },
+    {
+      "title": "Configurare il Wi-Fi",
+      "rows": [
+        {
+          "label": "",
+          "text": "Prima di scollegarti da Internet, copia la chiave Gemini Live da aistudio.google.com/apikey. Se c’è musica, fermala con K3. Se vedi gli occhi, premi K1."
+        },
+        {
+          "label": "",
+          "text": "Scansiona il QR o scegli MANU-SETUP. Se la rete non compare, aggiorna l’elenco Wi-Fi e premi di nuovo K1 se necessario. Resta connesso anche senza Internet."
+        },
+        {
+          "label": "",
+          "text": "Se non appare la pagina, scansiona il nuovo QR o apri http://192.168.77.1."
+        },
+        {
+          "label": "",
+          "text": "Inserisci nome e password della rete. Aggiungi la chiave in Conversation. Tocca Enregistrer les réglages e premi K2. Gli occhi tornano subito mentre MANU si collega."
+        }
+      ]
+    },
+    {
+      "title": "I tre tasti",
+      "rows": [
+        {
+          "label": "",
+          "text": "Apre le impostazioni. Con la radio o YouTube, K1 abbassa il volume di 10 punti."
+        },
+        {
+          "label": "",
+          "text": "Chiude le impostazioni e ricollega MANU al Wi-Fi. Con la musica, K2 alza il volume di 10 punti."
+        },
+        {
+          "label": "",
+          "text": "In standby avvia un dialogo. Altrimenti ferma il dialogo, la ricerca di un brano, la musica o la sveglia."
+        },
+        {
+          "label": "",
+          "text": "MANU-SETUP è aperta per impostazione predefinita. Chi è vicino può consultare cronologia e impostazioni. Chiudila con K2. Evita dati sensibili."
+        }
+      ]
+    },
+    {
+      "title": "Capire lo sguardo",
+      "rows": [
+        {
+          "label": "",
+          "text": "Il punto pulsa, tocca a te. Basta una pausa. Per sollecitare la risposta puoi dire «Quelle heure est-il, réponds» e fare una breve pausa."
+        },
+        {
+          "label": "",
+          "text": "Le sopracciglia si alzano mentre MANU riflette."
+        },
+        {
+          "label": "",
+          "text": "Le barre seguono la voce. Premi K3 per interrompere la risposta e tornare in standby."
+        },
+        {
+          "label": "",
+          "text": "Quando MANU ascolta, di’ «Stop Manu» o «Manu stop» per chiudere il dialogo. Una frase personalizzata in Conversation sostituisce entrambi i comandi."
+        }
+      ]
+    },
+    {
+      "title": "Parlare in italiano",
+      "rows": [
+        {
+          "label": "Parlare in francese",
+          "text": "Profils vocaux identifica chi parla e trascrive il francese sulla scheda. Gemini riceve il testo e può rispondere in italiano."
+        },
+        {
+          "label": "Usare un’altra lingua",
+          "text": "Per parlare italiano apri K1 → Conversation → Reconnaissance → Audio direct. Salva e premi K2. L’audio va a Gemini e l’identificazione locale si interrompe."
+        },
+        {
+          "label": "Comandi locali",
+          "text": "I comandi locali restano in francese. Se il dialetto non è chiaro, prova l’italiano standard. Puoi sempre interrompere con K3."
+        }
+      ]
+    },
+    {
+      "title": "Cambiare lingua",
+      "rows": [
+        {
+          "label": "Durante la conversazione",
+          "text": "Di’ «Parle en italien» per l’italiano oppure «Reviens au français» per il francese. Imposta la lingua iniziale in Langue de réponse."
+        },
+        {
+          "label": "Una variante regionale",
+          "text": "Puoi chiedere inglese britannico o arabo marocchino. La precisione delle varianti dipende da Gemini."
+        },
+        {
+          "label": "Una sola traduzione",
+          "text": "Per una sola traduzione chiedi «Traduci buonasera in inglese». La lingua della conversazione rimane la stessa."
+        }
+      ]
+    },
+    {
+      "title": "Un assistente su misura",
+      "rows": [
+        {
+          "label": "Lo stile vocale",
+          "text": "In Voix et volume regola il linguaggio, il carattere e l’intonazione. Prova Banlieue / verlan o Franco-arabe."
+        },
+        {
+          "label": "Il nome e i comandi",
+          "text": "In Conversation scegli ad esempio Léo. Salva e verifica le frasi sullo schermo. Prova « Wesh Léo », « Léo » e « Stop Léo ». Le frasi personalizzate sostituiscono queste varianti."
+        },
+        {
+          "label": "Le istruzioni comuni",
+          "text": "In Instructions personnalisées pour tous scrivi « Resta serio, niente battute ». La regola ha la precedenza sul personaggio e sulle istruzioni individuali. Salva e premi K2."
+        }
+      ]
+    },
+    {
+      "title": "Velocità della voce",
+      "rows": [
+        {
+          "label": "Velocità suggerita",
+          "text": "Lingua, registro, intensità, carattere, intonazione, altezza e ritmo determinano la velocità proposta."
+        },
+        {
+          "label": "Regolazione manuale",
+          "text": "Sposta Vitesse de parole tra 70 e 140%. Il 100% mantiene la velocità originale. Prova il 90% per le spiegazioni."
+        },
+        {
+          "label": "Una velocità per stile",
+          "text": "Salva prima di cambiare stile. Ogni combinazione conserva il proprio valore. Il profilo personale ha la precedenza. La radio resta invariata."
+        }
+      ]
+    },
+    {
+      "title": "Radio e YouTube",
+      "rows": [
+        {
+          "label": "Scegli una stazione",
+          "text": "« Mets une radio de rap français ». Se lo streaming non va, prova la stazione suggerita. Trovi i preferiti e i file locali in Musique et radio."
+        },
+        {
+          "label": "Ascolta un brano online",
+          "text": "« Fais-moi écouter Papaoutai de Stromae sur YouTube ». Indica titolo e artista. Attendi qualche secondo. MANU riproduce un solo brano e torna in standby. Alcuni brani non sono disponibili."
+        },
+        {
+          "label": "Comandi vocali",
+          "text": "Di’ « Wesh Manu ». Quando il volume cala, hai sette secondi per dire « Baisse le son » o « Coupe la musique ». « Baisse ta voix » abbassa la voce di MANU."
+        }
+      ]
+    },
+    {
+      "title": "Cercare in rete",
+      "rows": [
+        {
+          "label": "Meteo e notizie",
+          "text": "Specifica luogo e periodo. In audio diretto chiedi «Pioverà sabato a Nantes?» o le ultime notizie della tua squadra."
+        },
+        {
+          "label": "Verificare le fonti",
+          "text": "Chiedi fonte e data. I risultati possono essere superati o inesatti."
+        },
+        {
+          "label": "Programmare la ricerca",
+          "text": "Prova «Domani alle otto dammi il meteo e le notizie, poi avvia RTL2». Verifica l’orario. Le informazioni vengono cercate al momento previsto."
+        }
+      ]
+    },
+    {
+      "title": "Sveglie e promemoria",
+      "rows": [
+        {
+          "label": "Timer",
+          "text": "Verifica il fuso orario in Réveils. «Mets un minuteur de huit minutes» avvia un timer di otto minuti."
+        },
+        {
+          "label": "Data e messaggio",
+          "text": "In audio diretto prova «Ricordami il 20 dicembre 2027 alle 11:25 di controllare la pratica». Controlla data, testo e ripetizioni."
+        },
+        {
+          "label": "Fermare o rinviare",
+          "text": "K3 ferma la sveglia. «Encore cinq minutes» la rinvia. Lascia la scheda accesa. Per impegni importanti usa anche una seconda sveglia."
+        }
+      ]
+    },
+    {
+      "title": "Creare una sequenza",
+      "rows": [
+        {
+          "label": "Impostare l’ora",
+          "text": "In Réveils scegli ora, giorni, ripetizioni e volume della sveglia."
+        },
+        {
+          "label": "Aggiungere azioni",
+          "text": "Combina fino a 12 azioni tra segnale, messaggio, meteo, pausa, battuta, notizie, domanda, musica e arresto della riproduzione."
+        },
+        {
+          "label": "Provare la routine",
+          "text": "Prova un avviso tra due minuti e controlla che si senta. La voce online richiede Internet e una chiave valida. K3 ferma la sveglia."
+        }
+      ]
+    },
+    {
+      "title": "Riconoscere le voci",
+      "rows": [
+        {
+          "label": "Con la voce",
+          "text": "Di’ in francese «Crée-moi un profil» o «Apprends ma voix». MANU verifica prima se riconosce la tua voce."
+        },
+        {
+          "label": "Aggiungi una persona",
+          "text": "Premi K1, apri Conversation, scegli Profils vocaux e inserisci un nome in Nouvelle personne. Salva e premi K2."
+        },
+        {
+          "label": "Registra la voce",
+          "text": "In un luogo tranquillo, la persona dà il consenso a voce e ripete tre frasi. Ripeti per ogni persona."
+        },
+        {
+          "label": "Verifica chi parla",
+          "text": "Dopo una domanda di vari secondi, torna in Conversation. Leggi l’ultimo risultato. Nel dubbio, MANU resta in modalità ospite. Apri Profils per registrare di nuovo la voce o regolare le preferenze."
+        }
+      ]
+    },
+    {
+      "title": "Audio e schermo",
+      "rows": [
+        {
+          "label": "Provare l’audio",
+          "text": "In Tous les réglages → Audio et matériel seleziona microfono USB e uscita jack o USB. Inizia a basso volume. Il test riproduce una breve registrazione."
+        },
+        {
+          "label": "Evitare l’eco",
+          "text": "Allontana il microfono dalla cassa. Riduci il guadagno se MANU si interrompe da solo. Alzalo gradualmente se non ti sente."
+        },
+        {
+          "label": "Volume e occhi",
+          "text": "Voce, sveglie e radio hanno volumi separati. In Visage modifica forma degli occhi, luminosità, battito delle palpebre ed espressività."
+        }
+      ]
+    },
+    {
+      "title": "Risolvere problemi",
+      "rows": [
+        {
+          "label": "Nessuna risposta",
+          "text": "Prova K3 e i test del riquadro 14. Controlla rete, chiave Gemini e quota. Per una nuova rete ripeti il riquadro 02."
+        },
+        {
+          "label": "Audio interrotto",
+          "text": "Allontana l’altoparlante dal microfono. Dopo una caduta di rete di’ «Reprends à partir de…» e ripeti le ultime parole."
+        },
+        {
+          "label": "Schermo nero",
+          "text": "Controlla l’alimentazione. Scollegala prima di riposizionare il NanoHat. Fai verificare servizio e bus I²C."
+        }
+      ]
+    },
+    {
+      "title": "Progetto e assistenza",
+      "rows": [
+        {
+          "label": "",
+          "text": "Dopo K2 scansiona questo codice o digita l’indirizzo per aprire il progetto e scaricare gli aggiornamenti."
+        },
+        {
+          "label": "",
+          "text": "Per chiedere aiuto indica versione e tasti premuti. Rimuovi chiavi, password e conversazioni private."
+        }
+      ]
+    }
+  ]
+}

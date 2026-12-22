@@ -1,7 +1,7 @@
 name: Publication MANU
 on:
   push:
-    tags: ['v1.0.3']
+    tags: ['v1.0.4']
 permissions:
   contents: read
 jobs:
@@ -50,19 +50,19 @@ jobs:
       - name: Préparer les fichiers
         run: |
           set -euo pipefail
-          cp "docs/MODE D'EMPLOIS.pdf" MANU-Guide-FR-v1.0.3.pdf
-          cp docs/guides/*.pdf .
+          cp "docs/MODE D'EMPLOIS.pdf" MANU-Guide-FR-v1.0.4.pdf
+          cp docs/guides/MANU-Guide-*-"$GITHUB_REF_NAME".pdf .
           guides=(MANU-Guide-*.pdf)
           test "${#guides[@]}" -eq 11
-          zip -q MANU-Guides-v1.0.3.zip "${guides[@]}"
-          git archive --format=zip --prefix=MANU-v1.0.3/ -o MANU-v1.0.3.zip HEAD
-          unzip -tq MANU-v1.0.3.zip
-          unzip -tq MANU-Guides-v1.0.3.zip
+          zip -q MANU-Guides-v1.0.4.zip "${guides[@]}"
+          git archive --format=zip --prefix=MANU-v1.0.4/ -o MANU-v1.0.4.zip HEAD
+          unzip -tq MANU-v1.0.4.zip
+          unzip -tq MANU-Guides-v1.0.4.zip
           sha256sum MANU-*.zip MANU-Guide-*.pdf > SHA256SUMS.txt
       - name: Publier la version stable
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release create "$GITHUB_REF_NAME" --verify-tag --latest \
-            --title "MANU 1.0.3" --notes-file docs/RELEASE-v1.0.3.md \
-            MANU-Guide-*.pdf MANU-Guides-v1.0.3.zip MANU-v1.0.3.zip SHA256SUMS.txt
+            --title "MANU 1.0.4" --notes-file docs/RELEASE-v1.0.4.md \
+            MANU-Guide-*.pdf MANU-Guides-v1.0.4.zip MANU-v1.0.4.zip SHA256SUMS.txt

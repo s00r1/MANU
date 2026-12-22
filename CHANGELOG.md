@@ -1,5 +1,13 @@
 # Historique de MANU
 
+## [v1.0.4](docs/RELEASE-v1.0.4.md) · YouTube et profils vocaux
+
+- Recherche d’un morceau sur YouTube, diffusion audio avec `yt-dlp` et `mpv`, gestion des échecs et commandes K1 / K2 / K3.
+- Prise en compte du nouveau nom et des phrases personnalisées au réveil, à l’arrêt et pendant la musique. Priorité aux instructions communes actualisées.
+- Comparaison de plusieurs échantillons de voix, diagnostic dans Conversation et protection des profils en cas de doute.
+- Demande de profil en invité reconnue dans des formulations plus naturelles. Relais de Gemini vers le dialogue local avec consentement, reprise sous le bon prénom et protection contre les doublons.
+- Onze README et onze guides A4 actualisés. Sources multilingues et contrôles d’impression disponibles dans [scripts/guides](scripts/guides/BUILD.md).
+
 ## [v1.0.3](docs/RELEASE-v1.0.3.md) · Point d’accès K1
 
 - Contrôle du mode AP, du SSID, du canal, du DNS et de la redirection HTTP avant affichage du QR.

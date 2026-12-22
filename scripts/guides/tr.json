@@ -1,0 +1,295 @@
+{
+  "title": "Kullanım kılavuzu",
+  "sections": [
+    "İlk adımlar",
+    "Ses ve diller",
+    "Günlük kullanım",
+    "Ayarlar ve yardım"
+  ],
+  "panels": [
+    {
+      "title": "İlk adımlar",
+      "rows": [
+        {
+          "label": "Donanımı bağlayın",
+          "text": "Güç kapalıyken NanoHat’ı takın. USB mikrofonu ve erişim noktası modunu destekleyen Wi-Fi adaptörünü bağlayın. Ses çıkışına aktif hoparlör takın."
+        },
+        {
+          "label": "Açılmasını bekleyin",
+          "text": "Gücü açıp gözlerin görünmesini bekleyin. İlk kullanımda 02. bölümü izleyin. Sonraki açılışlarda Wi-Fi bağlantısını bekleyin."
+        },
+        {
+          "label": "İlk sorunuzu sorun",
+          "text": "“Wesh Manu” deyin veya K3’e basın. Noktayı bekleyin ve saati sormak için “Quelle heure est-il ?” deyin. Türkçe için 05. bölüme bakın."
+        }
+      ]
+    },
+    {
+      "title": "Wi-Fi bağlantısı",
+      "rows": [
+        {
+          "label": "",
+          "text": "İnternetten çıkmadan önce Gemini Live anahtarını aistudio.google.com/apikey adresinden kopyala. Müzik çalıyorsa K3 ile durdur. Gözleri görüyorsan K1’e bas."
+        },
+        {
+          "label": "",
+          "text": "QR kodunu tarayın veya MANU-SETUP ağını seçin. Ağ görünmüyorsa Wi-Fi listesini yenileyin ve gerekirse K1’e tekrar basın. İnternet olmasa da bağlı kalın."
+        },
+        {
+          "label": "",
+          "text": "Ayarlar açılmazsa yeni kodu tarayın veya http://192.168.77.1 adresine gidin."
+        },
+        {
+          "label": "",
+          "text": "Ev ağının adını ve parolasını girin. Anahtarı Conversation bölümüne ekleyin. Enregistrer les réglages ile kaydedip K2’ye basın. Bağlantı kurulurken gözler hemen geri gelir."
+        }
+      ]
+    },
+    {
+      "title": "Üç düğme",
+      "rows": [
+        {
+          "label": "",
+          "text": "Ayarları açar. Radyo veya YouTube çalarken K1 sesi 10 birim kısar."
+        },
+        {
+          "label": "",
+          "text": "Ayarları kapatır ve MANU’yu yeniden Wi-Fi’ye bağlar. Müzik çalarken K2 sesi 10 birim açar."
+        },
+        {
+          "label": "",
+          "text": "Bekleme modunda sohbet başlatır. Diğer durumlarda sohbeti, şarkı aramayı, müziği veya alarmı durdurur."
+        },
+        {
+          "label": "",
+          "text": "MANU-SETUP varsayılan olarak açıktır. Yakındakiler geçmişe ve ayarlara erişebilir. K2 ile kapatın. Hassas bilgi vermeyin."
+        }
+      ]
+    },
+    {
+      "title": "Gözleri anlamak",
+      "rows": [
+        {
+          "label": "",
+          "text": "Yanıp sönen nokta sözün sizde olduğunu gösterir. Bir duraklama yeter. Hızlı yanıt için “Quelle heure est-il, réponds” deyip kısa bir ara verin."
+        },
+        {
+          "label": "",
+          "text": "Kaşlar kalkınca MANU yanıt hazırlıyor."
+        },
+        {
+          "label": "",
+          "text": "Çubuklar sese eşlik eder. Yanıtı kesmek ve bekleme moduna dönmek için K3’e basın."
+        },
+        {
+          "label": "",
+          "text": "MANU dinlerken sohbeti bitirmek için “Stop Manu” veya “Manu stop” deyin. Conversation altında belirlediğiniz durdurma sözü iki komutun yerini alır."
+        }
+      ]
+    },
+    {
+      "title": "Türkçe konuşma",
+      "rows": [
+        {
+          "label": "Fransızca konuşma",
+          "text": "Profils vocaux konuşanı tanır ve Fransızcayı cihazda yazıya döker. Gemini metni alır ve Türkçe yanıt verebilir."
+        },
+        {
+          "label": "Başka dilde konuşma",
+          "text": "Türkçe konuşmak için K1 → Conversation → Reconnaissance → Audio direct seçin. Kaydedip K2’ye basın. Ses Gemini’ye gider ve yerel konuşmacı tanıma durur."
+        },
+        {
+          "label": "Yerel komutlar",
+          "text": "Yerel komutlar Fransızcadır. Lehçe anlaşılmıyorsa standart dili deneyin. Gerektiğinde K3’e basın."
+        }
+      ]
+    },
+    {
+      "title": "Dil değiştirme",
+      "rows": [
+        {
+          "label": "Sohbet sırasında",
+          "text": "Türkçe için “Parle en turc”, Fransızcaya dönmek için “Reviens au français” deyin. Başlangıç dilini Langue de réponse bölümünde seçin."
+        },
+        {
+          "label": "Bölgesel dil",
+          "text": "İngiliz İngilizcesi veya Fas Arapçası isteyebilirsiniz. Lehçelerin doğruluğu Gemini’ye bağlıdır."
+        },
+        {
+          "label": "Tek seferlik çeviri",
+          "text": "Tek bir çeviri için “İyi akşamlar sözünü İtalyancaya çevir” deyin. Konuşma dili kalıcı olarak değişmez."
+        }
+      ]
+    },
+    {
+      "title": "Sana göre bir asistan",
+      "rows": [
+        {
+          "label": "Ses tarzı",
+          "text": "Voix et volume ile üslubu, karakteri ve tonlamayı ayarla. Banlieue / verlan veya Franco-arabe seçebilirsin."
+        },
+        {
+          "label": "Ad ve komutlar",
+          "text": "Conversation bölümünde bir ad seç, örneğin Léo. Kaydet ve ekrandaki ifadeleri kontrol et. « Wesh Léo », « Léo » ve « Stop Léo » demeyi dene. Özel ifadelerin bunların yerini alır."
+        },
+        {
+          "label": "Ortak talimatlar",
+          "text": "Instructions personnalisées pour tous alanına « Ciddi ol, şaka yapma » yaz. Bu kural, karakterden ve kişisel talimatlardan önce gelir. Kaydet ve K2’ye bas."
+        }
+      ]
+    },
+    {
+      "title": "Konuşma hızı",
+      "rows": [
+        {
+          "label": "Önerilen hız",
+          "text": "Dil, üslup, yoğunluk, karakter, tonlama, ses perdesi ve ritim önerilen hızı belirler."
+        },
+        {
+          "label": "Elle ayarlama",
+          "text": "Vitesse de parole kaydırıcısını %70 ile %140 arasında ayarlayın. %100 özgün hızdır. Açıklamalar için %90 deneyin."
+        },
+        {
+          "label": "Her tarza ayrı hız",
+          "text": "Tarz değiştirmeden önce kaydedin. Her bileşim kendi hızını hatırlar. Kişisel ayarlar önceliklidir. Radyo hızı değişmez."
+        }
+      ]
+    },
+    {
+      "title": "Radyo ve YouTube",
+      "rows": [
+        {
+          "label": "İstasyon seçme",
+          "text": "« Mets une radio de rap français » de. Yayın açılmazsa önerilen istasyonu dene. Favorilerin ve yerel dosyaların Musique et radio bölümünde."
+        },
+        {
+          "label": "İnternetten şarkı dinleme",
+          "text": "« Fais-moi écouter Papaoutai de Stromae sur YouTube » de. Şarkının ve sanatçının adını söyle. Birkaç saniye bekle. MANU tek şarkı çalıp bekleme moduna döner. Bazı şarkılar kullanılamaz."
+        },
+        {
+          "label": "Sesle kontrol",
+          "text": "« Wesh Manu » de. Ses kısılınca 7 saniye içinde « Baisse le son » veya « Coupe la musique » de. « Baisse ta voix » komutu MANU’nun yanıt sesini kısar."
+        }
+      ]
+    },
+    {
+      "title": "İnternette arama",
+      "rows": [
+        {
+          "label": "Hava ve haberler",
+          "text": "Yer ve zaman belirtin. Doğrudan ses modunda “Cumartesi Nantes’ta yağmur yağacak mı?” diye sorun veya takımınızdan haber isteyin."
+        },
+        {
+          "label": "Kaynağı doğrulayın",
+          "text": "Kaynağı ve tarihi sorun. Sonuçlar eski veya hatalı olabilir."
+        },
+        {
+          "label": "Arama planlayın",
+          "text": "“Yarın saat sekizde hava durumunu ve haberleri söyle, sonra RTL2’yi aç” deyin. Programı kontrol edin. Bilgiler çalışma anında alınır."
+        }
+      ]
+    },
+    {
+      "title": "Alarm ve hatırlatma",
+      "rows": [
+        {
+          "label": "Zamanlayıcı",
+          "text": "Réveils bölümünde saat dilimini doğrulayın. “Mets un minuteur de huit minutes” sekiz dakikalık sayaç başlatır."
+        },
+        {
+          "label": "Tarih ve mesaj",
+          "text": "Doğrudan ses modunda “20 Aralık 2027 saat 11:25’te dosyayı incelememi hatırlat” deyin. Tarihi, metni ve tekrarı doğrulayın."
+        },
+        {
+          "label": "Durdurun veya erteleyin",
+          "text": "K3 alarmı durdurur. “Encore cinq minutes” beş dakika erteler. Cihazı açık tutun. Önemli işler için yedek alarm kurun."
+        }
+      ]
+    },
+    {
+      "title": "Görev dizisi",
+      "rows": [
+        {
+          "label": "Saati seçin",
+          "text": "Réveils bölümünde saati, günleri, tekrarı ve alarm sesini belirleyin."
+        },
+        {
+          "label": "İşlem ekleyin",
+          "text": "En fazla 12 adım ekleyin. Zil, mesaj, hava durumu, bekleme, şaka, haber, soru, müzik ve durdurma seçeneklerini birleştirin."
+        },
+        {
+          "label": "Önceden deneyin",
+          "text": "İki dakika sonrasına bir deneme kurun. Sesi kontrol edin. Çevrimiçi ses için internet ve geçerli anahtar gerekir. K3 alarmı durdurur."
+        }
+      ]
+    },
+    {
+      "title": "Sesleri tanıma",
+      "rows": [
+        {
+          "label": "Sesli komutla",
+          "text": "Fransızca “Crée-moi un profil” veya “Apprends ma voix” de. MANU önce sesini tanıyıp tanımadığını kontrol eder."
+        },
+        {
+          "label": "Kişi ekleme",
+          "text": "K1’e basıp Conversation bölümünü aç. Profils vocaux seçeneğini seç. Nouvelle personne alanına ad gir. Kaydet ve K2’ye bas."
+        },
+        {
+          "label": "Sesi tanıtma",
+          "text": "Kişi sessiz bir yerde sözlü onay verir ve üç cümleyi tekrarlar. Her kişi için aynısını yap."
+        },
+        {
+          "label": "Konuşanı doğrulama",
+          "text": "Birkaç saniye süren bir soru sor. Conversation bölümüne dönüp son sonucu oku. MANU emin değilse misafir modunda kalır. Sesi yeniden tanıtmak veya tercihleri ayarlamak için Profils bölümünü aç."
+        }
+      ]
+    },
+    {
+      "title": "Ses ve ekran",
+      "rows": [
+        {
+          "label": "Sesi deneyin",
+          "text": "Tous les réglages → Audio et matériel altında USB mikrofonu ve ses çıkışını seçin. Düşük sesle başlayın. Mikrofon testi kısa bir kayıt yapar ve dinletir."
+        },
+        {
+          "label": "Yankıyı azaltın",
+          "text": "Mikrofonu hoparlörden uzaklaştırın. MANU kendi sözünü kesiyorsa kazancı azaltın. Sizi duymuyorsa yavaşça artırın."
+        },
+        {
+          "label": "Ses düzeyi ve gözler",
+          "text": "Konuşma, alarm ve radyo sesini ayrı ayarlayın. Visage bölümünde göz şeklini, parlaklığı, kırpma sıklığını ve ifadeyi değiştirin."
+        }
+      ]
+    },
+    {
+      "title": "Sorun giderme",
+      "rows": [
+        {
+          "label": "Yanıt yok",
+          "text": "K3’ü ve 14. bölümdeki testleri deneyin. Ağı, Gemini anahtarını ve kotayı kontrol edin. Yeni ağ için 02. bölüme dönün."
+        },
+        {
+          "label": "Ses kesiliyor",
+          "text": "Hoparlörü mikrofondan uzaklaştırın. Ağ kesintisi sonrası “Reprends à partir de…” deyip son duyduğunuz sözleri tekrarlayın."
+        },
+        {
+          "label": "Siyah ekran",
+          "text": "Ekran karanlıksa gücü kontrol edin. NanoHat’ı yeniden takmadan önce gücü kesin. Hizmeti ve I²C bağlantısını kontrol ettirin."
+        }
+      ]
+    },
+    {
+      "title": "Proje ve destek",
+      "rows": [
+        {
+          "label": "",
+          "text": "K2’ye bastıktan sonra kodu tarayın veya adresi yazarak projeye ve güncellemelere ulaşın."
+        },
+        {
+          "label": "",
+          "text": "Yardım isterken sürümü ve bastığınız düğmeleri belirtin. Parolaları, anahtarları ve özel konuşmaları paylaşmayın."
+        }
+      ]
+    }
+  ]
+}

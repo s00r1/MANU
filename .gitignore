@@ -1,3 +1,7 @@
+# Printable guide builds and verification images
+/output/pdf/
+/tmp/pdfs/
+
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[codz]

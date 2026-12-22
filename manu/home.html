@@ -60,10 +60,10 @@ registerSelect.addEventListener('change',showExample);showExample();
 <label>Longueur des réponses<select name="length">@@length@@</select></label>
 <label>Façon de s’adresser<select name="address">@@address@@</select></label>
 </details>
-<small>Les choix propres à un profil restent prioritaires. Les changements prennent effet à la prochaine conversation.</small>
+<small>Chaque profil peut avoir ses propres réglages de voix. Les changements prennent effet à la prochaine conversation.</small>
 <label class="row" for="vol">Volume de MANU <output id="pct">@@volume@@ %</output></label>
 <input id="vol" type="range" min="0" max="100" name="volume" value="@@volume@@" oninput="document.getElementById('pct').value=this.value+' %'">
-<small>Radio en cours · K1 baisse le son, K2 le monte, K3 arrête la radio.</small>
+<small>Radio et YouTube · K1 baisse le son, K2 le monte et K3 arrête la lecture.</small>
 </div>
 <details><summary><i class="icon warm"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="8" y="2" width="8" height="13" rx="4"/><path d="M5 11a7 7 0 0 0 14 0M12 18v4"/></svg></i><div class="heading"><b>Conversation</b><small id="wakehint">Dis « @@wake@@ » ou appuie sur K3</small></div></summary>
 <label>Nom de l’assistant<input name="name" value="@@name@@" required maxlength="48"></label>
@@ -77,7 +77,7 @@ registerSelect.addEventListener('change',showExample);showExample();
 <small id="how">@@learned@@ voix apprise(s). En mode Profils vocaux, chaque phrase est identifiée et transcrite ici en français. Gemini reçoit le texte. En audio direct, Google reçoit le son et la conversation reste en invité.</small>
 <p class="tip" id="speaker-check">@@speakercheck@@</p>
 <label>Nouvelle personne (facultatif)<input name="new_profile" maxlength="60" placeholder="Prénom de la personne" autocomplete="off"></label>
-<small>Pour chaque personne, enregistre puis appuie sur K2. Elle donne son accord à voix haute et répète trois phrases. La reconnaissance s’active après l’apprentissage. <a href="/advanced#people">Voir ou réapprendre les voix</a></small>
+<small>Tu peux aussi dire « Crée-moi un profil ». Pour ajouter une personne ici, saisis son prénom, enregistre puis appuie sur K2. Elle donne son accord à voix haute et répète trois phrases. La reconnaissance s’active après l’apprentissage. <a href="/advanced#people">Voir ou réapprendre les voix</a></small>
 <label>Ajouter une clé Gemini<input type="password" name="api_key" autocomplete="new-password" placeholder="Laisser vide pour conserver"></label>
 <small>La clé existante reste masquée. Utilise un réseau de confiance.</small></details>
 <details><summary><i class="icon blue"><svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M2 8q10-9 20 0M5 12q7-6 14 0M8 16q4-3 8 0M12 20v.2"/></svg></i><div class="heading"><b>Réseau Wi-Fi</b><small>@@ssid@@</small></div></summary>

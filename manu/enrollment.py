@@ -71,6 +71,14 @@ async def ask(local,prompt,seconds=25,phrase=None):
     log.info('Aucune réponse vocale exploitable dans le délai')
     return {}
 
+async def already_known(local,name):
+    if not local.store.config.get('speaker_guard',True):
+        await local.say('Ta voix est déjà enregistrée. Choisis Profils vocaux dans Conversation avec K1, puis enregistre et appuie sur K2.')
+        return 'invité'
+    await local.say('Je te reconnais, '+name+'. Ton profil existe déjà. Je t’écoute.')
+    return name
+
+
 async def enroll(local,initial=None,target=None):
     """Existing names are never overwritten by an unrecognised voice."""
     store=local.store;c=store.config;state=local.state
@@ -78,19 +86,19 @@ async def enroll(local,initial=None,target=None):
     try:
         first=voice_vector(initial or {})
         known=identify(c['profiles'],first,c['speaker_threshold'],c.get('speaker_margin',.10))
-        if not target and known!='invité':return known
+        if not target and known!='invité':return await already_known(local,known)
         if not target:
             registered=any(p.get('voice_consent') and p.get('voiceprints')
                            for p in c['profiles'].values())
             if registered:
-                sample=await ask(local,'Pour vérifier ta voix, répète après moi. '+PHRASES[0],phrase=PHRASES[0])
+                sample=await ask(local,'Pour vérifier ta voix, répète après moi. '+PHRASES[1],phrase=PHRASES[1])
             else:
                 sample=initial or {}
                 if not introduced_name(sample.get('text','')):
                     sample=await ask(local,'Bonjour ! Présente-toi en disant je m’appelle, puis ton prénom.',phrase=NAME_HINTS)
             v=voice_vector(sample)
             known=identify(c['profiles'],v,c['speaker_threshold'],c.get('speaker_margin',.10))
-            if known!='invité':return known
+            if known!='invité':return await already_known(local,known)
             name=introduced_name(sample.get('text',''))
             if not name and sample.get('text','').strip().lower() in NAME_HINTS[3:]:
                 name=extract_name(sample['text'])
@@ -101,7 +109,7 @@ async def enroll(local,initial=None,target=None):
                 await local.say('Je n’ai pas compris le prénom. Aucun profil enregistré. Dis '+c['wake_phrase']+' pour réessayer.')
                 return 'invité'
             if matching_name(c['profiles'],name):
-                await local.say('Ce prénom existe déjà. Je ne peux pas associer cette voix sans vérification. Tu peux continuer en invité ou utiliser les réglages K1.')
+                await local.say('Ce prénom existe déjà, mais je ne reconnais pas assez bien ta voix. Avec K1, ouvre Profils, choisis ton prénom, coche Enregistrer la voix au prochain K2, puis enregistre et appuie sur K2.')
                 return 'invité'
         else:
             name=target
@@ -154,7 +162,7 @@ async def enroll_group(local,initial):
     first=voice_vector(initial)
     if first is None:return 'invité'
     known=identify(c['profiles'],first,c['speaker_threshold'],c.get('speaker_margin',.10))
-    if known!='invité':return known
+    if known!='invité':return await already_known(local,known)
     state['onboarding']=True
     try:
         answer=await ask(local,'Je ne connais pas encore ta voix. Quel est ton prénom ?')

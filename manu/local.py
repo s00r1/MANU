@@ -353,7 +353,23 @@ def local_answer(text,name='Manu'):
 
 
 def wants_enrollment(text):
-    return normalize(text) in ('apprends ma voix','enregistre ma voix','cree mon profil','apprends a me reconnaitre')
+    """Match requests for my own voice, not introductions, questions or refusals."""
+    s=normalize(text)
+    if re.search(r'\b(?:non|ne|pas|jamais|sans|annule|arrete|supprime|efface)\b',s):
+        return False
+    s=re.sub(r'^(?:s il te plait |est ce que |tu (?:peux|pourrais) |(?:peux|pourrais) tu |'
+             r'je (?:veux|voudrais|souhaite) (?:que tu )?|j aimerais (?:que tu )?)+','',s)
+    s=re.sub(r' (?:s il te plait|merci)$','',s)
+    # Vosk sometimes drops the first syllable of "crée-moi". Require the
+    # speaker-recognition purpose to avoid triggering on mentions of profiles.
+    if re.fullmatch(r'moi un profil(?: vocal)? (?:afin|pour) .*\breconna\w+.*',s):return True
+    verb=r'(?:me |m )?(?:cree|creer|crees|creez|cre|fais|faire|fait|ouvres?|ouvrir|enregistre[rs]?|ajoute[rs]?)(?: moi)?'
+    profile=verb+r' (?:un|mon|un nouveau) profil(?:e)?(?: vocal| vocale)?(?: pour moi)?'
+    voice=(r'(?:me |m )?(?:apprends?|apprendre|apprennes|enregistre[rs]?|memorise[rs]?)'
+           r' (?:ma voix|a me reconnaitre|a reconnaitre ma voix)')
+    reason=r'(?: (?:afin (?:de |que )?|pour |comme ca |histoire de ).*\b(?:reconna\w+|identifi\w+|distingu\w+|voix)\b.*)?'
+    return bool(re.fullmatch('(?:'+profile+'|'+voice+')'+reason,s))
+
 
 class Local:
     def __init__(self,store,state):self.store=store;self.state=state;self.speech=state.get('speech_engine');self.music=state.get('music') or Music(store);self.alarms=Alarms(store,state);self.local_until=0.;self.local_profile='invité'
@@ -418,7 +434,8 @@ class Local:
             if not sample:return None
             profile=identify(c['profiles'],voice_vector(sample),c['speaker_threshold'],c.get('speaker_margin',.10))
             if c.get('auto_enroll',True) and wants_enrollment(sample.get('text','')):
-                await enroll(self,sample)
+                enrolled=await enroll(self,sample)
+                if enrolled!='invité':note_speaker(self.state,c,sample,enrolled)
                 return None
             request=sample.get('text','').strip()
             request=split_cue(request)[0]
@@ -429,6 +446,7 @@ class Local:
                 if c.get('enroll_profile'):
                     await terminate(mic);mic=None;was_manual=self.state.pop('manual_wake',False)
                     profile=await enroll(self,target=c['enroll_profile']);r.Reset()
+                    if profile!='invité':note_speaker(self.state,c,{},profile)
                     if was_manual:return profile
                     continue
                 if self.state.pop('manual_wake',False):
@@ -585,7 +603,10 @@ class Local:
                 if (wake or time.monotonic()<self.local_until) and c.get('auto_enroll',True) and wants_enrollment(request):
                     await terminate(mic)
                     mic=None
-                    await enroll(self,result)
+                    enrolled=await enroll(self,result)
+                    if enrolled!='invité':
+                        note_speaker(self.state,c,result,enrolled)
+                        if c.get('keys') and c.get('speaker_guard',True):return enrolled
                     self.local_until=0
                     r.Reset()
                     continue

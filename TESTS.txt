@@ -1,8 +1,22 @@
-MANU v0.8.0 — version candidate
-97 tests réussis sous Windows avec Python 3.12.7 et tzdata.
-97 tests réussis sur NanoPi NEO sous Armbian Debian 13.8 avec Python 3.13.5.
-Commandes utilisées depuis les sources
-python -m unittest discover -v
-python -m compileall -q manu
-bash -n install.sh
-Contrôles supplémentaires sur carte dans les notes de version. Essais Gemini Live séparés de la suite automatisée.
+MANU v1.0.4 — contrôles avant publication
+
+Depuis la racine du dépôt, avec Python 3.11 ou 3.13, qrcode et libsonic0 sous Linux
+    python -m compileall -q manu
+    bash -n install.sh
+    python -m unittest discover -v
+
+Windows avec Python 3.12 et tzdata
+    222 tests exécutés, 221 réussis et un ignoré (libsonic0).
+
+NanoPi NEO H3 sous Armbian Debian 13
+    221 tests applicatifs réussis, dont le contrôle libsonic0.
+    La vérification des liens README est effectuée sur le dépôt complet.
+    Contrôle du service, du micro ALSA, du bus I²C et de la sauvegarde de démarrage.
+
+Guides utilisateurs
+    Voir scripts/guides/BUILD.md pour générer et vérifier les onze PDF.
+    Quatre feuilles A4 par langue, marges et axes de pliage, liens et QR code.
+
+La suite utilise des profils temporaires et simule les services distants.
+La reconnaissance d’une voix réelle et la disponibilité d’un titre sur YouTube
+doivent aussi être évaluées en situation avec le micro et le réseau de la carte.

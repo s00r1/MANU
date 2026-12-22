@@ -3,7 +3,7 @@
 ![MANU · Um olhar, uma voz, três botões](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-PT-v1.0.3.pdf"><b>Baixar o manual · PDF A4</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guide-PT-v1.0.4.pdf"><b>Baixar o manual · PDF A4</b></a>　·　
   <a href="#installation">Instalação</a>　·　
   <a href="#voix">Voz e velocidade</a>　·　
   <a href="#aide">Solução de problemas</a>　·　
@@ -11,14 +11,16 @@
 </p>
 
 <p align="center">
-  <img alt="Versão 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
+  <img alt="Versão 1.0.4" src="https://img.shields.io/badge/MANU-1.0.4-006D67">
   <img alt="Processador Allwinner H3" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Testes Python" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.3 · Configuração do Wi-Fi e código QR
+### MANU 1.0.4 · Nome do assistente, perfis de voz e YouTube
 
-[**Baixar o manual do usuário (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-PT-v1.0.3.pdf) · [Ler online](docs/guides/MANU-Guide-PT-v1.0.3.pdf) · [Baixar MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [Todos os manuais (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [Versão 1.0.3](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
+[**Baixar o manual do usuário (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guide-PT-v1.0.4.pdf) · [Ler online](docs/guides/MANU-Guide-PT-v1.0.4.pdf) · [Baixar MANU (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-v1.0.4.zip) · [Todos os manuais (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guides-v1.0.4.zip) · [Versão 1.0.4](https://github.com/s00r1/MANU/releases/tag/v1.0.4)
+
+Em **K1 → Conversation**, você pode mudar o nome do MANU, definir instruções comuns que têm prioridade e ver quem o MANU reconheceu no último pedido. Para ouvir uma música no YouTube, diga o título e o nome do artista.
 
 **“Wesh Manu, amanhã às oito me diga como vai estar o tempo em Nantes e depois ligue o rádio.”**
 
@@ -26,16 +28,16 @@ MANU é um assistente de voz francófono para o **NanoPi NEO v1 H3**. O NanoHat 
 
 O Vosk reconhece a frase de ativação e os comandos locais na própria placa. A conversa online e a síntese de voz usam o Gemini Live e exigem internet e uma chave compatível.
 
-> **Já configurou o MANU?** Comece pelos [três botões](#boutons). Vai dar o MANU de presente? Imprima o [guia de bolso](docs/guides/MANU-Guide-PT-v1.0.3.pdf) em A4 vertical, só na frente, em escala de 100%. Dobre cada folha nas duas linhas pontilhadas sem cortar. O quadro 16 traz o código QR e o endereço completo do repositório. Abra cada folha e leia os 16 quadros da esquerda para a direita.
+> **Já configurou o MANU?** Comece pelos [três botões](#boutons). Vai dar o MANU de presente? Imprima o [guia de bolso](docs/guides/MANU-Guide-PT-v1.0.4.pdf) em A4 vertical, só na frente, em escala de 100%. Dobre cada folha nas duas linhas pontilhadas sem cortar. O quadro 16 traz o código QR e o endereço completo do repositório. Abra cada folha e leia os 16 quadros da esquerda para a direita.
 
 <a id="boutons"></a>
 ## Os três botões
 
-| Botão | Uso diário | Com o rádio ligado |
+| Botão | Uso diário | Durante a reprodução de rádio ou do YouTube |
 |:---:|---|---|
 | **K1** | Encerra a conversa e abre as configurações | Volume −10 pontos |
 | **K2** | Fecha as configurações, reconecta ao Wi-Fi e começa a escutar | Volume +10 pontos |
-| **K3** | Inicia uma conversa em espera ou interrompe a conversa ou o alarme em andamento | Desliga o rádio |
+| **K3** | Inicia uma conversa em espera ou interrompe a conversa ou o alarme em andamento | Interrompe a reprodução |
 
 **Para falar**, diga “Wesh Manu” ou pressione K3. Espere aparecer o ponto de escuta. Basta uma pausa natural. Se necessário, termine com “réponds”. Para parar, diga **“Stop Manu”** ou **“Manu stop”**. Uma frase personalizada em K1 substitui as duas. O MANU espera cerca de um segundo após uma resposta curta e até 2,2 segundos se a frase ficar incompleta. Audio direct usa a [detecção de fim de fala do Gemini](https://aistudio.google.com/docs/live-api/capabilities). Em caso de ruído ou eco, K3 atua diretamente no aparelho.
 
@@ -60,7 +62,7 @@ Com o rádio ligado, diga “Wesh Manu”, espere o volume baixar e dê o comand
 
 **Para ouvir uma música específica no YouTube**, diga em francês “Fais-moi écouter Papaoutai de Stromae sur YouTube”. O MANU toca uma única música e volta ao modo de espera. K1 diminui o volume da música, K2 aumenta e K3 interrompe a reprodução. Se o reconhecimento de voz local em francês não entender bem o título, experimente o modo **Audio direct** do Gemini.
 
-O script `install.sh` da branch `main` instala esse recurso, que não faz parte da versão 1.0.3. A reprodução requer conexão com a internet. O MANU envia os termos de pesquisa ao YouTube sem fazer login em uma conta pessoal. Com a ajuda do `yt-dlp`, o `mpv` reproduz o áudio de vídeos públicos por streaming sem guardar uma cópia da música. Alguns vídeos não estão disponíveis.
+Se você já instalou o MANU, atualize o código e execute `sudo bash install.sh` novamente para instalar `yt-dlp` e `mpv`. A reprodução requer conexão com a internet. O MANU envia os termos de pesquisa ao YouTube sem fazer login em uma conta pessoal. Ele reproduz o áudio de vídeos públicos por streaming sem guardar uma cópia da música. Alguns vídeos não estão disponíveis.
 
 <a id="installation"></a>
 ## Instalação em uma placa nova
@@ -95,7 +97,7 @@ O script instala as dependências, cria o ambiente Python em `/opt/manu/venv`, b
 ### 3 · Conecte pelo celular
 
 1. Antes de ficar offline, obtenha uma [chave Gemini no Google AI Studio](https://aistudio.google.com/apikey). Confira as cotas e os termos do modelo Live para sua conta.
-2. Desligue o rádio e pressione **K1**. Quando o portal estiver pronto, um código QR substituirá os olhos. Escaneie com o celular, confirme **MANU-SETUP** e mantenha a conexão mesmo sem internet. Também é possível escolher a rede nas configurações de Wi-Fi. Se a rede demorar a aparecer, atualize a lista de Wi-Fi. Pressione K1 de novo para reiniciar MANU-SETUP em outro canal.
+2. Se o rádio ou uma música do YouTube estiver tocando, interrompa a reprodução com K3. Pressione **K1**. Quando o portal estiver pronto, um código QR substituirá os olhos. Escaneie com o celular, confirme **MANU-SETUP** e mantenha a conexão mesmo sem internet. Também é possível escolher a rede nas configurações de Wi-Fi. Se a rede demorar a aparecer, atualize a lista de Wi-Fi. Pressione K1 de novo para reiniciar MANU-SETUP em outro canal.
 3. O NanoPi gera os dois códigos offline. Se aparecer uma lista de redes, escolha **MANU-SETUP**. Após conectar, abra a notificação do portal ou escaneie o segundo código QR. Outra opção é digitar **[http://192.168.77.1](http://192.168.77.1)** no navegador.
 4. Informe os dados do Wi-Fi. Abra **Conversation**, insira a chave e selecione **Enregistrer les réglages**.
 5. Pressione **K2**. O código QR desaparece, os olhos voltam e o MANU se conecta ao Wi-Fi. Experimente “Quelle heure est-il ?”.
@@ -133,8 +135,8 @@ A mudança vale durante a conversa atual. Defina o idioma inicial em **Langue de
 ### Configurações avançadas
 
 - **Personnalité** · 24 registros, 22 entonações e 23 personagens. Ajuste humor, sarcasmo, cordialidade, energia, curiosidade, iniciativa, empatia, formalidade e descontração.
-- **Personnes** · Crie um perfil por pessoa, salve e pressione K2. Cada pessoa dá o consentimento por voz e repete três frases. **Profils vocaux** transcreve cada pedido em francês no aparelho e envia o texto ao Gemini. Em caso de dúvida, usa o modo convidado. As memórias privadas ficam separadas da conversa em grupo.
-- **Conversation** · Mude o nome e confira as frases exibidas após salvar. Com **Léo**, experimente “Wesh Léo”, “Léo” ou “Stop Léo”. Comandos personalizados substituem essas variantes. As instruções gerais têm prioridade sobre a personalidade e as instruções individuais. Pressione K2 para aplicar.
+- **Personnes** · Digite um nome em **K1 → Conversation → Nouvelle personne**, salve e pressione **K2**. A pessoa dá o consentimento por voz e repete as três frases em francês que o MANU propõe. **Profils vocaux** transcreve cada pedido em francês no aparelho e envia o texto ao Gemini. Em caso de dúvida, usa o modo convidado. As memórias privadas ficam separadas da conversa em grupo. Diz em francês «Crée-moi un profil» ou «Apprends ma voix». O MANU verifica primeiro se reconhece a tua voz. Se o teu nome já existir, seleciona-o em **Profils** e marca **Enregistrer la voix au prochain K2**. Guarda e prime **K2** para voltar a registar a tua voz sem duplicar o perfil.
+- **Conversation** · Em **Nom de l’assistant**, troque Manu por **Léo** e salve. Confira as frases de ativação e de parada exibidas e pressione K2. Por padrão, diga “Wesh Léo” ou “Léo” para ativar o assistente e “Stop Léo” ou “Léo stop” para interrompê-lo. As frases personalizadas substituem as variantes correspondentes. As orientações em **Instructions personnalisées pour tous** têm prioridade sobre a personalidade e as instruções individuais.
 - **Audio et matériel** · Teste microfone e caixa de som. Ajuste ganho, limiar de ruído e volumes. A saída de áudio exige caixa amplificada. O cabo USB pode servir apenas para alimentação.
 - **Visage** · Visualize os olhos e ajuste formato, expressão, piscadas e brilho.
 - **Musique** · Configure estações e arquivos locais. A busca por nome, idioma, gênero e país depende do Radio Browser e das transmissões disponíveis.
@@ -148,7 +150,7 @@ A mudança vale durante a conversa atual. Defina o idioma inicial em **Langue de
 | Olhos OLED, botões e portal K1 | Conversa e voz do Gemini Live |
 | Detecção de ativação e comandos locais | Busca, notícias e previsão do tempo |
 | Relógio, disparo e toques de alarme | Avisos gerados no momento do disparo |
-| Reprodução de arquivos da placa | Busca e transmissão de estações de rádio |
+| Reprodução de arquivos da placa | Busca e reprodução de estações de rádio e músicas do YouTube |
 
 As buscas públicas integradas dispensam chaves adicionais. Os provedores recebem os termos de pesquisa relevantes. Cobertura, atualização e disponibilidade variam. Peça as fontes e confira informações importantes. Use outro alarme para compromissos críticos.
 
@@ -157,8 +159,10 @@ As buscas públicas integradas dispensam chaves adicionais. Os provedores recebe
 
 | Sintoma | Primeira verificação |
 |---|---|
-| Portal indisponível | Desligue o rádio com K3, pressione K1, conecte a MANU-SETUP e abra o endereço HTTP do quadro 02. |
+| Portal indisponível | Interrompa a reprodução com K3, pressione K1, conecte-se à rede MANU-SETUP e abra o endereço HTTP do quadro 02. |
 | Não responde à ativação | Tente K3, teste o microfone USB e confira a frase de ativação e o ganho. |
+| Voz não reconhecida | No modo **Profils vocaux**, diga uma frase completa depois de ativar o MANU. Volte a **K1 → Conversation** para ver o resultado da última verificação. Se continuar no modo convidado, tente de novo a sós em um lugar silencioso ou selecione **Voir ou réapprendre les voix**. |
+| Música indisponível no YouTube | Confira a conexão com a internet, informe o título e o artista ou tente outra versão da música. |
 | Resposta interrompida | Afaste o microfone da caixa de som. Reduza o ganho se houver interrupções por eco. |
 | Primeira palavra cortada | Confira o modo de espera da caixa de som. O MANU insere cerca de 908 ms de silêncio ao abrir a saída de áudio. |
 | Velocidade inesperada | Confira o perfil ativo e as sete escolhas. Execute `dpkg -s libsonic0` na placa. |

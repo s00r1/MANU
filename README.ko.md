@@ -3,7 +3,7 @@
 ![MANU · 눈빛 하나, 목소리 하나, 버튼 세 개](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-KO-v1.0.3.pdf"><b>사용 설명서 다운로드 · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guide-KO-v1.0.4.pdf"><b>사용 설명서 다운로드 · A4 PDF</b></a>　·　
   <a href="#installation">설치</a>　·　
   <a href="#voix">목소리와 말하기 속도</a>　·　
   <a href="#aide">문제 해결</a>　·　
@@ -11,14 +11,16 @@
 </p>
 
 <p align="center">
-  <img alt="버전 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
+  <img alt="버전 1.0.4" src="https://img.shields.io/badge/MANU-1.0.4-006D67">
   <img alt="Allwinner H3 프로세서" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python 테스트" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.3 · Wi-Fi 설정 및 QR 코드
+### MANU 1.0.4 · 비서 이름, 음성 프로필 및 YouTube
 
-[**사용 설명서 다운로드(PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-KO-v1.0.3.pdf) · [온라인에서 읽기](docs/guides/MANU-Guide-KO-v1.0.3.pdf) · [MANU 다운로드(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [모든 설명서(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [1.0.3 릴리스](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
+[**사용 설명서 다운로드(PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guide-KO-v1.0.4.pdf) · [온라인에서 읽기](docs/guides/MANU-Guide-KO-v1.0.4.pdf) · [MANU 다운로드(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-v1.0.4.zip) · [모든 설명서(ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guides-v1.0.4.zip) · [1.0.4 릴리스](https://github.com/s00r1/MANU/releases/tag/v1.0.4)
+
+**K1 → Conversation**에서 MANU의 이름을 바꾸고 우선 적용할 공통 지침을 설정할 수 있습니다. 마지막 요청에서 누구의 목소리로 인식했는지도 확인할 수 있습니다. YouTube에서 음악을 들으려면 곡명과 가수 이름을 말하세요.
 
 **“Wesh Manu, 내일 아침 여덟 시에 낭트 날씨를 알려 주고 라디오를 켜 줘.”**
 
@@ -26,16 +28,16 @@ MANU는 **NanoPi NEO v1 H3**에서 동작하는 프랑스어 음성 비서입니
 
 Vosk가 기기에서 호출 문구와 로컬 명령을 인식합니다. 온라인 대화와 음성 합성에는 Gemini Live를 사용하며 인터넷과 호환되는 API 키가 필요합니다.
 
-> **설정을 마쳤나요?** [버튼 세 개](#boutons)부터 살펴보세요. MANU를 선물한다면 [휴대용 설명서](docs/guides/MANU-Guide-KO-v1.0.3.pdf)를 A4 세로 방향으로 100% 크기에 맞춰 단면 인쇄하세요. 자르지 말고 각 장의 점선 두 곳을 따라 접으세요. 16번 칸에는 저장소 QR 코드와 전체 주소가 있습니다. 각 장을 펼쳐 16개 칸을 왼쪽에서 오른쪽으로 읽으세요.
+> **설정을 마쳤나요?** [버튼 세 개](#boutons)부터 살펴보세요. MANU를 선물한다면 [휴대용 설명서](docs/guides/MANU-Guide-KO-v1.0.4.pdf)를 A4 세로 방향으로 100% 크기에 맞춰 단면 인쇄하세요. 자르지 말고 각 장의 점선 두 곳을 따라 접으세요. 16번 칸에는 저장소 QR 코드와 전체 주소가 있습니다. 각 장을 펼쳐 16개 칸을 왼쪽에서 오른쪽으로 읽으세요.
 
 <a id="boutons"></a>
 ## 버튼 세 개
 
-| 버튼 | 평상시 | 라디오 재생 중 |
+| 버튼 | 평상시 | 라디오 또는 YouTube 재생 중 |
 |:---:|---|---|
 | **K1** | 대화를 끝내고 설정 열기 | 음량 10단계 낮추기 |
 | **K2** | 설정을 닫고 Wi-Fi에 다시 연결해 듣기 시작 | 음량 10단계 높이기 |
-| **K3** | 대기 중에는 대화 시작, 대화나 알람이 진행 중이면 중지 | 라디오 끄기 |
+| **K3** | 대기 중에는 대화 시작, 대화나 알람이 진행 중이면 중지 | 재생 중지 |
 
 **말을 걸려면** “Wesh Manu”라고 하거나 K3을 누르세요. 듣기 표시가 나타나면 말하세요. 자연스럽게 잠시 쉬면 됩니다. 필요하면 마지막에 “réponds”라고 하세요. 멈추려면 **“Stop Manu”** 또는 **“Manu stop”**이라고 하세요. K1에서 중지 문구를 지정하면 두 표현을 모두 대체합니다. MANU는 짧은 답변 뒤에는 약 1초, 문장이 끝나지 않았을 때는 최대 2.2초 기다립니다. Audio direct는 [Gemini의 발화 종료 감지](https://aistudio.google.com/docs/live-api/capabilities)를 사용합니다. 소음이나 울림이 있으면 K3으로 기기를 직접 제어하세요.
 
@@ -60,7 +62,7 @@ Vosk가 기기에서 호출 문구와 로컬 명령을 인식합니다. 온라�
 
 **YouTube에서 특정 곡을 들으려면** 프랑스어로 “Fais-moi écouter Papaoutai de Stromae sur YouTube”라고 말하세요. MANU는 한 곡만 재생한 뒤 대기 모드로 돌아갑니다. K1은 음악 음량을 낮추고 K2는 높이며 K3는 재생을 멈춥니다. 기기의 프랑스어 음성 인식 기능이 곡명을 잘못 알아들으면 Gemini의 **Audio direct** 모드를 사용해 보세요.
 
-이 기능은 `main` 브랜치의 `install.sh`로 설치할 수 있으며 1.0.3 버전에는 포함되어 있지 않습니다. 재생하려면 인터넷 연결이 필요합니다. MANU는 개인 계정에 로그인하지 않고 YouTube에 검색어를 전송합니다. `mpv`는 `yt-dlp`를 이용해 공개 동영상의 오디오를 스트리밍하며 음악 파일을 따로 보관하지 않습니다. 일부 동영상은 재생할 수 없습니다.
+MANU가 이미 설치되어 있다면 소스 코드를 업데이트한 다음 `sudo bash install.sh` 명령을 다시 실행해 `yt-dlp` 및 `mpv`를 설치하세요. 재생하려면 인터넷 연결이 필요합니다. MANU는 개인 계정에 로그인하지 않고 YouTube에 검색어를 전송합니다. 공개 동영상의 오디오를 스트리밍하며 음악 파일을 따로 보관하지 않습니다. 일부 동영상은 재생할 수 없습니다.
 
 <a id="installation"></a>
 ## 새 보드에 설치하기
@@ -95,7 +97,7 @@ sudo bash install.sh
 ### 3 · 휴대폰으로 연결
 
 1. 인터넷을 끊기 전에 [Google AI Studio에서 Gemini 키를 발급](https://aistudio.google.com/apikey)받으세요. 계정에 적용되는 Live 모델의 할당량과 약관을 확인하세요.
-2. 라디오를 끄고 **K1**을 누르세요. 포털이 준비되면 눈 대신 QR 코드가 표시됩니다. 휴대폰으로 스캔하고 **MANU-SETUP** 연결을 승인한 다음 인터넷이 없어도 연결을 유지하세요. Wi-Fi 설정에서 직접 선택해도 됩니다. 네트워크가 바로 나타나지 않으면 Wi-Fi 목록을 새로 고치세요. K1을 다시 누르면 다른 채널에서 MANU-SETUP을 재시작합니다.
+2. 라디오나 YouTube 음악이 재생 중이면 K3을 눌러 멈추세요. **K1**을 누르세요. 포털이 준비되면 눈 대신 QR 코드가 표시됩니다. 휴대폰으로 스캔하고 **MANU-SETUP** 연결을 승인한 다음 인터넷이 없어도 연결을 유지하세요. Wi-Fi 설정에서 직접 선택해도 됩니다. 네트워크가 바로 나타나지 않으면 Wi-Fi 목록을 새로 고치세요. K1을 다시 누르면 다른 채널에서 MANU-SETUP을 재시작합니다.
 3. NanoPi가 두 코드를 모두 오프라인으로 생성합니다. 네트워크 목록이 나타나면 **MANU-SETUP**을 선택하세요. 연결 후 포털 알림을 열거나 두 번째 QR 코드를 스캔하세요. 브라우저에 **[http://192.168.77.1](http://192.168.77.1)**을 입력해도 됩니다.
 4. Wi-Fi 정보를 입력하세요. **Conversation**을 열고 키를 추가한 다음 **Enregistrer les réglages**를 선택하세요.
 5. **K2**를 누르세요. QR 코드가 사라지고 눈이 돌아오며 MANU가 Wi-Fi에 연결됩니다. “Quelle heure est-il ?”이라고 물어보세요.
@@ -133,8 +135,8 @@ sudo bash install.sh
 ### 고급 설정
 
 - **Personnalité** · 말투 24종, 억양 22종, 캐릭터 23종이 있습니다. 유머, 빈정거림, 친근함, 활력, 호기심, 적극성, 공감, 격식, 장난기를 조절하세요.
-- **Personnes** · 사람마다 프로필을 만들고 저장한 후 K2를 누르세요. 각자 음성으로 동의한 뒤 세 문장을 따라 말합니다. **Profils vocaux** 모드에서는 기기가 매번 프랑스어 질문을 글로 옮겨 Gemini에 보냅니다. 화자가 불확실하면 게스트로 처리합니다. 개인 기억은 그룹 대화와 분리됩니다.
-- **Conversation** · 이름을 바꾼 뒤 저장하고 표시되는 명령어를 확인하세요. **Léo**로 설정하면 “Wesh Léo”, “Léo”, “Stop Léo”를 쓸 수 있습니다. 직접 지정한 명령어는 해당 기본 표현을 대체합니다. 공통 지침은 캐릭터와 개인별 지침보다 우선합니다. K2를 눌러 적용하세요.
+- **Personnes** · **K1 → Conversation → Nouvelle personne**에 이름을 입력하고 저장한 다음 **K2**를 누르세요. 본인이 음성으로 동의한 뒤 MANU가 들려주는 프랑스어 문장 세 개를 따라 말합니다. **Profils vocaux** 모드에서는 기기가 매번 프랑스어 질문을 글로 옮겨 Gemini에 보냅니다. 화자가 불확실하면 게스트로 처리합니다. 개인 기억은 그룹 대화와 분리됩니다. 프랑스어로 “Crée-moi un profil” 또는 “Apprends ma voix”라고 말하세요. MANU가 먼저 등록된 목소리인지 확인합니다. 이미 등록된 이름이라면 **Profils**에서 이름을 선택하고 **Enregistrer la voix au prochain K2**를 체크하세요. 저장 후 **K2**를 누르면 새 프로필을 만들지 않고 목소리를 다시 등록할 수 있습니다.
+- **Conversation** · **Nom de l’assistant**에서 이름을 Manu에서 **Léo**로 바꾸고 저장하세요. 표시된 호출 및 중지 문구를 확인한 후 K2를 누르세요. 기본 설정에서는 “Wesh Léo” 또는 “Léo”로 호출하고 “Stop Léo” 또는 “Léo stop”으로 중지합니다. 문구를 직접 지정하면 해당 기본 표현을 대체합니다. **Instructions personnalisées pour tous**에 입력한 지침은 캐릭터 설정 및 개인별 지침보다 우선합니다.
 - **Audio et matériel** · 마이크와 스피커를 테스트하고 게인, 노이즈 게이트, 음량을 조절하세요. 잭에는 앰프 내장 스피커가 필요합니다. USB 케이블은 전원만 공급할 수도 있습니다.
 - **Visage** · 눈을 미리 보고 모양, 표정, 깜박임, 밝기를 조절하세요.
 - **Musique** · 방송국과 로컬 파일을 설정하세요. 이름, 언어, 장르, 국가별 검색은 Radio Browser와 방송 스트림의 가용성에 따라 달라집니다.
@@ -148,7 +150,7 @@ sudo bash install.sh
 | OLED 눈, 버튼, K1 포털 | Gemini Live 대화와 음성 |
 | 호출 감지 및 로컬 명령 | 검색, 뉴스, 날씨 |
 | 시계, 알람 작동 및 알람음 | 알람 시점에 생성되는 안내 |
-| 보드에 저장된 파일 재생 | 라디오 검색 및 스트리밍 |
+| 보드에 저장된 파일 재생 | 라디오 방송국과 YouTube 음악 검색 및 스트리밍 |
 
 내장 공개 검색에는 추가 키가 필요 없습니다. 제공업체에 관련 검색어가 전달됩니다. 검색 범위, 최신성, 가용성은 다를 수 있습니다. 출처를 요청하고 중요한 정보는 확인하세요. 중요한 일정에는 별도 알람도 설정하세요.
 
@@ -157,8 +159,10 @@ sudo bash install.sh
 
 | 증상 | 먼저 확인할 사항 |
 |---|---|
-| 포털이 열리지 않음 | K3으로 라디오를 끄고 K1을 누른 뒤 MANU-SETUP에 연결하고 설명서 02번 칸의 HTTP 주소를 여세요. |
+| 포털이 열리지 않음 | K3으로 재생을 멈추고 K1을 누른 뒤 MANU-SETUP에 연결하고 설명서 02번 칸의 HTTP 주소를 여세요. |
 | 호출에 반응하지 않음 | K3을 누르고 USB 마이크, 호출 문구와 게인을 확인하세요. |
+| 목소리를 알아보지 못함 | **Profils vocaux** 모드에서 MANU를 호출한 뒤 완전한 문장 하나를 말하세요. **K1 → Conversation**을 다시 열어 마지막 인식 결과를 확인하세요. 계속 게스트로 표시되면 조용한 곳에서 혼자 다시 말하거나 **Voir ou réapprendre les voix**를 선택하세요. |
+| YouTube 음악 재생 불가 | 인터넷 연결을 확인하고 곡명과 가수 이름을 정확히 말하거나 다른 버전의 곡을 요청하세요. |
 | 답변이 끊김 | 마이크와 스피커를 떨어뜨리세요. 울림이 원인이면 게인을 낮추세요. |
 | 첫 단어가 잘림 | 스피커 대기 모드를 확인하세요. MANU는 잭을 열 때 약 908ms의 무음을 넣습니다. |
 | 예상과 다른 속도 | 현재 프로필과 일곱 설정을 확인하세요. 보드에서 `dpkg -s libsonic0`을 실행하세요. |

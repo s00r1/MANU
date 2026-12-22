@@ -1,0 +1,295 @@
+{
+  "title": "用户手册",
+  "sections": [
+    "快速入门",
+    "语音和语言",
+    "日常使用",
+    "设置与帮助"
+  ],
+  "panels": [
+    {
+      "title": "初次使用",
+      "rows": [
+        {
+          "label": "连接硬件",
+          "text": "断电后装好 NanoHat。接入 USB 麦克风和支持热点模式的无线网卡，将有源音箱接到音频插孔。"
+        },
+        {
+          "label": "等待启动",
+          "text": "接通电源，等待屏幕显示眼睛。首次使用请看第 02 栏，以后开机等设备连上 Wi-Fi 即可。"
+        },
+        {
+          "label": "提出第一个问题",
+          "text": "说“Wesh Manu”或按 K3。等圆点闪动后，问“Quelle heure est-il ?”来查询时间。若要说中文，请看第 05 栏。"
+        }
+      ]
+    },
+    {
+      "title": "连接 Wi-Fi",
+      "rows": [
+        {
+          "label": "",
+          "text": "断开网络前，先从 aistudio.google.com/apikey 复制 Gemini Live 密钥。如果正在播放音乐，按 K3 停止。看到眼睛图案后，按 K1。"
+        },
+        {
+          "label": "",
+          "text": "扫描二维码或选择 MANU-SETUP。找不到网络时，刷新 Wi-Fi 列表，必要时再按一次 K1。即使提示无法上网也要保持连接。"
+        },
+        {
+          "label": "",
+          "text": "若未弹出设置页，请扫描连接后的新二维码或打开 http://192.168.77.1。"
+        },
+        {
+          "label": "",
+          "text": "填写家中 Wi-Fi 名称和密码，在 Conversation 中粘贴密钥。选择 Enregistrer les réglages 保存后按 K2，眼睛立即恢复显示，设备开始联网。"
+        }
+      ]
+    },
+    {
+      "title": "三个按键",
+      "rows": [
+        {
+          "label": "",
+          "text": "打开设置。播放广播或 YouTube 时，按 K1 可将音量调低 10 格。"
+        },
+        {
+          "label": "",
+          "text": "关闭设置，让 MANU 重新连接 Wi-Fi。播放音乐时，按 K2 可将音量调高 10 格。"
+        },
+        {
+          "label": "",
+          "text": "待机时开始对话。其他时候可结束对话、停止搜歌、停止播放音乐或关闭闹铃。"
+        },
+        {
+          "label": "",
+          "text": "MANU-SETUP 默认开放，附近的人能查看设置和历史记录。用完按 K2 关闭。避免提供敏感信息。"
+        }
+      ]
+    },
+    {
+      "title": "看懂屏幕",
+      "rows": [
+        {
+          "label": "",
+          "text": "圆点闪动时轮到你说话。说完停顿即可。若想尽快获得答复，可以说“Quelle heure est-il, réponds”，然后稍停片刻。"
+        },
+        {
+          "label": "",
+          "text": "眉毛扬起时，MANU 正在准备回答。"
+        },
+        {
+          "label": "",
+          "text": "下方的条形图随声音起伏。按 K3 可中断回答并返回待机状态。"
+        },
+        {
+          "label": "",
+          "text": "MANU 倾听时，说“Stop Manu”或“Manu stop”可结束对话。你在 Conversation 中自定义的停止口令会替代这两个口令。"
+        }
+      ]
+    },
+    {
+      "title": "用中文交谈",
+      "rows": [
+        {
+          "label": "用法语提问",
+          "text": "Profils vocaux 在本地识别说话人并转写法语。Gemini 收到文字后可以用中文回答。"
+        },
+        {
+          "label": "用其他语言提问",
+          "text": "如果你也要说中文，打开 K1 → Conversation → Reconnaissance → Audio direct。保存后按 K2。声音会发送到 Gemini，本地说话人识别暂停。"
+        },
+        {
+          "label": "本地指令",
+          "text": "本地指令仍使用法语。如果方言识别不好，请尝试普通话。语音停止口令无效时按 K3。"
+        }
+      ]
+    },
+    {
+      "title": "切换语言",
+      "rows": [
+        {
+          "label": "当前对话",
+          "text": "说“Parle en chinois”切换到中文，或说“Reviens au français”恢复法语。在 Langue de réponse 中设置默认回复语言。"
+        },
+        {
+          "label": "地区变体",
+          "text": "可以指定普通话、粤语或其他地区变体。方言的准确程度取决于 Gemini。"
+        },
+        {
+          "label": "单次翻译",
+          "text": "只想翻译一句话时，可以说“把晚上好翻译成意大利语”。这样不会要求持续切换语言。"
+        }
+      ]
+    },
+    {
+      "title": "按喜好设置助手",
+      "rows": [
+        {
+          "label": "语音风格",
+          "text": "在 Voix et volume 中设置说话风格、性格和语调。试试 Banlieue / verlan 或 Franco-arabe。"
+        },
+        {
+          "label": "名字和指令",
+          "text": "在 Conversation 中选择名字，例如 Léo。保存并查看屏幕上的指令。试着说 « Wesh Léo »、« Léo » 和 « Stop Léo »。自定义指令会替换这些说法。"
+        },
+        {
+          "label": "通用指令",
+          "text": "在 Instructions personnalisées pour tous 中输入 « 保持严肃，别开玩笑 »。这条指令优先于角色设定和个人指令。保存后按 K2。"
+        }
+      ]
+    },
+    {
+      "title": "调节语速",
+      "rows": [
+        {
+          "label": "建议语速",
+          "text": "回复语言、语言风格、强度、性格、语调、音高和节奏共同决定建议语速。"
+        },
+        {
+          "label": "手动调整",
+          "text": "拖动 Vitesse de parole 滑块，可在 70% 到 140% 之间调节。100% 为原始语速。听详细解释时可试试 90%。"
+        },
+        {
+          "label": "按风格记忆",
+          "text": "切换风格前请先保存。每种组合分别记住自己的速度，个人设置优先。电台播放速度不受影响。"
+        }
+      ]
+    },
+    {
+      "title": "广播与 YouTube",
+      "rows": [
+        {
+          "label": "选择电台",
+          "text": "试着说 « Mets une radio de rap français »。如果播放失败，试试推荐的电台。在 Musique et radio 中可找到收藏和本地文件。"
+        },
+        {
+          "label": "在线听歌",
+          "text": "说 « Fais-moi écouter Papaoutai de Stromae sur YouTube »，点歌时说出歌名和歌手。等几秒钟。MANU 只播放一首歌，随后返回待机状态。部分歌曲无法播放。"
+        },
+        {
+          "label": "语音控制",
+          "text": "先说 « Wesh Manu »。音量降低后，在 7 秒内说 « Baisse le son » 或 « Coupe la musique »。要调低 MANU 回答时的音量，请说 « Baisse ta voix »。"
+        }
+      ]
+    },
+    {
+      "title": "联网查询",
+      "rows": [
+        {
+          "label": "天气和新闻",
+          "text": "请说清地点和时间。使用直接音频模式时，可以问“南特周六会下雨吗？”或询问球队的最新消息。"
+        },
+        {
+          "label": "核对来源",
+          "text": "请 MANU 说明信息来源和发布日期。搜索结果可能已经过时，也可能有误。"
+        },
+        {
+          "label": "定时搜索",
+          "text": "试试“明天早上八点先播天气，再播新闻，最后播放 RTL2”。检查计划是否正确。系统会在执行时查询最新信息。"
+        }
+      ]
+    },
+    {
+      "title": "闹钟和提醒",
+      "rows": [
+        {
+          "label": "计时器",
+          "text": "在 Réveils 中核对时区。说“Mets un minuteur de huit minutes”可设置八分钟倒计时。"
+        },
+        {
+          "label": "日期和内容",
+          "text": "使用直接音频模式时，试着说“请在 2027 年 12 月 20 日上午 11 点 25 分提醒我查看文件”。确认日期、内容和重复设置。"
+        },
+        {
+          "label": "停止或稍后提醒",
+          "text": "按 K3 关闭闹钟，说“Encore cinq minutes”可推迟五分钟。保持供电。重要事项请另设备用提醒。"
+        }
+      ]
+    },
+    {
+      "title": "编排任务",
+      "rows": [
+        {
+          "label": "设定时间",
+          "text": "在 Réveils 中设置时间、星期、重复方式和闹钟音量。"
+        },
+        {
+          "label": "添加操作",
+          "text": "最多可组合 12 步，包括响铃、播报消息、天气、暂停、笑话、新闻、提问、播放音乐和停止播放。"
+        },
+        {
+          "label": "提前测试",
+          "text": "先设置两分钟后的测试任务，确认能听见播报。在线语音需要联网和有效密钥。按 K3 停止闹钟。"
+        }
+      ]
+    },
+    {
+      "title": "识别说话人",
+      "rows": [
+        {
+          "label": "语音指令",
+          "text": "用法语说“Crée-moi un profil”或“Apprends ma voix”。MANU 会先检查能否认出你的声音。"
+        },
+        {
+          "label": "添加用户",
+          "text": "按 K1，打开 Conversation，选择 Profils vocaux，在 Nouvelle personne 中输入名字。保存后按 K2。"
+        },
+        {
+          "label": "学习声音",
+          "text": "在安静的地方，请本人先口头表示同意，再跟读三句话。每个人都要重复这一过程。"
+        },
+        {
+          "label": "确认说话人",
+          "text": "花几秒钟问一个问题，然后返回 Conversation 查看最新结果。如果 MANU 无法确定是谁在说话，就会保持访客模式。打开 Profils 可重新录入声音或调整个人偏好。"
+        }
+      ]
+    },
+    {
+      "title": "声音与屏幕",
+      "rows": [
+        {
+          "label": "测试音频",
+          "text": "在 Tous les réglages → Audio et matériel 中选 USB 麦克风和音频插孔或 USB 输出。先调低音量。麦克风测试会回放一小段录音。"
+        },
+        {
+          "label": "减少回声",
+          "text": "拉开麦克风和音箱的距离。如果 MANU 经常自行中断，请降低增益。若声音太小，再逐渐提高。"
+        },
+        {
+          "label": "音量和眼睛",
+          "text": "语音、电台、闹钟的音量可分别调节。在 Visage 中预览眼睛的形状、亮度、眨眼频率和表情。"
+        }
+      ]
+    },
+    {
+      "title": "排查问题",
+      "rows": [
+        {
+          "label": "没有回应",
+          "text": "试按 K3，运行第 14 栏的测试。检查 Wi-Fi、Gemini 密钥和配额。换网后重做第 02 栏。"
+        },
+        {
+          "label": "声音中断",
+          "text": "让麦克风远离音箱。若网络中断，恢复后说“Reprends à partir de…”并重复最后听到的几个词。"
+        },
+        {
+          "label": "屏幕不亮",
+          "text": "黑屏时先检查电源。重新安装 NanoHat 前务必断电。请安装人员检查服务和 I²C 总线。"
+        }
+      ]
+    },
+    {
+      "title": "项目与帮助",
+      "rows": [
+        {
+          "label": "",
+          "text": "按 K2 恢复联网后，扫描下方二维码或输入网址，查看项目和下载更新。"
+        },
+        {
+          "label": "",
+          "text": "求助时请注明版本和按键顺序。请勿附上密码、密钥或私人对话。"
+        }
+      ]
+    }
+  ]
+}

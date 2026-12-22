@@ -3,7 +3,7 @@
 ![MANU · Bir bakış, bir ses, üç düğme](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-TR-v1.0.3.pdf"><b>Kılavuzu indir · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guide-TR-v1.0.4.pdf"><b>Kılavuzu indir · A4 PDF</b></a>　·　
   <a href="#installation">Kurulum</a>　·　
   <a href="#voix">Ses ve konuşma hızı</a>　·　
   <a href="#aide">Sorun giderme</a>　·　
@@ -11,14 +11,16 @@
 </p>
 
 <p align="center">
-  <img alt="Sürüm 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
+  <img alt="Sürüm 1.0.4" src="https://img.shields.io/badge/MANU-1.0.4-006D67">
   <img alt="Allwinner H3 işlemci" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python testleri" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.3 · Wi-Fi kurulumu ve QR kodu
+### MANU 1.0.4 · Asistanın adı, ses profilleri ve YouTube
 
-[**Kullanım kılavuzunu indir (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-TR-v1.0.3.pdf) · [Çevrimiçi oku](docs/guides/MANU-Guide-TR-v1.0.3.pdf) · [MANU’yu indir (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [Tüm kılavuzlar (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [1.0.3 sürümü](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
+[**Kullanım kılavuzunu indir (PDF)**](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guide-TR-v1.0.4.pdf) · [Çevrimiçi oku](docs/guides/MANU-Guide-TR-v1.0.4.pdf) · [MANU’yu indir (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-v1.0.4.zip) · [Tüm kılavuzlar (ZIP)](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guides-v1.0.4.zip) · [1.0.4 sürümü](https://github.com/s00r1/MANU/releases/tag/v1.0.4)
+
+**K1 → Conversation** bölümünde MANU’nun adını değiştirebilir, öncelikli ortak talimatlar belirleyebilir ve MANU’nun son istekte kimi tanıdığını görebilirsin. YouTube’dan şarkı dinlemek için şarkının ve sanatçının adını söyle.
 
 **“Wesh Manu, yarın saat sekizde Nantes’ın hava durumunu söyle, sonra radyoyu aç.”**
 
@@ -26,16 +28,16 @@ MANU, **NanoPi NEO v1 H3** için Fransızca konuşan bir sesli asistandır. Nano
 
 Vosk, uyandırma ifadesini ve yerel komutları cihazda tanır. Çevrimiçi sohbet ve seslendirme için Gemini Live kullanılır. İnternet ve uyumlu bir anahtar gerekir.
 
-> **MANU hazır mı?** [Üç düğmeyle](#boutons) başla. MANU’yu hediye mi edeceksin? [Cep kılavuzunu](docs/guides/MANU-Guide-TR-v1.0.3.pdf) dikey A4’e tek taraflı, %100 ölçekte yazdır. Her yaprağı kesmeden iki kesikli çizgiden katla. 16. bölümde deponun QR kodu ve tam adresi var. Yaprakları açarak 16 bölümü soldan sağa oku.
+> **MANU hazır mı?** [Üç düğmeyle](#boutons) başla. MANU’yu hediye mi edeceksin? [Cep kılavuzunu](docs/guides/MANU-Guide-TR-v1.0.4.pdf) dikey A4’e tek taraflı, %100 ölçekte yazdır. Her yaprağı kesmeden iki kesikli çizgiden katla. 16. bölümde deponun QR kodu ve tam adresi var. Yaprakları açarak 16 bölümü soldan sağa oku.
 
 <a id="boutons"></a>
 ## Üç düğme
 
-| Düğme | Günlük kullanım | Radyo çalarken |
+| Düğme | Günlük kullanım | Radyo veya YouTube çalarken |
 |:---:|---|---|
 | **K1** | Sohbeti bitirir ve ayarları açar | Ses −10 puan |
 | **K2** | Ayarları kapatır, Wi-Fi’a yeniden bağlanır ve dinlemeye başlar | Ses +10 puan |
-| **K3** | Beklemedeyken sohbet başlatır, etkin sohbeti veya alarmı durdurur | Radyoyu kapatır |
+| **K3** | Beklemedeyken sohbet başlatır, etkin sohbeti veya alarmı durdurur | Çalmayı durdurur |
 
 **Konuşmak için** “Wesh Manu” de veya K3’e bas. Dinleme noktasını bekle. Doğal bir duraklama yeterli. Gerekirse “réponds” diyerek bitir. Durdurmak için **“Stop Manu”** veya **“Manu stop”** de. K1’de belirlediğin özel ifade ikisinin de yerini alır. MANU kısa bir yanıttan sonra yaklaşık bir saniye, yarım kalan cümlede en fazla 2,2 saniye bekler. Audio direct, [Gemini’nin konuşma sonunu algılama özelliğini](https://aistudio.google.com/docs/live-api/capabilities) kullanır. Gürültü veya yankı varsa K3 doğrudan cihazda çalışır.
 
@@ -60,7 +62,7 @@ Radyo çalarken “Wesh Manu” de, sesin kısılmasını bekle ve yedi saniye i
 
 **YouTube’da belirli bir şarkıyı dinlemek için** Fransızca “Fais-moi écouter Papaoutai de Stromae sur YouTube” de. MANU tek bir şarkı çaldıktan sonra bekleme moduna döner. K1 müziğin sesini kısar, K2 açar, K3 ise çalmayı durdurur. Cihazdaki Fransızca konuşma tanıma sistemi şarkının adını yanlış anlarsa Gemini’nin **Audio direct** modunu deneyebilirsin.
 
-`main` dalındaki `install.sh` betiği, 1.0.3 sürümünde bulunmayan bu özelliği kurar. Şarkıyı dinlemek için internet bağlantısı gerekir. MANU, kişisel bir hesapla oturum açmadan arama terimlerini YouTube’a gönderir. `mpv`, `yt-dlp` yardımıyla herkese açık videoların sesini internet üzerinden çalar ve şarkının bir kopyasını cihazda tutmaz. Bazı videolar oynatılamayabilir.
+MANU zaten kuruluysa kaynak kodunu güncelle ve `yt-dlp` ile `mpv` kurulumu için `sudo bash install.sh` komutunu yeniden çalıştır. Dinlemek için internet bağlantısı gerekir. MANU, kişisel bir hesapla oturum açmadan arama terimlerini YouTube’a gönderir. Herkese açık videoların sesini internet üzerinden çalar ve şarkının bir kopyasını cihazda tutmaz. Bazı videolar oynatılamayabilir.
 
 <a id="installation"></a>
 ## Yeni bir karta kurulum
@@ -95,7 +97,7 @@ Betik bağımlılıkları kurar, `/opt/manu/venv` içinde Python ortamı oluştu
 ### 3 · Telefondan bağlan
 
 1. İnternet bağlantısını kesmeden önce [Google AI Studio’dan Gemini anahtarı](https://aistudio.google.com/apikey) al. Hesabının Live modeli kotalarını ve koşullarını kontrol et.
-2. Radyoyu kapatıp **K1** düğmesine bas. Portal hazır olduğunda gözlerin yerine QR kodu gelir. Telefonla tara, **MANU-SETUP** bağlantısını onayla ve internet olmasa da bağlı kal. Ağı Wi-Fi ayarlarından da seçebilirsin. Ağ hemen görünmezse Wi-Fi listesini yenile. MANU-SETUP ağını başka bir kanalda yeniden başlatmak için K1’e tekrar bas.
+2. Radyo veya YouTube’dan bir şarkı çalıyorsa K3 ile durdur. **K1** düğmesine bas. Portal hazır olduğunda gözlerin yerine QR kodu gelir. Telefonla tara, **MANU-SETUP** bağlantısını onayla ve internet olmasa da bağlı kal. Ağı Wi-Fi ayarlarından da seçebilirsin. Ağ hemen görünmezse Wi-Fi listesini yenile. MANU-SETUP ağını başka bir kanalda yeniden başlatmak için K1’e tekrar bas.
 3. NanoPi iki kodu da çevrimdışı üretir. Ağ listesi açılırsa **MANU-SETUP** ağını seç. Bağlandıktan sonra portal bildirimini aç veya ikinci QR kodunu tara. Tarayıcıya **[http://192.168.77.1](http://192.168.77.1)** adresini de yazabilirsin.
 4. Wi-Fi bilgilerini gir. **Conversation** bölümünü aç, anahtarı ekle ve **Enregistrer les réglages** seçeneğini seç.
 5. **K2** düğmesine bas. QR kodu kaybolur, gözler geri gelir ve MANU Wi-Fi ağına bağlanır. “Quelle heure est-il ?” diye sor.
@@ -133,8 +135,8 @@ Değişiklik geçerli sohbet boyunca sürer. Başlangıç dilini K1’de **Langu
 ### Gelişmiş ayarlar
 
 - **Personnalité** · 24 konuşma tarzı, 22 tonlama ve 23 karakter. Mizah, alaycılık, sıcaklık, enerji, merak, girişkenlik, empati, resmiyet ve şakacılığı ayarla.
-- **Personnes** · Her kişi için bir profil oluşturun, kaydedin ve K2’ye basın. Herkes sesli onay verir ve üç cümleyi tekrarlar. **Profils vocaux** her Fransızca isteği cihazda yazıya döker ve metni Gemini’ye gönderir. Ses belirsizse misafir modu kullanılır. Özel anılar grup konuşmasından ayrı tutulur.
-- **Conversation** · Asistanın adını değiştirin ve kaydettikten sonra görünen komutları kontrol edin. **Léo** için “Wesh Léo”, “Léo” veya “Stop Léo” deyin. Özel komutlar bu seçeneklerin yerini alır. Ortak talimatlar karakter ve bireysel talimatlardan önce gelir. Uygulamak için K2’ye basın.
+- **Personnes** · **K1 → Conversation → Nouvelle personne** alanına kişinin adını gir, kaydet ve **K2** düğmesine bas. Kişi sesli onay verir ve MANU’nun söylediği üç Fransızca cümleyi tekrarlar. **Profils vocaux** her Fransızca isteği cihazda yazıya döker ve metni Gemini’ye gönderir. Ses belirsizse misafir modu kullanılır. Özel anılar grup konuşmasından ayrı tutulur. Fransızca “Crée-moi un profil” veya “Apprends ma voix” de. MANU önce sesini tanıyıp tanımadığını kontrol eder. Adın zaten kayıtlıysa **Profils** bölümünde adını seçip **Enregistrer la voix au prochain K2** kutusunu işaretle. Kaydet ve **K2** tuşuna bas. İkinci bir profil açmadan sesini yeniden kaydedebilirsin.
+- **Conversation** · **Nom de l’assistant** alanında Manu adını **Léo** olarak değiştir ve kaydet. Ekrandaki uyandırma ve durdurma komutlarını kontrol edip K2’ye bas. Varsayılan olarak uyandırmak için “Wesh Léo” veya “Léo”, durdurmak için “Stop Léo” veya “Léo stop” diyebilirsin. Özel komutlar ilgili seçeneklerin yerini alır. **Instructions personnalisées pour tous** alanındaki talimatlar karakter ayarlarından ve kişisel talimatlardan önce gelir.
 - **Audio et matériel** · Mikrofon ve hoparlörü dene. Kazanç, gürültü eşiği ve ses düzeylerini ayarla. Jak çıkışı aktif hoparlör gerektirir. USB kablosu yalnızca güç sağlıyor olabilir.
 - **Visage** · Gözleri önizle, şekli, ifadeyi, göz kırpmayı ve parlaklığı ayarla.
 - **Musique** · İstasyonları ve yerel dosyaları ayarla. Ad, dil, tür ve ülkeye göre arama Radio Browser’a ve yayınların kullanılabilirliğine bağlıdır.
@@ -148,7 +150,7 @@ Değişiklik geçerli sohbet boyunca sürer. Başlangıç dilini K1’de **Langu
 | OLED gözler, düğmeler ve K1 portalı | Gemini Live sohbeti ve sesi |
 | Uyandırma algılama ve yerel komutlar | Arama, haberler ve hava durumu |
 | Saat, alarm tetikleme ve zil sesleri | Tetikleme anında üretilen duyurular |
-| Karttaki dosyaları oynatma | Radyo bulma ve dinleme |
+| Karttaki dosyaları oynatma | Radyo istasyonlarını ve YouTube şarkılarını arama ve dinleme |
 
 Yerleşik açık aramalar ek anahtar gerektirmez. Sağlayıcılar ilgili arama terimlerini alır. Kapsam, güncellik ve erişilebilirlik değişir. Kaynakları sor ve önemli bilgileri doğrula. Kritik işler için ayrı bir alarm kur.
 
@@ -157,8 +159,10 @@ Yerleşik açık aramalar ek anahtar gerektirmez. Sağlayıcılar ilgili arama t
 
 | Belirti | İlk kontrol |
 |---|---|
-| Portal açılmıyor | K3 ile radyoyu kapat, K1’e bas, MANU-SETUP ağına bağlan ve 02. bölümdeki HTTP adresini aç. |
+| Portal açılmıyor | K3 ile çalmayı durdur, K1’e bas, MANU-SETUP ağına bağlan ve 02. bölümdeki HTTP adresini aç. |
 | Uyanmıyor | K3’ü dene, USB mikrofonu test et, uyandırma ifadesini ve kazancı kontrol et. |
+| Sesim tanınmıyor | **Profils vocaux** modunda MANU’yu uyandırdıktan sonra tam bir cümle söyle. Son kontrolün sonucunu görmek için **K1 → Conversation** bölümünü yeniden aç. Hâlâ misafir modundaysan sessiz bir yerde tek başına tekrar dene veya **Voir ou réapprendre les voix** seçeneğini seç. |
+| YouTube şarkısı çalmıyor | İnternet bağlantısını kontrol et, şarkının ve sanatçının adını söyle veya şarkının başka bir sürümünü dene. |
 | Yanıt kesiliyor | Mikrofonu hoparlörden uzaklaştır. Yankı kesintiye yol açıyorsa kazancı düşür. |
 | İlk kelime eksik | Hoparlörün bekleme modunu kontrol et. MANU jak çıkışını açarken yaklaşık 908 ms sessizlik ekler. |
 | Beklenmedik hız | Etkin profili ve yedi seçimi kontrol et. Kartta `dpkg -s libsonic0` çalıştır. |

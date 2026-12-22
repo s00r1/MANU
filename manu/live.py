@@ -51,6 +51,15 @@ async def drain_duplex(player,ws,inbox):
         await asyncio.gather(*tasks,return_exceptions=True)
 
 
+PROFILE_TOOL={
+    'name':'manu_profile',
+    'description':('Démarre la vérification locale de la voix et, si nécessaire, un apprentissage guidé. '
+                   'Uniquement si la personne demande explicitement de créer son propre profil ou d’apprendre sa voix. '
+                   'Ne jamais fournir de prénom, accorder de consentement ou promettre une identification.'),
+    'parameters':{'type':'OBJECT','properties':{'action':{'type':'STRING','enum':['enroll']}},'required':['action']}
+}
+
+
 class Live:
     def __init__(self,store,state):self.store=store; self.state=state; self.pool=None;self.resume=None;self.monitor=None
     async def run(self):
@@ -94,15 +103,25 @@ class Live:
                             handoff=self.state.pop('speaker_handoff',None)
                             if not handoff:break
                             profile=handoff['profile']
-                            if handoff['kind']=='enroll' and c.get('auto_enroll',True):
+                            enrolling=(handoff['kind']=='enroll' or
+                                       (handoff['kind']=='unknown' and wants_enrollment(handoff['text'])))
+                            if enrolling and not c.get('auto_enroll',True):break
+                            if enrolling:
                                 await self.stop_monitor()
-                                await enroll(local,handoff['sample'])
-                                break
-                            if handoff['kind']=='unknown' and wants_enrollment(handoff['text']) and c.get('auto_enroll',True) and time.monotonic()>=self.unknown_until:
-                                await self.stop_monitor()
-                                profile=await (enroll_group(local,handoff['sample']) if room.enabled and room.participants and c.get('quick_group_enroll',True) else enroll(local,handoff['sample']))
-                                if profile=='invité':self.unknown_until=time.monotonic()+120
-                                break
+                                self.state.pop('pending_prompt',None)
+                                self.state.pop('greet_on_connect',None)
+                                local.local_profile='invité'
+                                quick=(handoff['kind']=='unknown' and room.enabled and room.group
+                                       and c.get('quick_group_enroll',True))
+                                profile=await (enroll_group if quick else enroll)(local,handoff['sample'])
+                                if profile=='invité':
+                                    self.unknown_until=time.monotonic()+120
+                                    break
+                                note_speaker(self.state,c,handoff['sample'],profile)
+                                if not room.enabled or room.participants==['invité']:
+                                    room=Room(c.get('group_context',True) and c.get('speaker_guard',True),c.get('group_turn_limit',24))
+                                    self.state['room']=room
+                                handoff['text']=''
                             if room.join(profile) or not room.enabled:await asyncio.to_thread(self.store.mark_seen,profile)
                             self.state['profile']=profile;local.local_profile=profile;self.state['pending_prompt']=handoff['text']
                             self.calls=Calls();metrics.switches+=1;network_attempts=0
@@ -187,6 +206,13 @@ class Live:
                      if guard else '\nAudio direct. L’identification est inactive. Ne prétends pas avoir reconnu la voix.')
         else:
             prompt+='\nSi on te demande quelle voix tu reconnais, indique uniquement le profil actif, '+profile+'.'
+        if c.get('auto_enroll',True):
+            prompt+=(' Le mode invité autorise la création d’un profil. Pour une demande explicite '
+                     'd’apprentissage de la voix ou de création du profil de la personne qui parle, '
+                     'appelle manu_profile avec action enroll. La carte vérifie la voix et demande l’accord oral. '
+                     'Ne déduis aucun accord. Pour réapprendre une voix existante, indique K1 puis Profils.')
+        else:
+            prompt+=' L’apprentissage vocal par commande est désactivé. Pour enregistrer une voix, utilise K1 puis Profils.'
         # Last, after all examples and memories. Do not model a literal cue.
         prompt+=('\nLa longueur et la fin demandées par la personne priment sur le style par défaut. '
                  'Achève ta dernière phrase naturellement, puis garde le silence. '
@@ -197,6 +223,7 @@ class Live:
             setup['realtimeInputConfig']={'automaticActivityDetection':{
                 'endOfSpeechSensitivity':'END_SENSITIVITY_LOW','silenceDurationMs':1500}}
         setup['tools']=[{'functionDeclarations':[ALARM_TOOL,FACE_TOOL,MEDIA_TOOL,VOLUME_TOOL]+([] if group else [MEMORY_TOOL])}]
+        if c.get('auto_enroll',True):setup['tools'][0]['functionDeclarations'].append(PROFILE_TOOL)
         if c.get('free_search',True):setup['tools'][0]['functionDeclarations'].append(internet.TOOL)
         if c['search']:setup['tools'].append({'googleSearch':{}})
         import websockets
@@ -434,6 +461,7 @@ class Live:
                 awaiting_ack=False
                 inbox=[]
                 queued_id=None
+                enrollment_id=None
                 handled=False
                 while True:
                     try:
@@ -447,6 +475,8 @@ class Live:
                         except Exception as exc:log.warning('Fin de lecture ALSA impossible (%s)',type(exc).__name__)
                         raise
                     if msg.get('toolCall') or msg.get('toolCallCancellation'):handled=True
+                    if enrollment_id is not None and enrollment_id in msg.get('toolCallCancellation',{}).get('ids',[]):
+                        enrollment_id=None
                     if queued_id and queued_id in msg.get('toolCallCancellation',{}).get('ids',[]):
                         queued_music=queued_id=None
                     if 'goAway' in msg:
@@ -473,13 +503,21 @@ class Live:
                         self.state['face']='think';tool_busy=True;responses=[]
                         for call in msg['toolCall'].get('functionCalls',[]):
                             async def dispatch(name,args):
-                                nonlocal after_turn,queued_music,queued_id,searches
+                                nonlocal after_turn,queued_music,queued_id,enrollment_id,searches
                                 if name=='manu_recherche':
                                     searches+=1
                                     if searches>4:return {'ok':False,'message':'Limite atteinte, résume les éléments déjà vérifiés.'}
                                     return await internet.research(args,c)
                                 if searches and name not in ('manu_expression',):
                                     return {'ok':False,'message':'Demande une nouvelle confirmation avant une action après la recherche.'}
+                                if name=='manu_profile':
+                                    if not c.get('auto_enroll',True) or args!={'action':'enroll'}:
+                                        return {'ok':False,'message':'Utilise K1 puis Profils.'}
+                                    # The model can only request the local dialogue. It
+                                    # cannot choose an existing person or grant consent.
+                                    enrollment_id=call.get('id') or ''
+                                    queued_music=queued_id=None
+                                    return {'ok':True,'pending':True,'message':'Annonce brièvement la vérification. La carte prend le relais.'}
                                 if name=='manu_voice_volume':
                                     if ('level' in args)==('delta' in args):return {'ok':False}
                                     return await local.music.voice_volume(args.get('level',args.get('delta')),'level' in args)
@@ -574,6 +612,10 @@ class Live:
                             await local.say(fallback)
                         await persist(completed=completed)
                         audio_played=False
+                        if s.get('interrupted'):enrollment_id=None
+                        if enrollment_id is not None and completed:
+                            self.state['speaker_handoff']={'kind':'enroll','profile':'invité','sample':{}}
+                            return 'switch'
                         if queued_music is not None and completed:
                             self.state['face']='think'
                             tool_busy=True

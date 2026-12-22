@@ -3,7 +3,7 @@
 ![MANU · 一双眼睛，一种声音，三个按键](docs/manu.svg)
 
 <p align="center">
-  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-ZH-v1.0.3.pdf"><b>下载使用手册 · A4 PDF</b></a>　·　
+  <a href="https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guide-ZH-v1.0.4.pdf"><b>下载使用手册 · A4 PDF</b></a>　·　
   <a href="#installation">安装</a>　·　
   <a href="#voix">语音与语速</a>　·　
   <a href="#aide">故障排查</a>　·　
@@ -11,14 +11,16 @@
 </p>
 
 <p align="center">
-  <img alt="版本 1.0.3" src="https://img.shields.io/badge/MANU-1.0.3-006D67">
+  <img alt="版本 1.0.4" src="https://img.shields.io/badge/MANU-1.0.4-006D67">
   <img alt="全志 H3 处理器" src="https://img.shields.io/badge/ARMv7-H3-163751">
   <a href="https://github.com/s00r1/MANU/actions/workflows/tests.yml"><img alt="Python 测试" src="https://github.com/s00r1/MANU/actions/workflows/tests.yml/badge.svg"></a>
 </p>
 
-### MANU 1.0.3 · Wi-Fi 设置与二维码
+### MANU 1.0.4 · 助手名称、声纹档案与 YouTube
 
-[**下载使用手册（PDF）**](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guide-ZH-v1.0.3.pdf) · [在线阅读](docs/guides/MANU-Guide-ZH-v1.0.3.pdf) · [下载 MANU（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-v1.0.3.zip) · [全部手册（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.3/MANU-Guides-v1.0.3.zip) · [1.0.3 发行版](https://github.com/s00r1/MANU/releases/tag/v1.0.3)
+[**下载使用手册（PDF）**](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guide-ZH-v1.0.4.pdf) · [在线阅读](docs/guides/MANU-Guide-ZH-v1.0.4.pdf) · [下载 MANU（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-v1.0.4.zip) · [全部手册（ZIP）](https://github.com/s00r1/MANU/releases/download/v1.0.4/MANU-Guides-v1.0.4.zip) · [1.0.4 发行版](https://github.com/s00r1/MANU/releases/tag/v1.0.4)
+
+在 **K1 → Conversation** 中，你可以给 MANU 改名、设置优先执行的通用指令，还能查看 MANU 上次把说话人识别成了谁。要听 YouTube 上的歌曲，说出歌名和歌手即可。
 
 **“Wesh Manu，明早八点告诉我南特的天气，然后打开收音机。”**
 
@@ -26,12 +28,12 @@ MANU 是为 **NanoPi NEO v1 H3** 打造的法语语音伙伴。NanoHat OLED 上�
 
 Vosk 在设备上识别唤醒词和本地指令。在线对话和语音合成使用 Gemini Live，需要联网并提供兼容的 API 密钥。
 
-> **已经配置好了？** 先了解[三个按键](#boutons)。如果要把 MANU 送给别人，请将[口袋手册](docs/guides/MANU-Guide-ZH-v1.0.3.pdf)按 100% 原尺寸用 A4 纸纵向单面打印。每张沿两条虚线折叠，无需裁剪。第 16 栏印有仓库二维码和完整网址。展开各页，从左到右阅读全部 16 栏。
+> **已经配置好了？** 先了解[三个按键](#boutons)。如果要把 MANU 送给别人，请将[口袋手册](docs/guides/MANU-Guide-ZH-v1.0.4.pdf)按 100% 原尺寸用 A4 纸纵向单面打印。每张沿两条虚线折叠，无需裁剪。第 16 栏印有仓库二维码和完整网址。展开各页，从左到右阅读全部 16 栏。
 
 <a id="boutons"></a>
 ## 三个按键
 
-| 按键 | 日常使用 | 播放电台时 |
+| 按键 | 日常使用 | 播放电台或 YouTube 音乐时 |
 |:---:|---|---|
 | **K1** | 结束对话，打开设置 | 音量降低 10 点 |
 | **K2** | 关闭设置，重新连接 Wi-Fi 并开始倾听 | 音量提高 10 点 |
@@ -60,7 +62,7 @@ Vosk 在设备上识别唤醒词和本地指令。在线对话和语音合成使
 
 **想听 YouTube 上的某首歌时**，请用法语说“Fais-moi écouter Papaoutai de Stromae sur YouTube”。MANU 只播放一首歌，播完后回到待机状态。按 K1 调低音乐音量，按 K2 调高音量，按 K3 停止播放。如果本地法语语音识别把歌名听错了，可以试试 Gemini 的 **Audio direct** 模式。
 
-运行 `main` 分支的 `install.sh` 即可安装此功能，1.0.3 版尚未包含此功能。播放需要联网。MANU 会将搜索词发送给 YouTube，无需登录个人账号。`mpv` 借助 `yt-dlp` 在线播放公开视频的音频，不会在设备上保留歌曲文件。部分视频可能无法播放。
+如果已经安装了 MANU，请先更新源代码，再次运行 `sudo bash install.sh` 以安装 `yt-dlp` 和 `mpv`。播放需要联网。MANU 会将搜索词发送给 YouTube，无需登录个人账号。设备在线播放公开视频的音频，不会保留歌曲文件。部分视频可能无法播放。
 
 <a id="installation"></a>
 ## 在新开发板上安装
@@ -95,7 +97,7 @@ sudo bash install.sh
 ### 3 · 用手机连接
 
 1. 断网前，先从 [Google AI Studio 获取 Gemini 密钥](https://aistudio.google.com/apikey)。检查账号的 Live 模型配额和使用条款。
-2. 停止播放电台，按 **K1**。配置页面就绪后，二维码会替代眼睛。用手机扫描，确认连接 **MANU-SETUP**，即使没有互联网也保持连接。也可以在 Wi-Fi 设置中手动选择。 如果网络迟迟没有出现，请刷新 Wi-Fi 列表。再次按 K1 可在其他信道重新启动 MANU-SETUP。
+2. 如果正在播放电台或 YouTube 音乐，先按 K3 停止播放。再按 **K1**。配置页面就绪后，二维码会替代眼睛。用手机扫描，确认连接 **MANU-SETUP**，即使没有互联网也保持连接。也可以在 Wi-Fi 设置中手动选择。 如果网络迟迟没有出现，请刷新 Wi-Fi 列表。再次按 K1 可在其他信道重新启动 MANU-SETUP。
 3. 两个二维码都由 NanoPi 离线生成。如果看到网络列表，请选择 **MANU-SETUP**。连接后点击登录通知或扫描第二个二维码，也可以在浏览器中输入 **[http://192.168.77.1](http://192.168.77.1)**。
 4. 填入 Wi-Fi 信息，打开 **Conversation**，粘贴密钥并选择 **Enregistrer les réglages**。
 5. 按 **K2**。二维码消失，眼睛重新出现，MANU 接入你的 Wi-Fi。试着问“Quelle heure est-il ?”。
@@ -133,8 +135,8 @@ sudo bash install.sh
 ### 高级设置
 
 - **Personnalité** · 24 种语体、22 种语调和 23 个角色。可调整幽默、讽刺、亲切感、活力、好奇心、主动性、同理心、正式程度和俏皮程度。
-- **Personnes** · 为每个人创建单独的档案，保存后按 K2。本人需口头同意并复述三句话。**Profils vocaux** 在设备上将每次法语提问转为文字，再将文字发送给 Gemini。无法确定说话人时使用访客模式。私人记忆与群聊分开保存。
-- **Conversation** · 给助手改名，保存后检查屏幕上显示的口令。取名 **Léo** 时，可说“Wesh Léo”、“Léo”或“Stop Léo”。自定义口令会替换相应的默认说法。通用指令优先于角色设定和个人补充指令。按 K2 应用。
+- **Personnes** · 在 **K1 → Conversation → Nouvelle personne** 中输入姓名，保存后按 **K2**。本人需口头同意，然后跟着 MANU 复述三句法语。**Profils vocaux** 在设备上将每次法语提问转为文字，再将文字发送给 Gemini。无法确定说话人时使用访客模式。私人记忆与群聊分开保存。 用法语说“Crée-moi un profil”或“Apprends ma voix”。MANU 会先检查能否认出你的声音。 若姓名已存在，请在 **Profils** 中选中该姓名，勾选 **Enregistrer la voix au prochain K2**。保存后按 **K2**，即可重新录入声音，避免重复创建档案。
+- **Conversation** · 在 **Nom de l’assistant** 中将 Manu 改成 **Léo** 并保存。检查页面显示的唤醒词和停止口令，然后按 K2。默认情况下，说“Wesh Léo”或“Léo”可唤醒助手，说“Stop Léo”或“Léo stop”可让助手停止。自定义口令会替换相应的默认说法。**Instructions personnalisées pour tous** 中的通用指令优先于角色设定和个人指令。
 - **Audio et matériel** · 测试麦克风和扬声器。调整增益、噪声门限和各项音量。音频插孔需要有源音箱。USB 线可能只负责供电。
 - **Visage** · 预览眼睛，调整形状、表情、眨眼和亮度。
 - **Musique** · 配置电台和本地文件。按名称、语言、风格和国家搜索取决于 Radio Browser 和播放源的可用性。
@@ -148,7 +150,7 @@ sudo bash install.sh
 | OLED 眼睛、按键和 K1 配置页面 | Gemini Live 对话和语音 |
 | 唤醒检测和本地指令 | 搜索、新闻和天气 |
 | 时钟、闹钟触发和铃声 | 触发时生成的播报 |
-| 播放设备上的文件 | 查找并在线播放电台 |
+| 播放设备上的文件 | 搜索并在线播放电台和 YouTube 歌曲 |
 
 内置公共搜索无需额外密钥。服务商会收到相关搜索词。覆盖范围、时效和可用性各异。请索取来源并核实重要信息。重要事项请另设备用闹钟。
 
@@ -157,8 +159,10 @@ sudo bash install.sh
 
 | 现象 | 优先检查 |
 |---|---|
-| 打不开配置页面 | 按 K3 停止电台，按 K1，连接 MANU-SETUP，打开手册第 02 栏中的 HTTP 地址。 |
+| 打不开配置页面 | 按 K3 停止播放，按 K1，连接 MANU-SETUP，然后打开手册第 02 栏中的 HTTP 地址。 |
 | 无法唤醒 | 试按 K3，测试 USB 麦克风并检查唤醒词和增益。 |
+| 无法识别说话人 | 在 **Profils vocaux** 模式下唤醒 MANU，然后说一句完整的话。重新打开 **K1 → Conversation** 查看上次的识别结果。如果仍显示为访客，请独自在安静的地方重试，或选择 **Voir ou réapprendre les voix**。 |
+| 无法播放 YouTube 歌曲 | 检查网络连接，说明歌名和歌手，或尝试播放这首歌的其他版本。 |
 | 回答中断 | 让麦克风远离音箱。若回声导致中断，请降低增益。 |
 | 第一个词缺失 | 检查音箱的待机功能。MANU 打开音频插孔时会插入约 908 毫秒的静音。 |
 | 语速不对 | 核对当前个人配置和七项设置。在板上运行 `dpkg -s libsonic0`。 |
